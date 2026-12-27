@@ -155,4 +155,14 @@ The owner found it bare and hard to read, and disliked Park. This overrides sect
 
 Levers: the plan (A6) moves delay and impulsiveness. Undo (A5) and the step check (A2) move expectancy.
 
-Order from here: the design rules (section 2), then the tricks (section 3), one at a time.
+Built since: the design rules and the section 3 extras that need no database change, each with a
+switch in Settings. Choices made along the way:
+
+| Open point | Choice |
+| --- | --- |
+| "First full week" badge | Seven days with a session, not necessarily in a row, so a gap costs nothing |
+| Streak's free skip | One missed day per calendar week |
+| The weekly question | On the Week screen only, so Now keeps its three actions |
+| "Which conditions go with finished sessions" | Time of day, plan or no plan, sound. Counts only, from 10 sessions on |
+
+Still to build: sub-steps and temptation bundling. Both need new database columns first.

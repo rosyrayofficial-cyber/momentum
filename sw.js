@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-10';
+const VERSION = 'momentum-11';
 
 const SHELL = [
   './',
@@ -28,6 +28,7 @@ const SHELL = [
   'js/install.js',
   'js/now.js',
   'js/plan.js',
+  'js/records.js',
   'js/settings.js',
   'js/stepcheck.js',
   'js/steps.js',
@@ -41,6 +42,7 @@ const SHELL = [
   'js/undo.js',
   'js/version.js',
   'js/wakelock.js',
+  'js/week.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -533,7 +533,7 @@ test('Streak: only when on, and a gap is never mentioned', async () => {
   await openSettings(page); await page.tap('#streak'); await page.tap('[data-screen=now]');
   assert.equal(await finishOne(), 'Day 1.');
   await page.clock.fastForward(24 * 60 * MINUTE);
-  assert.equal(await finishOne(), '2 days in a row.');
+  assert.equal(await finishOne(), 'Streak: 2 days.');
   await page.clock.fastForward(3 * 24 * 60 * MINUTE);
   assert.equal(await finishOne(), 'Starting again today is enough.');
   return page;
@@ -788,6 +788,139 @@ test('Design: every screen uses at most three type sizes, all from the scale', a
   await page.tap('[data-screen=now]'); await page.tap('#start'); await check('Focus');
   await page.tap('#done-for-now'); await check('How did it go');
   await page.tap('[data-outcome=finished]'); await check('Next up');
+  return page;
+});
+
+// Puts finished sessions on the phone, one per entry: days ago, outcome, plan, hour.
+const seed = (page, entries) => page.evaluate(async (list) => {
+  const store = await import('./js/store.js');
+  const task = store.currentTask() ?? store.addTask('Old task');
+  for (const { back = 0, outcome = 'progressed', plan = null, time = 'morning' } of list) {
+    const session = store.startSession(task, 25);
+    const at = new Date(Date.now() - back * 86_400_000).toISOString();
+    store.updateSession(session, { started_at: at, ended_at: at, outcome, cue_used: plan, time_of_day: time });
+  }
+}, entries);
+const openScreen = (page, name) => page.tap(`[data-screen=${name}]`);
+
+test('Extra: after ten minutes without starting, a two-minute version is offered', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  await page.clock.runFor(9 * MINUTE);
+  assert.equal(await page.isVisible('#two-minute'), false);
+  await page.clock.runFor(2 * MINUTE);
+  assert.equal(await text(page, '#two-minute'), 'Try the two-minute version');
+  await page.tap('#two-minute');
+  assert.equal(await text(page, '#focus-left'), '2 minutes left');
+  await page.clock.runFor(200);
+  assert.equal((await stored(page, 'sessions'))[0].planned_minutes, 2);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
+  assert.equal(await page.isVisible('#two-minute'), false);       // starting resets it
+  await openScreen(page, 'settings'); await page.tap('[data-pref=twoMinute]'); await openScreen(page, 'now');
+  await page.clock.runFor(11 * MINUTE);
+  assert.equal(await page.isVisible('#two-minute'), false);
+  return page;
+});
+
+test('Extra: saved thoughts can become tasks, be dropped, or stay', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  for (const thought of ['Call mum', 'Silly idea', 'Keep this one']) {
+    await page.tap('#park-open'); await page.fill('#park-text', thought); await page.tap('#park-form button[type=submit]');
+  }
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
+  assert.equal(await page.locator('#close-thought-list li').count(), 3);
+  await page.getByRole('button', { name: 'Make it a task: Call mum' }).tap();
+  await page.getByRole('button', { name: 'Drop it: Silly idea' }).tap();
+  await page.getByRole('button', { name: 'Undo: Silly idea' }).tap();
+  await page.getByRole('button', { name: 'Drop it: Silly idea' }).tap();
+  await tick(page);
+  const state = Object.fromEntries((await stored(page, 'parked_thoughts')).map((t) => [t.text, t.resolved_as]));
+  assert.deepEqual(state, { 'Call mum': 'task', 'Silly idea': 'dropped', 'Keep this one': 'pending' });
+  assert.ok((await stored(page, 'tasks')).some((t) => t.title === 'Call mum' && t.first_step));
+  return page;
+});
+
+test('Extra: each switch in Settings turns its feature off', async () => {
+  const page = await phone({ clock: true });
+  await openScreen(page, 'settings');
+  for (const pref of ['askPlan', 'frozenButton', 'thoughts', 'feedback', 'review', 'badges', 'weekly']) {
+    assert.equal(await page.isChecked(`[data-pref=${pref}]`), true, pref);
+    await page.tap(`[data-pref=${pref}]`);
+  }
+  await openScreen(page, 'now');
+  await page.tap('#add-first'); await page.fill('#capture-title', 'Write the report');
+  await page.tap('#capture-form button[type=submit]'); await page.tap('#step-save');
+  assert.equal(await page.isVisible('#sheet-plan'), false);
+  assert.equal(await page.isVisible('#frozen'), false);
+  await seed(page, [{ outcome: 'finished' }]);
+  await openScreen(page, 'week');
+  for (const id of ['#weekly', '#badge-section', '#review-section']) assert.equal(await page.isVisible(id), false, id);
+  await openScreen(page, 'now');
+  await page.tap('#start');
+  assert.equal(await page.isVisible('#park-open'), false);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
+  assert.equal(await page.isVisible('#close-line'), false);
+  return page;
+});
+
+test('Week: seven days of sessions, and the weekly question on its day', async () => {
+  const page = await phone({ clock: true });          // the clock starts on a Monday
+  await add(page, 'Write the report');
+  await seed(page, [{ back: 0 }, { back: 1 }, { back: 1 }, { back: 8 }]);
+  await openScreen(page, 'week');
+  const rows = await page.locator('#day-list li').allInnerTexts();
+  assert.deepEqual(rows.map((row) => row.replace(/\s+/g, ' ')), ['Today 1 session', 'Yesterday 2 sessions', 'Saturday No sessions', 'Friday No sessions', 'Thursday No sessions', 'Wednesday No sessions', 'Tuesday No sessions']);
+  assert.match(await text(page, '#weekly .offer-text'), /next week’s first step\?$/);
+  await page.tap('#weekly-add');
+  assert.equal(await page.isVisible('#sheet-capture'), true);
+  await page.goBack(); await page.waitForSelector('#sheet-capture', { state: 'hidden' });
+  await openScreen(page, 'settings'); await page.selectOption('#weekly-day', '3'); await openScreen(page, 'week');
+  assert.equal(await page.isVisible('#weekly'), false);
+  return page;
+});
+
+test('Week: badges appear only once earned, and can be hidden one by one', async () => {
+  const page = await phone({ clock: true });
+  await openScreen(page, 'week');
+  assert.equal(await page.isVisible('#badge-section'), false);
+  await seed(page, [{ outcome: 'finished' }, ...Array.from({ length: 6 }, (_, i) => ({ back: i + 1 }))]);
+  await openScreen(page, 'now'); await openScreen(page, 'week');
+  assert.deepEqual(await page.locator('#badge-list li').allInnerTexts(), ['First finished task', 'Seven days with a session']);
+  await seed(page, [{}, {}, {}]);
+  await openScreen(page, 'settings'); await page.tap('[data-pref=badge-week]'); await openScreen(page, 'week');
+  assert.deepEqual(await page.locator('#badge-list li').allInnerTexts(), ['First finished task', 'Ten sessions']);
+  return page;
+});
+
+test('Week: what seems to work waits for enough sessions and only counts', async () => {
+  const page = await phone({ clock: true });
+  await seed(page, [{}, {}]);
+  await openScreen(page, 'week');
+  assert.equal(await text(page, '#review-note'), 'There isn’t enough to compare yet. It takes 10 sessions.');
+  await seed(page, [
+    ...Array.from({ length: 4 }, () => ({ plan: 'After breakfast' })),
+    ...Array.from({ length: 4 }, () => ({ outcome: 'stuck', time: 'evening' })),
+  ]);
+  await openScreen(page, 'now'); await openScreen(page, 'week');
+  const lines = await page.locator('#review-list li').allInnerTexts();
+  assert.ok(lines.includes('In the morning: 6 of 6 sessions moved a task on. At other times: 0 of 4.'), lines.join('\n'));
+  assert.ok(lines.includes('With a plan: 4 of 4 sessions moved a task on. Otherwise: 2 of 6.'), lines.join('\n'));
+  assert.doesNotMatch(await text(page, '#review-section'), /prove|boost|best|should/i);
+  return page;
+});
+
+test('Streak: one missed day a week is free', async () => {
+  const page = await phone({ clock: true });
+  const counts = await page.evaluate(async () => {
+    const { streakOf } = await import('./js/records.js');
+    const { dayKey, daysAgo } = await import('./js/days.js');
+    const now = new Date('2026-12-31T12:00:00');             // a Thursday
+    const count = (...back) => streakOf(new Set(back.map((n) => dayKey(daysAgo(n, now)))), now);
+    return [count(0, 1, 2, 3), count(0, 2, 3), count(0, 3), count(1, 2), count(), count(0, 1, 2, 3, 5, 6)];
+  });
+  assert.deepEqual(counts, [4, 3, 1, 2, 0, 6]);
   return page;
 });
 

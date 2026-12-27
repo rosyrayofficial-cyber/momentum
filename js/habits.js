@@ -1,18 +1,18 @@
 // The streak and the daily reminder. Both are off unless switched on.
 
 import * as store from './store.js';
-import { dayKey, daysAgo } from './days.js';
+import { dayKey } from './days.js';
+import { daysWithSessions, streakOf } from './records.js';
 
 // ---------- Streak ----------
 
 // Shown after a session. A broken streak is never mentioned.
 export function streakLine(now = new Date()) {
   if (!store.prefs.get('streak', false)) return '';
-  const days = new Set(store.doneSessions().map((session) => dayKey(new Date(session.started_at))));
-  let run = 0;
-  while (days.has(dayKey(daysAgo(run, now)))) run++;
-  if (run === 0) return '';
-  if (run > 1) return `${run} days in a row.`;
+  const days = daysWithSessions(store.doneSessions());
+  if (!days.has(dayKey(now))) return '';
+  const count = streakOf(days, now);
+  if (count > 1) return `Streak: ${count} days.`;
   return days.size > 1 ? 'Starting again today is enough.' : 'Day 1.';
 }
 

@@ -37,3 +37,12 @@ Added with the add-on:
 - [ ] **Resume.** End a session as "Got stuck", "Something interrupted me". The task is under Tasks, Resume.
 - [ ] **Vague step.** Type "Work on it" as a step. It asks before keeping it.
 - [ ] **Status line.** Airplane mode on: it says Offline (when signed in).
+
+Added with the design and the extras:
+
+- [ ] **New look.** Cobalt Start button. Text is comfortable to read outside, and in dark theme.
+- [ ] **Bottom bar.** Four buttons fit, and each is easy to hit with one thumb.
+- [ ] **Two minutes.** Leave the card on screen for ten minutes. A two-minute version is offered.
+- [ ] **Saved thoughts.** Save one while focusing. After the session, make it a task or drop it.
+- [ ] **Week.** Today's session is counted.
+- [ ] **Switches.** Turn one extra off in Settings. It disappears.

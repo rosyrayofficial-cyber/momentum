@@ -35,6 +35,10 @@ function render() {
   $('vibrate-none').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Not available on iPhone' : 'Not available on this device';
   for (const radio of document.querySelectorAll('input[name="theme"]')) radio.checked = radio.value === store.prefs.get('theme', 'system');
   renderReminder();
+  for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, true);
+  $('badge-choices').hidden = !store.prefs.get('badges', true);
+  $('weekly-day-row').hidden = !store.prefs.get('weekly', true);
+  $('weekly-day').value = String(store.prefs.get('weeklyDay', 1));
   $('delete-text').textContent = cloud.account()
     ? 'This removes your account, everything synced to it, and the copy on this phone. It can’t be undone.'
     : hasAccountElsewhere()
@@ -104,6 +108,11 @@ function setUpOptions() {
   for (const radio of document.querySelectorAll('input[name="theme"]')) {
     radio.addEventListener('change', () => { store.prefs.set('theme', radio.value); window.applyTheme(); });
   }
+  // The extras. All start on; streak, reminder and the sounds above start off.
+  for (const input of document.querySelectorAll('[data-pref]')) {
+    input.addEventListener('change', () => { store.prefs.set(input.dataset.pref, input.checked); render(); });
+  }
+  $('weekly-day').addEventListener('change', (event) => store.prefs.set('weeklyDay', Number(event.target.value)));
   $('reminder-on').addEventListener('change', (event) => {
     store.prefs.set('reminder', event.target.checked ? '09:00' : null);
     renderReminder();

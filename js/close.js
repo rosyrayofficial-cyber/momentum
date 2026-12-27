@@ -1,9 +1,9 @@
 // The close sheet: how it went, then always the next card.
 
-import { $, announce, closeSheet, growField, openSheet, openSheetId, refresh, show } from './ui.js';
+import { $, announce, closeSheet, el, growField, openSheet, openSheetId, refresh, show } from './ui.js';
 import * as store from './store.js';
 import { endTime, endsAt, minutesSpent, spentText } from './timer.js';
-import { smallerStep } from './steps.js';
+import { shrink, smallerStep } from './steps.js';
 import { leaveFocus, startFocus } from './focus.js';
 import { openCapture } from './capture.js';
 import { sessionFinished } from './install.js';
@@ -192,7 +192,57 @@ function showNext(heading, extra = '') {
   $('next-step').textContent = step;
   $('next-start').hidden = !next;
   $('next-add').hidden = Boolean(next);
-  showPart('close-next', next ? heading : 'Done.', feedbackLine(spent, outcomeSaved), extra || streakLine());
+  const line = store.prefs.get('feedback', true) ? feedbackLine(spent, outcomeSaved) : '';
+  showThoughts();
+  showPart('close-next', next ? heading : 'Done.', line, extra || streakLine());
+}
+
+// Thoughts saved during this session: make one a task, drop it, or leave it for later.
+function showThoughts() {
+  const thoughts = store.prefs.get('thoughts', true)
+    ? store.parkedThoughts().filter((thought) => thought.session_id === session.id) : [];
+  $('close-thoughts').hidden = !thoughts.length;
+  $('close-thought-list').replaceChildren(...thoughts.map(thoughtRow));
+}
+
+function thoughtRow(thought) {
+  const row = el('li');
+  const text = el('p', 'row-text', thought.text);
+  const bar = el('div', 'row-actions');
+  row.append(text, bar);
+  const button = (label, onClick) => {
+    const node = el('button', 'quiet', label);
+    node.type = 'button';
+    node.setAttribute('aria-label', `${label}: ${thought.text}`);
+    node.addEventListener('click', onClick);
+    return node;
+  };
+  const settle = (words, ...buttons) => {
+    bar.replaceChildren(el('p', 'row-done', words), ...buttons);
+    announce(words);
+  };
+  const offer = () => bar.replaceChildren(
+    button('Make it a task', () => {
+      const task = store.addTask(thought.text.slice(0, 120));
+      const { step, minutes } = shrink(task.title);
+      store.updateTask(task, { first_step: step, size_estimate: minutes });
+      store.resolveThought(thought, 'task');
+      settle('Added to your tasks.');
+    }),
+    button('Drop it', () => {
+      const undo = store.deleteThought(thought);
+      let undone = false;
+      const back = button('Undo', () => { undone = true; undo(); offer(); });
+      settle('Dropped.', back);
+      setTimeout(() => {
+        if (undone) return;
+        back.remove();
+        store.purge(thought.id);
+      }, 10_000);
+    }),
+  );
+  offer();
+  return row;
 }
 
 export function setUpClose() {

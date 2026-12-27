@@ -15,6 +15,7 @@ let task = null;
 let kind = null;
 
 export function askPlan(forTask) {
+  if (!store.prefs.get('askPlan', true)) return;
   task = forTask;
   kind = null;
   $('plan-form').hidden = true;

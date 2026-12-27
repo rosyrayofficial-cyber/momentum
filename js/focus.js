@@ -11,10 +11,10 @@ let session = null;
 let ticking = null;
 let timeUp = false;
 
-export function startFocus(task) {
+export function startFocus(task, minutes = SESSION_MINUTES) {
   signalStart();          // first, while we're still inside the tap that allows sound
-  resumeFocus(store.startSession(task, SESSION_MINUTES));
-  announce(`Session started. ${SESSION_MINUTES} minutes.`);
+  resumeFocus(store.startSession(task, minutes));
+  announce(`Session started. ${minutes} minutes.`);
 }
 
 // Also used when the app is reopened while a session is still running.
@@ -39,6 +39,7 @@ function render() {
   const title = store.findTask(session.task_id)?.title ?? '';
   $('focus-step').textContent = session.step;
   $('focus-title').textContent = title === session.step ? '' : title;
+  $('park-open').hidden = !store.prefs.get('thoughts', true);
 }
 
 // Redraws from the clock. Missing a thousand ticks makes no difference.

@@ -14,6 +14,7 @@ import { startSync } from './sync.js';
 import { startReminders } from './habits.js';
 import { setUpPlan } from './plan.js';
 import { setUpUndo } from './undo.js';
+import { setUpWeek } from './week.js';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -25,6 +26,7 @@ setUpClose();
 setUpCapture();
 setUpStepSheet();
 setUpTasks();
+setUpWeek();
 setUpSettings();
 setUpPlan();
 setUpUndo();

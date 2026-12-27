@@ -1,6 +1,6 @@
 // Now: one card, one next step.
 
-import { $, announce, defineScreen, note, refresh } from './ui.js';
+import { $, announce, defineScreen, note, openSheetId, refresh, screenName } from './ui.js';
 import { SESSION_MINUTES } from './timer.js';
 import * as store from './store.js';
 import { asClause, frozenSteps } from './steps.js';
@@ -27,6 +27,8 @@ function render() {
   $('card-empty').hidden = Boolean(task);
   $('add-first').hidden = Boolean(task);
   $('card-quiet').hidden = !task;
+  $('frozen').hidden = !store.prefs.get('frozenButton', true);
+  offerTwoMinutes(task);
   $('start').hidden = !task || Boolean(frozen);
   $('frozen-choice').hidden = !frozen;
   showInstall();
@@ -60,6 +62,31 @@ function render() {
   const minutes = task.frozen_step ? 1 : task.size_estimate;
   $('card-size').hidden = !minutes;
   $('card-size').textContent = minutes ? minutesText(minutes) : '';
+}
+
+// After ten minutes of looking at the card without starting, a shorter way in is offered.
+const LOOK_EVERY = 5000;
+const LONG_ENOUGH = 10 * 60_000;
+let looked = 0;               // time the card has been on screen since the last start
+let lastLook = Date.now();
+
+function offerTwoMinutes(task) {
+  $('two-minute').hidden = !task || Boolean(frozen) || looked < LONG_ENOUGH || !store.prefs.get('twoMinute', true);
+}
+
+function look() {
+  const now = Date.now();
+  // A gap much longer than one look means the phone was asleep.
+  const passed = Math.min(now - lastLook, 2 * LOOK_EVERY);
+  lastLook = now;
+  if (document.visibilityState !== 'visible' || screenName() !== 'now' || openSheetId() || !store.currentTask()) return;
+  looked += passed;
+  offerTwoMinutes(store.currentTask());
+}
+
+function start(minutes) {
+  looked = 0;
+  startFocus(store.currentTask(), minutes);
 }
 
 function tapFrozen() {
@@ -103,7 +130,9 @@ export function renderStatus() {
 
 export function setUpNow() {
   defineScreen('now', render);
-  $('start').addEventListener('click', () => startFocus(store.currentTask()));
+  $('start').addEventListener('click', () => start());
+  $('two-minute').addEventListener('click', () => start(2));
+  setInterval(look, LOOK_EVERY);
   $('add-first').addEventListener('click', () => openCapture());
   $('frozen').addEventListener('click', tapFrozen);
   $('frozen-use').addEventListener('click', useFrozenStep);
