@@ -1,0 +1,81 @@
+// The "Sync between phones" part of Settings, and its two sheets.
+
+import { $, closeSheet, note, openSheet, refresh, show } from './ui.js';
+import * as cloud from './cloud.js';
+import * as store from './store.js';
+import { signIn, signOut, syncNow, syncState } from './sync.js';
+
+const MESSAGES = {
+  invalid_credentials: "That email and password don’t match.",
+  user_already_exists: 'That email already has an account. Press Sign in.',
+  weak_password: 'Choose a longer password.',
+  validation_failed: "That email address doesn’t look right.",
+  email_address_invalid: "That email address doesn’t look right.",
+  signup_disabled: 'New accounts are switched off. Ask the app owner.',
+  confirm_email_on: "The account can’t be used yet. Ask the app owner to turn off “Confirm email”.",
+  other_account: "This phone holds another account’s tasks. Delete them in Settings first.",
+  offline: 'No connection. Try again when you’re online.',
+  over_request_rate_limit: 'Too many tries. Wait a minute.',
+};
+
+export function renderAccount() {
+  const user = cloud.account();
+  $('account-signed-out').hidden = !cloud.isSetUp || Boolean(user);
+  $('account-signed-in').hidden = !user;
+  $('account-status').textContent = !cloud.isSetUp ? 'Syncing isn’t set up yet.'
+    : !user ? 'Sign in to see your tasks on another phone.'
+      : syncState() === 'offline' ? `Signed in as ${user.email}. Waiting for a connection.`
+        : syncState() === 'error' ? `Signed in as ${user.email}. Syncing isn’t working right now.`
+          : `Signed in as ${user.email}.`;
+}
+
+async function submit(create) {
+  const email = $('account-email').value.trim();
+  const password = $('account-password').value;
+  const error = $('account-error');
+  if (!email) { $('account-email').focus(); return; }
+  if (password.length < 8) {
+    error.textContent = 'Use at least 8 characters.';
+    $('account-password').focus();
+    return;
+  }
+  const buttons = [$('account-submit'), $('account-create')];
+  buttons.forEach((button) => { button.disabled = true; });
+  error.textContent = 'One moment…';
+  try {
+    await signIn(email, password, { create });
+    closeSheet();
+    refresh();
+    note('settings-note', 'Signed in.');
+  } catch (problem) {
+    error.textContent = MESSAGES[problem.code] ?? 'That didn’t work. Try again.';
+  } finally {
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+async function askToSignOut() {
+  await syncNow();
+  $('signout-text').textContent = store.hasUnsynced()
+    ? "Some changes haven’t synced yet. Signing out now would lose them."
+    : 'This removes the copy on this phone. Your account keeps everything.';
+  openSheet('sheet-signout');
+}
+
+export function setUpAccount() {
+  $('account-open').addEventListener('click', () => {
+    $('account-password').value = '';
+    $('account-error').textContent = '';
+    openSheet('sheet-account', { focus: $('account-email') });
+  });
+  $('account-form').addEventListener('submit', (event) => { event.preventDefault(); submit(false); });
+  $('account-create').addEventListener('click', () => submit(true));
+  $('signout-open').addEventListener('click', askToSignOut);
+  $('signout-no').addEventListener('click', closeSheet);
+  $('signout-yes').addEventListener('click', async () => {
+    closeSheet();
+    await signOut();
+    show('now');
+    note('card-note', 'Signed out.');
+  });
+}

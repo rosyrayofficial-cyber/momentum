@@ -2,7 +2,7 @@
 
 A phone app for people who want to do the task but can't start it. It shows one card with one small next step.
 
-This is **milestone 1**. Everything runs and stays on the phone. There are no accounts, no AI and no server yet.
+This is **milestone 2**. It works fully on the phone, and can sync between phones once you connect a database. There is no AI yet.
 
 ## Put it on your iPhone
 
@@ -29,6 +29,29 @@ Do this before adding tasks. Safari and the home-screen app keep separate storag
 
 To find your iOS version: **Settings > General > About > iOS Version**.
 
+## Turn on sync (Supabase)
+
+You do this once. It is free and takes about ten minutes. A computer makes the copying easier.
+
+1. Go to <https://supabase.com>, press **Start your project**, and sign in with GitHub.
+2. Press **New project**. Name it `momentum`. Press **Generate a password** and save that password somewhere safe. Pick the region nearest you and the **Free** plan. Press **Create new project** and wait about two minutes.
+3. In the left menu, open **SQL Editor**. Open [schema.sql](https://raw.githubusercontent.com/rosyrayofficial-cyber/momentum/main/supabase/schema.sql), select all of it, copy, and paste it into the editor. Press **Run**. If it warns about "destructive operations", that is the lines that let you run it again safely: confirm. You should see **Success**.
+4. In the left menu, open **Authentication**, then **Sign In / Providers**, then **Email**. Turn **Confirm email** off and save. Without this, nobody except you could create an account, because Supabase's free email only reaches your own team.
+5. Find two values:
+   - **Project URL**, like `https://abcdefgh.supabase.co`. Press **Connect** at the top of the project.
+   - **Publishable key**, starting `sb_publishable_`. Open **Project Settings**, then **API Keys**.
+6. Put them between the quotes in `js/config.js`, and raise `VERSION` in `sw.js`. Or send them to Claude and it will do this.
+
+Both values are safe to publish. **Never** share or commit the **secret** key (`sb_secret_…`) or the **service_role** key.
+
+Then, on the phone: **Settings** (top right) > **Sign in** > type an email and a password > **Create account**. On a second phone, use **Sign in** with the same details.
+
+Good to know:
+- **There is no password reset yet.** Save the password.
+- You can see every tester's tasks in your Supabase dashboard. Tell them.
+- Once your testers have accounts, switch off **Allow new users to sign up** (same **Sign In / Providers** page), so strangers can't use your database.
+- A free project can pause after about a week without use. Open the dashboard and press **Restore**.
+
 ## Updating the app
 
 When a new version is published, open the app once while online, close it fully, then open it again.
@@ -38,13 +61,13 @@ If you change any file yourself, also raise `VERSION` at the top of `sw.js`. Oth
 ## Known limits
 
 - **It can't alert you while the phone is locked.** Phones pause web apps in the background. The time is correct as soon as you come back. Push notifications could help later, but delivery is never guaranteed.
-- **Your tasks are only on this phone.** Deleting the app deletes them. Settings has an export button.
+- **Without signing in, your tasks are only on this phone.** Deleting the app deletes them. Settings has an export button.
 - **First steps come from a fixed list** that looks for English words in the title. Other titles get a general step that you can change.
 
 ## What the evidence says
 
 - **Strong:** "When X, I will do Y in place Z" plans. A meta-analysis of 94 studies found a medium-to-large effect on reaching goals. The data model has room for these. The app doesn't use them yet.
-- **Moderate:** writing down an intrusive thought with a specific plan reduces its pull. "Park it" is based on this, but it only saves the thought, so expect less.
+- **Moderate:** writing down an intrusive thought with a specific plan reduces its pull. "Save a thought" is based on this, but it only saves the thought, so expect less.
 - **Thin:** sounds, colours, rewards and streaks. None are in this version. Later they'll be optional and logged, so you can see whether they help *you*.
 
 ## The code
@@ -58,10 +81,15 @@ Plain HTML, CSS and JavaScript. No build step.
 | `js/steps.js` | The stored first steps and the "I'm frozen" steps |
 | `js/timer.js` | Time, always worked out from timestamps |
 | `js/store.js`, `js/db.js` | Tasks and sessions, saved on the phone |
+| `js/config.js` | Your Supabase address and publishable key |
+| `js/cloud.js`, `js/sync.js`, `js/account.js` | Signing in and syncing |
+| `supabase/schema.sql` | The database tables and privacy rules |
 | `js/ui.js` | Screens, sheets, back button, keyboard |
 | `js/now.js`, `focus.js`, `close.js`, `capture.js`, `stepsheet.js`, `tasks.js`, `settings.js`, `install.js` | One part of the app each |
 | `sw.js` | Makes the app open with no signal |
 | `tests/acceptance.cjs` | Browser tests: `npm install`, then `npm test` |
+| `tests/sync.cjs` | Sync and privacy tests: `npm run test:sync` |
+| `tests/live-privacy.cjs` | Privacy check on your real project: `npm run test:live` |
 
 More: [plan and design](docs/plan.md), [phone checklist](docs/phone-checklist.md).
 

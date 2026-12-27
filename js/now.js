@@ -28,21 +28,21 @@ function render() {
   if (!task) return;
 
   $('card-title').textContent = task.title;
-  $('card-lead').hidden = !frozen;
+  $('card-lead').textContent = 'Next step';
+  $('card-next').hidden = false;
 
   if (frozen) {
     const steps = frozenSteps(task.title);
     const smallest = frozen.index >= steps.length;
     $('card-lead').textContent = smallest ? "That’s the smallest one. Try it now." : 'Try this instead:';
     $('card-step').textContent = steps[Math.min(frozen.index, steps.length - 1)];
-    $('card-step').hidden = false;
     $('card-size').hidden = true;
     return;
   }
 
   const step = store.stepOf(task);
   $('card-step').textContent = step;
-  $('card-step').hidden = step === task.title;       // no need to say the same thing twice
+  $('card-next').hidden = step === task.title;       // no need to say the same thing twice
   const minutes = task.frozen_step ? 1 : task.size_estimate;
   $('card-size').hidden = !minutes;
   $('card-size').textContent = minutes ? minutesText(minutes) : '';

@@ -10,6 +10,7 @@ import { setUpStepSheet } from './stepsheet.js';
 import { setUpTasks } from './tasks.js';
 import { setUpSettings } from './settings.js';
 import { setUpInstall } from './install.js';
+import { startSync } from './sync.js';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -35,6 +36,21 @@ try {
 const running = store.runningSession();
 if (running) resumeFocus(running);
 else show('now', { moveFocus: false });
+
+let warned = false;
+startSync({
+  changed: refresh,
+  state(state, waiting) {
+    if (screenName() === 'settings') refresh();
+    if (state === 'ok') warned = false;
+    if (state === 'signed_out') note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again in Settings.');
+    // Said once each time the connection drops, and only if something is waiting.
+    if ((state === 'offline' || state === 'error') && waiting && !warned) {
+      warned = true;
+      note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'Couldn’t save. It’s on this phone and will sync when you’re online.');
+    }
+  },
+});
 
 // The date on the card is stale if the app was left open overnight.
 document.addEventListener('visibilitychange', () => {

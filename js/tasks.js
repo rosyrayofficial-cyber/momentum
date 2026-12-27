@@ -4,7 +4,7 @@ import { $, defineScreen, el, refresh, show } from './ui.js';
 import * as store from './store.js';
 import { openCapture } from './capture.js';
 
-function quietButton(label, about, onClick) {
+function action(label, about, onClick) {
   const button = el('button', 'quiet', label);
   button.type = 'button';
   button.setAttribute('aria-label', `${label}: ${about}`);
@@ -14,45 +14,60 @@ function quietButton(label, about, onClick) {
 
 function fillText(parent, title, step) {
   parent.append(el('span', 'row-title', title));
-  if (step && step !== title) parent.append(el('span', 'row-step', step));
+  if (step && step !== title) parent.append(el('span', 'row-step', `Next step: ${step}`));
   return parent;
 }
 
-function openRow(task) {
-  const row = el('li');
-  const main = fillText(el('button', 'row-main'), task.title, store.stepOf(task));
+// One outlined box per item: what it is on top, what you can do with it underneath.
+function row(content, buttons, className) {
+  const item = el('li', className);
+  const bar = el('div', 'row-actions');
+  bar.append(...buttons);
+  item.append(content, bar);
+  return item;
+}
+
+function openRow(task, index) {
+  const onCard = index === 0;
+  const choose = () => { store.makeCurrent(task); show('now'); };
+  const main = el('button', 'row-main');
   main.type = 'button';
-  main.addEventListener('click', () => { store.makeCurrent(task); show('now'); });
-  row.append(main, quietButton('Park', task.title, () => store.parkTask(task)));
-  return row;
+  if (onCard) main.append(el('span', 'row-badge', 'On your card now'));
+  fillText(main, task.title, store.stepOf(task));
+  main.addEventListener('click', choose);
+
+  const buttons = [action('Set aside', task.title, () => store.parkTask(task))];
+  if (!onCard) {
+    const use = action('Do this one', task.title, () => {});
+    use.addEventListener('click', choose);
+    buttons.unshift(use);
+  }
+  return row(main, buttons, onCard ? 'current' : '');
 }
 
-function parkedTaskRow(task) {
-  const row = el('li');
-  row.append(
-    fillText(el('div', 'row-text'), task.title, store.stepOf(task)),
-    quietButton('Bring back', task.title, () => store.reopenTask(task)),
-  );
-  return row;
-}
+const asideRow = (task) => row(
+  fillText(el('div', 'row-text'), task.title, store.stepOf(task)),
+  [action('Move to To do', task.title, () => store.reopenTask(task))],
+);
 
-function thoughtRow(thought) {
-  const row = el('li');
-  row.append(
-    fillText(el('div', 'row-text'), thought.text),
-    quietButton('Make a task', thought.text, () => openCapture({ thought })),
-    quietButton('Drop', thought.text, () => store.resolveThought(thought, 'dropped')),
-  );
-  return row;
-}
+const thoughtRow = (thought) => row(
+  fillText(el('div', 'row-text'), thought.text),
+  [
+    action('Make it a task', thought.text, () => openCapture({ thought })),
+    action('Delete', thought.text, () => store.resolveThought(thought, 'dropped')),
+  ],
+);
 
 function render() {
-  const open = store.openTasks().map(openRow);
-  const parked = [...store.parkedThoughts().map(thoughtRow), ...store.parkedTasks().map(parkedTaskRow)];
-  $('open-list').replaceChildren(...open);
-  $('parked-list').replaceChildren(...parked);
-  $('open-empty').hidden = open.length > 0;
-  $('parked-empty').hidden = parked.length > 0;
+  const lists = {
+    open: store.openTasks().map(openRow),
+    aside: store.parkedTasks().map(asideRow),
+    thought: store.parkedThoughts().map(thoughtRow),
+  };
+  for (const [name, rows] of Object.entries(lists)) {
+    $(`${name}-list`).replaceChildren(...rows);
+    $(`${name}-empty`).hidden = rows.length > 0;
+  }
 }
 
 export function setUpTasks() {

@@ -5,11 +5,13 @@ import * as db from './db.js';
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
+let onChange = () => {};
 
 export async function load() {
   for (const name of db.STORES) tables[name] = await db.getAll(name);
 }
 export function whenSaveFails(callback) { onSaveError = callback; }
+export function whenChanged(callback) { onChange = callback; }
 
 // ---------- Small preferences (localStorage) ----------
 
@@ -30,8 +32,8 @@ function deviceId() {
 
 // ---------- Creating and changing records ----------
 
-// field_times records when each field last changed on this device.
-// Milestone 2 needs it for "last write wins, per field".
+// field_times records when each field last changed, for "last write wins, per field".
+// dirty marks a record that hasn't reached the account yet.
 function change(table, record, fields) {
   const now = new Date().toISOString();
   for (const [name, value] of Object.entries(fields)) {
@@ -40,14 +42,17 @@ function change(table, record, fields) {
     record.field_times[name] = now;
   }
   record.updated_at = now;
-  db.put(table, record).catch(() => onSaveError());
+  record.dirty = true;
+  save(table, record);
+  onChange();
   return record;
 }
+
+const save = (table, record) => db.put(table, record).catch(() => onSaveError());
 
 function create(table, fields) {
   const record = {
     id: crypto.randomUUID(),
-    user_id: null,                  // filled in once there are accounts
     created_at: new Date().toISOString(),
     device_id: deviceId(),
     field_times: {},
@@ -113,9 +118,10 @@ export function startSession(task, minutes) {
 export const updateSession = (session, fields) => change('sessions', session, fields);
 
 // A session with no end is still running, even if the app was closed in between.
+// Only this phone's sessions count: one running on another phone must not take over here.
 export const runningSession = () => tables.sessions
-  .filter((session) => !session.ended_at)
-  .sort((a, b) => b.started_at.localeCompare(a.started_at))[0] ?? null;
+  .filter((session) => !session.ended_at && session.device_id === deviceId())
+  .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0] ?? null;
 
 // ---------- Parked thoughts ----------
 
@@ -126,13 +132,66 @@ export function parkThought(text, session) {
 }
 export const resolveThought = (thought, as) => change('parked_thoughts', thought, { resolved_as: as });
 
+// ---------- Syncing ----------
+
+export const hasData = () => db.STORES.some((name) => tables[name].length > 0);
+export const unsynced = (table) => tables[table].filter((record) => record.dirty);
+export const hasUnsynced = () => db.STORES.some((name) => unsynced(name).length > 0);
+
+export function markSynced(table, record, version) {
+  if (record.updated_at !== version) return;      // changed again while it was being sent
+  record.dirty = false;
+  save(table, record);
+}
+
+export function markAllUnsynced() {
+  for (const name of db.STORES) {
+    for (const record of tables[name]) {
+      record.dirty = true;
+      save(name, record);
+    }
+  }
+}
+
+const TIMES = ['created_at', 'updated_at', 'started_at', 'ended_at', 'deadline'];
+const stamp = (time) => (time ? Date.parse(time) : 0);
+
+// Takes in a record from the account. A field changed more recently here is kept.
+export function applyRemote(table, row, columns) {
+  let record = tables[table].find((item) => item.id === row.id);
+  let changed = !record;
+  if (!record) tables[table].push(record = { id: row.id, field_times: {}, dirty: false });
+
+  for (const name of columns) {
+    if (name === 'field_times' || name === 'updated_at') continue;
+    const theirs = row.field_times?.[name];
+    if (stamp(record.field_times[name]) > stamp(theirs)) continue;
+    let value = row[name];
+    if (value && TIMES.includes(name)) value = new Date(value).toISOString();     // one format everywhere
+    if (record[name] !== value) {
+      record[name] = value;
+      changed = true;
+    }
+    if (theirs) record.field_times[name] = theirs;
+  }
+  if (stamp(row.updated_at) > stamp(record.updated_at)) record.updated_at = new Date(row.updated_at).toISOString();
+  return { changed, saved: db.put(table, record) };
+}
+
 // ---------- Export and delete ----------
 
 export const exportAll = () => ({ app: 'Momentum', exported_at: new Date().toISOString(), ...tables });
 
-export async function deleteAll() {
+// Removes the records but keeps this phone's settings. Used when signing out.
+export async function clearData() {
   await db.clearAll();
   for (const name of db.STORES) tables[name] = [];
+  prefs.set('owner', null);
+  prefs.set('syncedUpTo', null);
+}
+
+export async function deleteAll() {
+  await clearData();
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith('momentum.')) localStorage.removeItem(key);
   }

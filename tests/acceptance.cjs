@@ -151,7 +151,7 @@ test('Offline: open, park three thoughts, freeze, finish (3)', async () => {
     await page.tap('#park-open');
     await page.fill('#park-text', thought);
     await page.tap('#park-form button');
-    assert.equal(await text(page, '#focus-note'), 'Parked. Back to the task.');
+    assert.equal(await text(page, '#focus-note'), 'Saved. Back to the task.');
   }
   await page.tap('#done-for-now');
   await page.tap('[data-outcome=finished]');
@@ -380,6 +380,7 @@ test('Colour contrast passes AA in both themes (11)', async () => {
         ['ink on a grey button', ratio(rgb(p.ink), filled), 4.5],
         ['Start label', ratio(rgb(p['on-signal']), rgb(p.signal)), 4.5],
         ['Add label', ratio(rgb(p.card), rgb(p.ink)), 4.5],
+        ['outline', ratio(rgb(p.line), rgb(p[ground])), 3],
         ['ring', ratio(rgb(p.signal), rgb(p.desk)), 3],
       ]) assert.ok(value >= least, `${what} on ${ground}: ${value.toFixed(2)}`);
     }
@@ -428,13 +429,13 @@ test('Parked thoughts can become a task or be dropped; tasks can be parked and b
   }
   await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
   await page.tap('[data-screen=tasks]');
-  await page.getByRole('button', { name: 'Drop: Nonsense' }).tap();
-  await page.getByRole('button', { name: 'Make a task: Do the dishes' }).tap();
+  await page.getByRole('button', { name: 'Delete: Nonsense' }).tap();
+  await page.getByRole('button', { name: 'Make it a task: Do the dishes' }).tap();
   await page.tap('#capture-form button[type=submit]'); await page.tap('#step-save');
   assert.equal(await page.locator('#open-list li').count(), 2);
-  assert.equal(await page.isVisible('#parked-empty'), true);
-  await page.getByRole('button', { name: 'Park: Write the report' }).tap();
-  await page.getByRole('button', { name: 'Bring back: Write the report' }).tap();
+  assert.equal(await page.isVisible('#thought-empty'), true);
+  await page.getByRole('button', { name: 'Set aside: Write the report' }).tap();
+  await page.getByRole('button', { name: 'Move to To do: Write the report' }).tap();
   await page.locator('#open-list .row-main').last().tap();
   assert.equal(await text(page, '#card-title'), 'Write the report');
   return page;

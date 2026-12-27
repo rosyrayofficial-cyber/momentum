@@ -1,0 +1,171 @@
+// Keeping the phone and the account the same. The phone always saves first;
+// this sends changes up and brings other devices' changes down.
+
+import * as cloud from './cloud.js';
+import * as store from './store.js';
+
+const EVERY = 5_000;            // other devices see a change within 10 seconds
+const OVERLAP = 15_000;         // look a little further back, in case a save landed late
+
+const COMMON = ['id', 'created_at', 'updated_at', 'device_id', 'field_times'];
+export const COLUMNS = {
+  tasks: [...COMMON, 'title', 'notes', 'deadline', 'priority', 'status', 'first_step',
+    'size_estimate', 'frozen_step', 'cue', 'if_then_plan', 'frozen_count', 'queue_at'],
+  sessions: [...COMMON, 'task_id', 'step', 'started_at', 'ended_at', 'planned_minutes', 'actual_minutes',
+    'outcome', 'stuck_reason', 'parked_count', 'cue_used', 'sound_on', 'vibration_on', 'streak_setting',
+    'theme', 'time_of_day', 'device_type'],
+  parked_thoughts: [...COMMON, 'session_id', 'text', 'resolved_as'],
+};
+
+let listeners = { changed: () => {}, state: () => {} };
+let state = 'idle';             // idle, ok, offline, error, signed_out
+let running = null;
+let again = false;
+let generation = 0;             // goes up when the data is cleared, so late replies are ignored
+let soon = null;
+
+export const syncState = () => state;
+
+function setState(next) {
+  state = next;
+  listeners.state(next, store.hasUnsynced());
+}
+
+// A request the server refused because of what was in it. Sending it again won't help.
+const rejected = (error) => error.status >= 400 && error.status < 500 && ![401, 408, 429].includes(error.status);
+
+const upsert = (table, rows) => cloud.call(`${table}?on_conflict=id`, {
+  body: rows,
+  headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+});
+
+async function push(userId) {
+  for (const [table, columns] of Object.entries(COLUMNS)) {
+    const sent = store.unsynced(table).map((record) => ({
+      record,
+      version: record.updated_at,
+      row: { user_id: userId, ...Object.fromEntries(columns.map((name) => [name, record[name] ?? null])) },
+    }));
+    if (!sent.length) continue;
+    try {
+      await upsert(table, sent.map((item) => item.row));
+      for (const item of sent) store.markSynced(table, item.record, item.version);
+    } catch (error) {
+      if (!rejected(error)) throw error;
+      // One bad row must not hold back all the others, so send them one at a time.
+      for (const item of sent) {
+        try {
+          await upsert(table, [item.row]);
+          store.markSynced(table, item.record, item.version);
+        } catch (single) {
+          if (!rejected(single)) throw single;
+        }
+      }
+    }
+  }
+}
+
+async function pull(started) {
+  const since = store.prefs.get('syncedUpTo') ?? '1970-01-01T00:00:00Z';
+  const data = await cloud.call('rpc/changes_since', { body: { since } });
+  if (started !== generation) return;
+  let changed = false;
+  const saves = [];
+  for (const [table, columns] of Object.entries(COLUMNS)) {
+    for (const row of data[table]) {
+      const result = store.applyRemote(table, row, columns);
+      changed ||= result.changed;
+      saves.push(result.saved);
+    }
+  }
+  await Promise.all(saves);      // only move the marker once it's safely on the phone
+  if (started !== generation) return;
+  store.prefs.set('syncedUpTo', new Date(Date.parse(data.now) - OVERLAP).toISOString());
+  if (changed) listeners.changed();
+}
+
+async function cycle() {
+  const user = cloud.account();
+  if (!user) return;
+  const started = generation;
+  try {
+    await push(user.id);
+    if (started !== generation) return;
+    await pull(started);
+    if (started === generation) setState('ok');
+  } catch (error) {
+    if (started !== generation) return;
+    setState(error.status === 0 ? 'offline' : error.code === 'signed_out' ? 'signed_out' : 'error');
+  }
+}
+
+export function syncNow() {
+  if (!cloud.isSetUp || !cloud.account()) return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    do {
+      again = false;
+      await cycle();
+    } while (again);
+  })().finally(() => { running = null; });
+  return running;
+}
+
+async function stopSyncing() {
+  generation++;
+  again = false;
+  await running;
+  state = 'idle';
+}
+
+// ---------- Account actions ----------
+
+export async function signIn(email, password, { create = false } = {}) {
+  await (create ? cloud.signUp : cloud.signIn)(email, password);
+  const user = cloud.account();
+  const owner = store.prefs.get('owner');
+  // Never mix one person's tasks into another person's account.
+  if (owner && owner !== user.id && store.hasData()) {
+    await cloud.signOut();
+    throw new cloud.CloudError(409, 'other_account');
+  }
+  generation++;
+  store.prefs.set('owner', user.id);
+  store.prefs.set('syncedUpTo', null);
+  store.markAllUnsynced();        // includes everything added before there was an account
+  syncNow();
+}
+
+export async function signOut() {
+  await stopSyncing();
+  await cloud.signOut();
+  await store.clearData();
+}
+
+export async function deleteEverything() {
+  if (cloud.isSetUp && cloud.account()) {
+    await cloud.call('rpc/delete_account');     // throws if offline, and then nothing is deleted
+    await stopSyncing();
+    store.prefs.set('auth', null);
+  }
+  await store.deleteAll();
+}
+
+// ---------- When to sync ----------
+
+export function startSync(callbacks) {
+  listeners = callbacks;
+  if (!cloud.isSetUp) return;
+  const visible = () => document.visibilityState === 'visible';
+  setInterval(() => { if (visible() && navigator.onLine) syncNow(); }, EVERY);
+  window.addEventListener('online', syncNow);
+  document.addEventListener('visibilitychange', syncNow);
+  store.whenChanged(() => {
+    clearTimeout(soon);
+    soon = setTimeout(syncNow, 500);
+  });
+  syncNow();
+}

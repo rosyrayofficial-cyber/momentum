@@ -82,6 +82,28 @@ Written alongside milestone 1, for review afterwards.
 - **To decide in milestone 2:** section 3 links each task to a reason the user wrote, but no screen asks for one and there's no field for it. Suggestion: an optional `why` field.
 - **To decide in milestone 2:** `daily_summary` can be worked out from `sessions`. Storing it separately risks the two disagreeing.
 
+## After the first phone test
+
+The owner found it bare and hard to read, and disliked Park. This overrides section 9 of the brief ("no decorative borders").
+
+- Everything you can tap now has an outline. Tasks are separate boxes. Sections have a line.
+- The card labels **Task** and **Next step**, with a line between them.
+- "Park it" is now **Save a thought**. A task's "Park" is now **Set aside**. The two are listed separately, as **Saved thoughts** and **Set aside**.
+- Tasks show **On your card now**, and others have a **Do this one** button.
+
+## Milestone 2 choices
+
+| Topic | Choice |
+| --- | --- |
+| Sign-in | Email and password. Supabase's free email only reaches the project team, so codes and links wouldn't reach testers |
+| Accounts | Optional. The app works without one |
+| Sync | Every 5 seconds while open, and right after a change |
+| Conflicts | The database keeps the newest change to each field (`merge_fields` in `schema.sql`) |
+| Sign out | Removes the copy on that phone |
+| Delete my data | Removes the account and its rows. Other phones keep their own copy |
+| `daily_summary` | Not stored. Week will work it out from sessions |
+| `why` field | Still open |
+
 ## Which lever each feature moves
 
 - **Expectancy:** the small first step, "I'm frozen", "Got stuck"

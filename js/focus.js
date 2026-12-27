@@ -78,7 +78,7 @@ export function setUpFocus() {
     if (!text) { $('park-text').focus(); return; }
     store.parkThought(text, session);
     closeSheet();
-    note('focus-note', 'Parked. Back to the task.');
+    note('focus-note', 'Saved. Back to the task.');
   });
 
   // Coming back from the lock screen, a call or another app.

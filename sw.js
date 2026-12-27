@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-1';
+const VERSION = 'momentum-2';
 
 const SHELL = [
   './',
@@ -11,9 +11,12 @@ const SHELL = [
   'fonts/hanken-grotesk.woff2',
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
+  'js/account.js',
   'js/app.js',
   'js/capture.js',
   'js/close.js',
+  'js/cloud.js',
+  'js/config.js',
   'js/db.js',
   'js/focus.js',
   'js/install.js',
@@ -22,6 +25,7 @@ const SHELL = [
   'js/steps.js',
   'js/stepsheet.js',
   'js/store.js',
+  'js/sync.js',
   'js/tasks.js',
   'js/timer.js',
   'js/ui.js',

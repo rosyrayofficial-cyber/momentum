@@ -3,8 +3,16 @@
 
 import { $, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js';
 import * as store from './store.js';
+import * as cloud from './cloud.js';
+import { deleteEverything } from './sync.js';
+import { renderAccount, setUpAccount } from './account.js';
 
 function render() {
+  renderAccount();
+  const signedIn = Boolean(cloud.account());
+  $('delete-text').textContent = signedIn
+    ? 'This removes your account, everything synced to it, and the copy on this phone. It can’t be undone.'
+    : 'This removes every task, session and saved thought from this phone. It can’t be undone.';
   $('keep-awake').checked = store.prefs.get('keepAwake', true);
   // One line, shown once, if the phone refused to keep the screen on.
   const showHint = store.prefs.get('awakeHint') === 'show';
@@ -33,15 +41,16 @@ async function exportData() {
 async function deleteData() {
   closeSheet();
   try {
-    await store.deleteAll();
+    await deleteEverything();
     show('now');
     note('card-note', 'Everything is deleted.');
-  } catch {
-    note('settings-note', "Couldn’t delete. Try again.");
+  } catch (error) {
+    note('settings-note', error.status === 0 ? 'Connect to the internet first. Nothing was deleted.' : "Couldn’t delete. Try again.");
   }
 }
 
 export function setUpSettings() {
+  setUpAccount();
   defineScreen('settings', render);
   $('keep-awake').addEventListener('change', (event) => store.prefs.set('keepAwake', event.target.checked));
   $('export').addEventListener('click', exportData);
