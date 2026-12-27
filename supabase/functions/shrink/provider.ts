@@ -47,6 +47,10 @@ export const PROVIDERS: Record<string, Provider> = {
   vercel: {
     keyName: 'AI_GATEWAY_API_KEY',
     model: 'openai/gpt-oss-20b',
-    send: chat('https://ai-gateway.vercel.sh/v1/chat/completions', () => ({ max_tokens: 1500 })),
+    send: chat('https://ai-gateway.vercel.sh/v1/chat/completions', (model) => ({
+      max_tokens: 1500,
+      // Ask for the fastest host of this model first, with little "thinking": someone is waiting.
+      ...(model.startsWith('openai/gpt-oss') && { reasoning: { effort: 'low' }, providerOptions: { gateway: { order: ['groq'] } } }),
+    })),
   },
 };

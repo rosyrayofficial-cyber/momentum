@@ -84,6 +84,7 @@ function look() {
   // A gap much longer than one look means the phone was asleep.
   const passed = Math.min(now - lastLook, 2 * LOOK_EVERY);
   lastLook = now;
+  if (screenName() === 'focus') looked = 0;          // however the session was started
   if (document.visibilityState !== 'visible' || screenName() !== 'now' || openSheetId() || !store.currentTask()) return;
   looked += passed;
   offerTwoMinutes(store.currentTask());
