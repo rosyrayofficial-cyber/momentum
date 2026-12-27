@@ -7,6 +7,7 @@ import { openCapture } from './capture.js';
 import { startFocus } from './focus.js';
 import { askForStep } from './stepsheet.js';
 import { showInstall } from './install.js';
+import { hideReminder, reminderDue } from './habits.js';
 
 // Which "I'm frozen" step is showing. null means the normal card.
 let frozen = null;      // { taskId, index }
@@ -25,6 +26,7 @@ function render() {
   $('start').hidden = !task || Boolean(frozen);
   $('frozen-choice').hidden = !frozen;
   showInstall();
+  $('reminder').hidden = !task || !reminderDue();
   if (!task) return;
 
   $('card-title').textContent = task.title;
@@ -100,4 +102,5 @@ export function setUpNow() {
   });
   $('not-this').addEventListener('click', notThisOne);
   $('open-settings').addEventListener('click', () => show('settings'));
+  $('reminder-hide').addEventListener('click', () => { hideReminder(); render(); });
 }

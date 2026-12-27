@@ -372,7 +372,7 @@ test('Reduced motion removes the slide; otherwise it is 200 to 250 ms (10)', asy
 
 test('Colour contrast passes AA in both themes (11)', async () => {
   const css = fs.readFileSync(path.join(ROOT, 'css/app.css'), 'utf8');
-  const palettes = [...css.matchAll(/:root \{([^}]+)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+): (#\w{6}|rgb\([^)]+\))/g)].map((v) => [v[1], v[2]])));
+  const palettes = [...css.matchAll(/:root(?:\[data-theme="dark"\])? \{([^}]*--desk[^}]+)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+): (#\w{6}|rgb\([^)]+\))/g)].map((v) => [v[1], v[2]])));
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
   const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
@@ -467,6 +467,107 @@ test('Android install prompt waits for a finished session (15)', async () => {
   assert.equal(await page.isVisible('#install'), false);
   await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
   assert.equal(await page.isVisible('#install-yes'), true);
+  return page;
+});
+
+const openSettings = (page) => page.tap('#open-settings');
+
+test('Optional features start off; theme choice sticks and beats the phone setting', async () => {
+  const page = await phone({ colorScheme: 'dark' });
+  const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.documentElement).getPropertyValue('--desk').trim()]);
+  assert.deepEqual(await theme(), ['dark', '#23292D']);
+  await openSettings(page);
+  for (const id of ['#start-sound', '#end-sound', '#streak', '#reminder-on']) assert.equal(await page.isChecked(id), false, id);
+  await page.locator('input[value=light]').tap();
+  assert.deepEqual(await theme(), ['light', '#E4E9EB']);
+  await page.reload();
+  assert.deepEqual(await theme(), ['light', '#E4E9EB']);
+  await openSettings(page);
+  await page.locator('input[value=system]').tap();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 });
+  return page;
+});
+
+test('Sound plays only when switched on: one note at start, two at the end', async () => {
+  const fake = () => {
+    window.notes = [];
+    window.AudioContext = class {
+      state = 'running'; currentTime = 0; destination = {};
+      resume() { return Promise.resolve(); }
+      createOscillator() { const o = { frequency: {}, connect: (n) => n, start: () => window.notes.push(o.frequency.value), stop() {} }; return o; }
+      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (n) => n }; }
+    };
+  };
+  const page = await phone({ clock: true, init: fake });
+  await add(page, 'Write the report');
+  const notes = async () => { await page.clock.runFor(500); return page.evaluate(() => window.notes.splice(0)); };
+  await page.tap('#start'); await page.clock.fastForward(26 * MINUTE);
+  assert.deepEqual(await notes(), [], 'silent by default');
+  await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
+  await openSettings(page); await page.tap('#start-sound'); await page.tap('#end-sound');
+  await notes();
+  await page.tap('[data-screen=now]'); await page.tap('#start');
+  assert.deepEqual(await notes(), [660]);
+  await page.clock.fastForward(25 * MINUTE);
+  assert.deepEqual(await notes(), [660, 880]);
+  await page.tap('[data-outcome=finished]');
+  assert.deepEqual(await notes(), [], 'no second end chime');
+  await page.clock.runFor(100);
+  assert.deepEqual((await stored(page, 'sessions')).map((s) => s.sound_on).sort(), [false, true]);
+  return page;
+});
+
+test('Vibration: one pulse at start and end on Android, and a plain line on iPhone', async () => {
+  const android = await phone({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile', init: () => { window.buzz = []; navigator.vibrate = (ms) => { window.buzz.push(ms); return true; }; } });
+  await add(android, 'Write the report');
+  await openSettings(android); await android.tap('#vibrate'); await android.evaluate(() => window.buzz.splice(0));
+  await android.tap('[data-screen=now]'); await android.tap('#start'); await android.tap('#done-for-now'); await android.tap('[data-outcome=finished]');
+  assert.deepEqual(await android.evaluate(() => window.buzz), [40, 40]);
+  await android.context().close();
+  const iphone = await phone({ userAgent: IPHONE });
+  await openSettings(iphone);
+  assert.equal(await iphone.locator('#vibrate-none').innerText(), 'Not available on iPhone');
+  assert.equal(await iphone.isVisible('#vibrate'), false);
+  return iphone;
+});
+
+test('Streak: only when on, and a gap is never mentioned', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  const finishOne = async () => {
+    await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
+    const line = await page.locator('#close-line').isVisible() ? await text(page, '#close-line') : '';
+    await page.tap('#next-later');
+    return line;
+  };
+  assert.equal(await finishOne(), '');
+  await openSettings(page); await page.tap('#streak'); await page.tap('[data-screen=now]');
+  assert.equal(await finishOne(), 'Day 1.');
+  await page.clock.fastForward(24 * 60 * MINUTE);
+  assert.equal(await finishOne(), '2 days in a row.');
+  await page.clock.fastForward(3 * 24 * 60 * MINUTE);
+  assert.equal(await finishOne(), 'Starting again today is enough.');
+  return page;
+});
+
+test('Reminder shows on the card from the chosen time until you start or hide it', async () => {
+  const page = await phone({ clock: true });           // 07:40
+  await add(page, 'Write the report');
+  await openSettings(page); await page.tap('#reminder-on');
+  await page.fill('#reminder-time', '08:00');
+  await page.tap('[data-screen=now]');
+  assert.equal(await page.isVisible('#reminder'), false);
+  await page.clock.fastForward(30 * MINUTE);
+  await page.reload();
+  assert.equal(await page.isVisible('#reminder'), true);
+  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
+  assert.equal(await page.isVisible('#reminder'), false);
+  await page.clock.fastForward(24 * 60 * MINUTE);
+  await page.reload();
+  assert.equal(await page.isVisible('#reminder'), true);
+  await page.tap('#reminder-hide');
+  assert.equal(await page.isVisible('#reminder'), false);
   return page;
 });
 

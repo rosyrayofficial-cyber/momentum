@@ -2,6 +2,7 @@
 // Every change is also written to IndexedDB in the background.
 
 import * as db from './db.js';
+import { dayKey } from './days.js';
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
@@ -107,15 +108,17 @@ export function startSession(task, minutes) {
     stuck_reason: null,
     parked_count: 0,
     cue_used: null,
-    sound_on: false,
-    vibration_on: false,
-    streak_setting: false,
-    theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    sound_on: prefs.get('startSound', false) || prefs.get('endSound', false),
+    vibration_on: prefs.get('vibrate', false) && /Android/.test(navigator.userAgent),
+    streak_setting: prefs.get('streak', false),
+    theme: document.documentElement.dataset.theme,
     time_of_day: hour < 5 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening',
     device_type: /iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : 'other',
   });
 }
 export const updateSession = (session, fields) => change('sessions', session, fields);
+export const doneSessions = () => tables.sessions.filter((session) => session.ended_at && session.outcome);
+export const startedOn = (day) => tables.sessions.some((session) => dayKey(new Date(session.started_at)) === day);
 
 // A session with no end is still running, even if the app was closed in between.
 // Only this phone's sessions count: one running on another phone must not take over here.

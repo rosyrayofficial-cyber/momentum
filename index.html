@@ -7,8 +7,8 @@
   <meta name="description" content="One small next step at a time.">
   <!-- Nothing loads from another site. The only place data can be sent is Supabase. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#E4E9EB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#23292D" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#E4E9EB">
+  <script src="js/theme.js"></script>
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-title" content="Momentum">
   <link rel="manifest" href="manifest.webmanifest">
@@ -23,6 +23,9 @@
   <link rel="modulepreload" href="js/sync.js">
   <link rel="modulepreload" href="js/account.js">
   <link rel="modulepreload" href="js/ai.js">
+  <link rel="modulepreload" href="js/days.js">
+  <link rel="modulepreload" href="js/feedback.js">
+  <link rel="modulepreload" href="js/habits.js">
   <link rel="modulepreload" href="js/db.js">
   <link rel="modulepreload" href="js/steps.js">
   <link rel="modulepreload" href="js/timer.js">
@@ -59,6 +62,11 @@
       <button id="install-yes" class="quiet" type="button" hidden>Install</button>
       <button id="install-dismiss" class="quiet" type="button">Got it</button>
     </div>
+  </aside>
+
+  <aside id="reminder" class="install" aria-label="Reminder" hidden>
+    <p>Reminder: one small step today.</p>
+    <div class="install-actions"><button id="reminder-hide" class="quiet" type="button">Hide for today</button></div>
   </aside>
 
   <article class="card" aria-label="Your card">
@@ -146,6 +154,14 @@
 <main id="screen-settings" class="screen" hidden>
   <div class="scroll">
     <h1 class="screen-title" tabindex="-1">Settings</h1>
+    <section aria-labelledby="look-heading">
+      <h2 id="look-heading">Theme</h2>
+      <div class="choices" role="radiogroup" aria-labelledby="look-heading">
+        <label><input type="radio" name="theme" value="system"><span>Like phone</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      </div>
+    </section>
     <section aria-labelledby="focus-heading">
       <h2 id="focus-heading">During focus</h2>
       <label class="switch-row">
@@ -153,6 +169,20 @@
         <input id="keep-awake" type="checkbox" role="switch">
       </label>
       <p id="awake-hint" class="muted" hidden>Your phone didn’t allow this last time. The timer still keeps the right time.</p>
+      <label class="switch-row"><span>Sound at start</span><input id="start-sound" type="checkbox" role="switch"></label>
+      <label class="switch-row"><span>Sound at end</span><input id="end-sound" type="checkbox" role="switch"></label>
+      <label class="range-row"><span>Sound volume</span><input id="volume" type="range" min="0" max="100" step="10"></label>
+      <p class="muted small">Silent mode on your phone may mute sounds.</p>
+      <label id="vibrate-row" class="switch-row"><span>Vibrate at start and end</span><input id="vibrate" type="checkbox" role="switch"></label>
+      <p id="vibrate-none-row" class="switch-row">Vibration<span id="vibrate-none" class="muted"></span></p>
+    </section>
+    <section aria-labelledby="habit-heading">
+      <h2 id="habit-heading">Streak and reminder</h2>
+      <label class="switch-row"><span>Show a streak</span><input id="streak" type="checkbox" role="switch"></label>
+      <label class="switch-row"><span>Daily reminder</span><input id="reminder-on" type="checkbox" role="switch"></label>
+      <label id="reminder-time-row" class="switch-row" hidden><span>Remind me at</span><input id="reminder-time" type="time"></label>
+      <p id="reminder-help" class="muted small"></p>
+      <div class="stack"><button id="notify-allow" class="secondary" type="button" hidden>Allow notifications</button></div>
     </section>
     <section aria-labelledby="sync-heading">
       <h2 id="sync-heading">Sync between phones</h2>

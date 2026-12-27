@@ -11,6 +11,7 @@ import { setUpTasks } from './tasks.js';
 import { setUpSettings } from './settings.js';
 import { setUpInstall } from './install.js';
 import { startSync } from './sync.js';
+import { startReminders } from './habits.js';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -57,4 +58,5 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && screenName() === 'now') refresh();
 });
 
+startReminders();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

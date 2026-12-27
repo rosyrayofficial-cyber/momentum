@@ -1,14 +1,38 @@
-// Settings. Milestone 1 has the screen-awake switch and the user's data.
-// Sound, theme, streak and reminders arrive in milestone 4.
+// Settings. Everything optional starts switched off, except keeping the screen awake.
 
 import { $, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js';
 import * as store from './store.js';
 import * as cloud from './cloud.js';
 import { deleteEverything } from './sync.js';
 import { renderAccount, setUpAccount } from './account.js';
+import { canVibrate, chime, feedbackSettings, pulse, unlockSound } from './feedback.js';
+import { canNotify } from './habits.js';
+
+const SWITCHES = { 'start-sound': 'startSound', 'end-sound': 'endSound', vibrate: 'vibrate', streak: 'streak' };
+
+function renderReminder() {
+  const time = store.prefs.get('reminder');
+  $('reminder-on').checked = Boolean(time);
+  $('reminder-time-row').hidden = !time;
+  if (time) $('reminder-time').value = time;
+  const allowed = canNotify && Notification.permission === 'granted';
+  $('reminder-help').textContent = !canNotify
+    ? 'This phone can’t remind you while the app is closed. You’ll see the reminder on your card when you open it.'
+    : allowed
+      ? 'A notification may appear while the app is still open in the background. It’s not guaranteed. The reminder on your card always works.'
+      : 'You’ll see it on your card when you open the app. Allow notifications to also be nudged while the app is in the background. Delivery isn’t guaranteed.';
+  $('notify-allow').hidden = !time || !canNotify || Notification.permission !== 'default';
+}
 
 function render() {
   renderAccount();
+  for (const [id, key] of Object.entries(SWITCHES)) $(id).checked = store.prefs.get(key, false);
+  $('volume').value = Math.round(feedbackSettings().volume * 100);
+  $('vibrate-row').hidden = !canVibrate;
+  $('vibrate-none-row').hidden = canVibrate;
+  $('vibrate-none').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Not available on iPhone' : 'Not available on this device';
+  for (const radio of document.querySelectorAll('input[name="theme"]')) radio.checked = radio.value === store.prefs.get('theme', 'system');
+  renderReminder();
   const signedIn = Boolean(cloud.account());
   $('delete-text').textContent = signedIn
     ? 'This removes your account, everything synced to it, and the copy on this phone. It can’t be undone.'
@@ -49,8 +73,45 @@ async function deleteData() {
   }
 }
 
+function setUpOptions() {
+  for (const [id, key] of Object.entries(SWITCHES)) {
+    $(id).addEventListener('change', (event) => {
+      store.prefs.set(key, event.target.checked);
+      if (!event.target.checked) return;
+      // Turning one on plays it once, so you know what you chose.
+      if (key === 'startSound' || key === 'endSound') {
+        unlockSound();
+        chime(key === 'startSound' ? 'start' : 'end');
+      }
+      if (key === 'vibrate') pulse();
+    });
+  }
+  $('volume').addEventListener('change', (event) => {
+    store.prefs.set('volume', Number(event.target.value) / 100);
+    unlockSound();
+    chime('start');
+  });
+  for (const radio of document.querySelectorAll('input[name="theme"]')) {
+    radio.addEventListener('change', () => { store.prefs.set('theme', radio.value); window.applyTheme(); });
+  }
+  $('reminder-on').addEventListener('change', (event) => {
+    store.prefs.set('reminder', event.target.checked ? '09:00' : null);
+    store.prefs.set('reminderHidden', null);
+    renderReminder();
+  });
+  $('reminder-time').addEventListener('change', (event) => {
+    if (event.target.value) store.prefs.set('reminder', event.target.value);
+    store.prefs.set('reminderHidden', null);
+  });
+  $('notify-allow').addEventListener('click', async () => {
+    await Notification.requestPermission();
+    renderReminder();
+  });
+}
+
 export function setUpSettings() {
   setUpAccount();
+  setUpOptions();
   defineScreen('settings', render);
   $('keep-awake').addEventListener('change', (event) => store.prefs.set('keepAwake', event.target.checked));
   $('export').addEventListener('click', exportData);

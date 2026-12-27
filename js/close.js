@@ -7,6 +7,8 @@ import { smallerStep } from './steps.js';
 import { leaveFocus, startFocus } from './focus.js';
 import { openCapture } from './capture.js';
 import { sessionFinished } from './install.js';
+import { signalEnd, unlockSound } from './feedback.js';
+import { streakLine } from './habits.js';
 
 let session = null;
 let task = null;
@@ -65,6 +67,11 @@ function saveOutcome(outcome, reason = null) {
   });
   if (ended) return;
   ended = true;
+  // If the clock ran out, the end was already signalled.
+  if (!timeUp) {
+    unlockSound();
+    signalEnd();
+  }
   leaveFocus();
   if (task?.frozen_step) store.updateTask(task, { frozen_step: null });
   if (outcome) sessionFinished();
@@ -135,7 +142,7 @@ function showNext(heading) {
   $('next-step').textContent = step;
   $('next-start').hidden = !next;
   $('next-add').hidden = Boolean(next);
-  showPart('close-next', next ? heading : 'Done.');
+  showPart('close-next', next ? heading : 'Done.', streakLine());
 }
 
 export function setUpClose() {

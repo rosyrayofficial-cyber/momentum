@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-6';
+const VERSION = 'momentum-7';
 
 const SHELL = [
   './',
@@ -18,8 +18,11 @@ const SHELL = [
   'js/close.js',
   'js/cloud.js',
   'js/config.js',
+  'js/days.js',
   'js/db.js',
+  'js/feedback.js',
   'js/focus.js',
+  'js/habits.js',
   'js/install.js',
   'js/now.js',
   'js/settings.js',
@@ -28,6 +31,7 @@ const SHELL = [
   'js/store.js',
   'js/sync.js',
   'js/tasks.js',
+  'js/theme.js',
   'js/timer.js',
   'js/ui.js',
   'js/wakelock.js',
@@ -59,5 +63,15 @@ self.addEventListener('fetch', (event) => {
     const page = event.request.mode === 'navigate' && url.pathname === new URL('./', location).pathname;
     const saved = await cache.match(page ? './' : event.request, { ignoreSearch: true });
     return saved ?? fetch(event.request);
+  })());
+});
+
+// Tapping the reminder notification brings the app to the front.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const [open] = await self.clients.matchAll({ type: 'window' });
+    if (open) return open.focus();
+    return self.clients.openWindow('./');
   })());
 });

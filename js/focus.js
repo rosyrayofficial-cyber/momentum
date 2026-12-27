@@ -2,15 +2,17 @@
 
 import { $, announce, closeSheet, defineScreen, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
 import * as store from './store.js';
-import { SESSION_MINUTES, fractionLeft, leftText, msLeft } from './timer.js';
+import { SESSION_MINUTES, endsAt, fractionLeft, leftText, msLeft } from './timer.js';
 import { allowSleep, keepAwake } from './wakelock.js';
 import { openClose, timeRanOut } from './close.js';
+import { signalEnd, signalStart } from './feedback.js';
 
 let session = null;
 let ticking = null;
 let timeUp = false;
 
 export function startFocus(task) {
+  signalStart();          // first, while we're still inside the tap that allows sound
   resumeFocus(store.startSession(task, SESSION_MINUTES));
   announce(`Session started. ${SESSION_MINUTES} minutes.`);
 }
@@ -53,6 +55,8 @@ function tick() {
     timeUp = true;
     announce('Session done.');
     allowSleep();
+    // No chime for a session that ran out long ago.
+    if (Date.now() - endsAt(session) < 5 * 60_000) signalEnd();
   }
   // Someone parking a thought gets to finish typing first.
   if (openSheetId() === 'sheet-park') return;
