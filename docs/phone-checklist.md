@@ -27,3 +27,13 @@ After sync is set up:
 - [ ] **14. Two phones**, signed in to one account. Change something on one. It shows on the other within 10 seconds.
 - [ ] **Sign in.** The keyboard doesn't cover the Sign in button.
 - [ ] **Clear enough?** You can tell at a glance what is a button, what is the task and what is the step.
+
+Added with the add-on:
+
+- [ ] **One card.** With lots of tasks, Now still shows one card.
+- [ ] **Undo.** "Not this one", "Finished the whole task" and Delete can each be undone, and you have time to reach Undo.
+- [ ] **Plan.** After adding a task, pick when you'll do it. It shows on the card. Skip also works.
+- [ ] **Keyboard on the plan.** Save plan stays above the keyboard.
+- [ ] **Resume.** End a session as "Got stuck", "Something interrupted me". The task is under Tasks, Resume.
+- [ ] **Vague step.** Type "Work on it" as a step. It asks before keeping it.
+- [ ] **Status line.** Airplane mode on: it says Offline (when signed in).

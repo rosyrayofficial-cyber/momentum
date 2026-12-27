@@ -2,7 +2,7 @@
 
 import { note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js';
 import * as store from './store.js';
-import { setUpNow } from './now.js';
+import { renderStatus, setUpNow } from './now.js';
 import { resumeFocus, setUpFocus } from './focus.js';
 import { setUpClose } from './close.js';
 import { setUpCapture } from './capture.js';
@@ -12,6 +12,8 @@ import { setUpSettings } from './settings.js';
 import { setUpInstall } from './install.js';
 import { startSync } from './sync.js';
 import { startReminders } from './habits.js';
+import { setUpPlan } from './plan.js';
+import { setUpUndo } from './undo.js';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -24,6 +26,8 @@ setUpCapture();
 setUpStepSheet();
 setUpTasks();
 setUpSettings();
+setUpPlan();
+setUpUndo();
 
 const cantSave = () => note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', "Couldn’t save on this phone. Try again.");
 store.whenSaveFails(cantSave);
@@ -42,6 +46,7 @@ try {
   setTimeout(cantSave);      // private browsing can block storage; the app still runs
 }
 
+store.purgeWaiting();
 const running = store.runningSession();
 if (running) resumeFocus(running);
 else show('now', { moveFocus: false });
@@ -53,6 +58,7 @@ startSync({
   changed: refresh,
   state(state, waiting) {
     if (screenName() === 'settings') refresh();
+    if (screenName() === 'now') renderStatus();
     if (state === 'ok') warned = false;
     if (state === 'signed_out') note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again in Settings.');
     // Said once each time the connection drops, and only if something is waiting.

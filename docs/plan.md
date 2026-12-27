@@ -131,3 +131,26 @@ The owner found it bare and hard to read, and disliked Park. This overrides sect
 | 3 | AI shrinking through an Edge Function | 3 and 6 again with AI on, off and rate-limited |
 | 4 | Sounds, vibration, themes, streak, reminders | 4, 10 and 11 again, and nothing depends on sound |
 | 5 | Week, the Monday prompt, the review page | 2, 8, 9 and 11 on the new screens |
+
+## Add-on: choices the owner approved
+
+[ADD-ON.md](ADD-ON.md) builds on [BRIEF.md](BRIEF.md). Where they clashed:
+
+| Clash | Choice |
+| --- | --- |
+| The add-on mentions four layers that the brief doesn't have | Same app. The rules live in `js/core.js`, with no screen or storage |
+| Quiet text buttons and "Park" wording | The phone feedback wins: outlines stay, and it's "Save a thought" |
+| `docs/DESIGN.md` doesn't exist | Section 2 of the add-on is the design values |
+| Only three actions on Now | Settings moved to the bottom bar, the reminder is plain text. The install guide shows only until installed |
+| No counters | Removed the "1 task is set aside" line |
+| No way to set priority or deadline | Oldest first. "Do this one" and "Resume" raise priority, "Not this one" lowers it |
+| "Paused" timer state | There's no pause. The timer says running or ended |
+| No way to delete a task | Added. After 10 seconds the words are erased; an empty row stays so other phones hear about it |
+| Fixed sizes and large phone text | Sizes apply at the normal setting and grow with the phone's |
+| "Pick your sound" | On, off and volume. Still only two chimes |
+| Badges and a review page without new screens | Both go on the Week screen |
+| "Write it in the pull request" | Work goes straight to `main`, so questions are asked in chat |
+
+Levers: the plan (A6) moves delay and impulsiveness. Undo (A5) and the step check (A2) move expectancy.
+
+Order from here: the design rules (section 2), then the tricks (section 3), one at a time.

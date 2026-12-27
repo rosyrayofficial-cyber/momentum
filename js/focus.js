@@ -47,6 +47,7 @@ function tick() {
   const left = msLeft(session);
   $('ring-fill').style.strokeDashoffset = 1 - fractionLeft(session);
   $('ring-fill').style.opacity = left > 0 ? 1 : 0;
+  $('focus-state').textContent = left > 0 ? 'Timer running' : 'Timer ended';
   const text = leftText(left);
   if ($('focus-left').textContent !== text) $('focus-left').textContent = text;
 

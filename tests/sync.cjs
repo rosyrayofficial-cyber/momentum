@@ -183,6 +183,7 @@ async function add(page, title) {
   await page.fill('#capture-title', title);
   await page.tap('#capture-form button[type=submit]');
   await page.tap('#step-save');
+  await page.tap('#plan-skip');
   await page.tap('[data-screen=now]');
 }
 async function ownStep(page, step) {
@@ -302,7 +303,7 @@ test('Conflicts: different fields both survive, the later change to one field wi
   const row = psql(`select first_step || '|' || status from public.tasks where user_id = (select id from auth.users where email = 'clash@test.dev')`);
   assert.equal(row, 'Step from A|parked');
   await a.waitForSelector('#card-empty:not([hidden])', { timeout: 10_000 });
-  await b.waitForFunction(() => document.querySelector('#aside-list').textContent.includes('Step from A'), null, { timeout: 10_000 });
+  await b.waitForFunction(() => document.querySelector('#resume-list').textContent.includes('Step from A'), null, { timeout: 10_000 });
 });
 
 test('A session running on one phone doesn’t take over the other', async () => {
@@ -374,6 +375,24 @@ test('Delete my data removes the account; another phone can’t bring it back', 
   assert.equal(await b.locator('#card-title').innerText(), 'Write the report');      // its copy stays
 });
 
+test('The status line follows the sync, and a delete erases the words everywhere', async () => {
+  const [a, b] = [await phone(), await phone()];
+  await signedIn(a, 'burn@test.dev', { create: true });
+  await signedIn(b, 'burn@test.dev');
+  await within10s(a, '#sync-line', 'Synced just now');
+  await add(a, 'Burn after reading');
+  await within10s(b, '#card-title', 'Burn after reading');
+  await a.tap('[data-screen=tasks]');
+  await a.getByRole('button', { name: 'Delete: Burn after reading' }).tap();
+  await a.waitForTimeout(12_000);
+  const mine = `public.tasks where user_id = (select id from auth.users where email = 'burn@test.dev')`;
+  assert.equal(psql(`select status || ':' || title from ${mine}`), 'done:');
+  await b.waitForFunction(() => document.querySelector('#card-filled').hidden, null, { timeout: 10_000 });
+  await a.tap('[data-screen=now]');
+  await a.offline(true);
+  await within10s(a, '#sync-line', 'Offline. Saved on this phone; will sync later');
+});
+
 // ---------- AI first steps ----------
 
 async function capture(page, title) {
@@ -403,6 +422,7 @@ test('AI: a suggestion is shown, saved, and only the task title is sent', async 
   await offered(a, 'Open the file and type one heading.');
   assert.equal(await a.inputValue('#step-input'), 'Open the document and type the title.');     // nothing changed under the thumb
   await a.tap('#step-ai-use');
+  await a.tap('#plan-skip');
   await settled(a);
   assert.equal(ai.calls.length, 1);
   assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report');
@@ -421,7 +441,7 @@ test('AI: bad answers, rate limits and errors fall back to a standard step', asy
     await capture(a, `Write the report ${index}`);
     await within10s(a, '#step-status', 'No AI suggestion this time. Here’s a standard step.');
     assert.equal(await a.inputValue('#step-input'), 'Open the document and type the title.');
-    await a.tap('#step-save'); await a.tap('[data-screen=now]');
+    await a.tap('#step-save'); await a.tap('#plan-skip'); await a.tap('[data-screen=now]');
   }
   const log = psql(`select string_agg(status, ',' order by created_at) from public.ai_requests where user_id = '${userId('bad@test.dev')}'`);
   assert.equal(log, 'invalid,invalid,invalid,invalid,invalid,rate_limited,error_500');
@@ -456,6 +476,7 @@ test('AI: a slow answer never overwrites what the user typed or chose', async ()
   await offered(a, 'Open the late suggestion.');
   assert.equal(await a.inputValue('#step-input'), 'My own words');
   await a.tap('#step-save');
+  await a.tap('#plan-skip');
   await a.tap('[data-screen=now]');
   assert.equal(await a.locator('#card-step').innerText(), 'My own words');
   ai.delay = 0;
@@ -529,7 +550,7 @@ test('Open twice on one phone: neither copy overwrites the other', async () => {
   await b.tap('#not-this');
   await a.reload();
   await a.tap('[data-screen=tasks]');
-  assert.match(await a.locator('#aside-list').innerText(), /Alpha/);
+  assert.match(await a.locator('#resume-list').innerText(), /Alpha/);
 });
 
 (async () => {

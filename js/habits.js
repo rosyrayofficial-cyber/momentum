@@ -18,17 +18,14 @@ export function streakLine(now = new Date()) {
 
 // ---------- Reminder ----------
 
-// Due from the chosen time until a session is started that day, or the user hides it.
+// Due from the chosen time until a session is started that day.
 export function reminderDue(now = new Date()) {
   const time = store.prefs.get('reminder');
   if (!time) return false;
   const [hours, minutes] = time.split(':').map(Number);
   if (now.getHours() * 60 + now.getMinutes() < hours * 60 + minutes) return false;
-  if (store.prefs.get('reminderHidden') === dayKey(now)) return false;
   return !store.startedOn(dayKey(now));
 }
-
-export const hideReminder = () => store.prefs.set('reminderHidden', dayKey(new Date()));
 
 export const canNotify = /Android/.test(navigator.userAgent) && 'Notification' in window;
 

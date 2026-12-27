@@ -6,6 +6,7 @@ import * as store from './store.js';
 import { shrink } from './steps.js';
 import { askForStep } from './stepsheet.js';
 import { aiState, suggest } from './ai.js';
+import { askPlan } from './plan.js';
 
 let fromThought = null;     // set when a parked thought is becoming a task
 
@@ -38,6 +39,7 @@ function save(event) {
     // Shrink is off, so the title itself is the step.
     closeSheet();
     refresh();
+    askPlan(task);
     return;
   }
 
@@ -51,10 +53,12 @@ function save(event) {
 function propose(task, standard, notes = '') {
   const sheet = askForStep({
     heading: 'First step',
+    title: task.title,
     suggestion: standard.step,
     onSave(step) {
       if (step !== standard.step) store.updateTask(task, { first_step: step, size_estimate: null });
       refresh();
+      askPlan(task);
     },
   });
   if (aiState() !== 'ready') return;
@@ -66,6 +70,7 @@ function propose(task, standard, notes = '') {
       sheet.offer(answer.step, () => {
         store.updateTask(task, { first_step: answer.step, size_estimate: answer.minutes, cue: answer.cue ?? null });
         refresh();
+        askPlan(task);
       });
     } else if (answer.question && !notes) {
       sheet.ask(answer.question, (reply) => {

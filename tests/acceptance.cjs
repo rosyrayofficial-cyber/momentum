@@ -42,6 +42,9 @@ async function phone(options = {}) {
   if (init) await page.addInitScript(init);
   await page.goto(url);
   await page.waitForSelector('main:not([hidden])');
+  // A reload counts as done only when the app is showing again, not when the files arrive.
+  const reload = page.reload.bind(page);
+  page.reload = async (opts) => { await reload(opts); await page.waitForSelector('main:not([hidden])'); };
   return page;
 }
 
@@ -52,6 +55,7 @@ async function add(page, title) {
   await page.fill('#capture-title', title);
   await page.tap('#capture-form button[type=submit]');
   await page.tap('#step-save');
+  await page.tap('#plan-skip');
   await page.tap('[data-screen=now]');
 }
 const text = (page, selector) => page.locator(selector).innerText();
@@ -100,7 +104,7 @@ test('Shrink off: the title is the step, shown once', async () => {
   return page;
 });
 
-for (const [name, viewport] of [['6.1-inch iPhone', { width: 390, height: 760 }], ['6.7-inch Android', { width: 412, height: 860 }]]) {
+for (const [name, viewport] of [['6.1-inch iPhone', { width: 390, height: 760 }], ['390 by 844', { width: 390, height: 844 }], ['430 by 932', { width: 430, height: 932 }]]) {
   test(`Primary actions sit in the bottom 40%, targets are 48px with 8px gaps: ${name} (2)`, async () => {
     const page = await phone({ viewport });
     const low = async (selector) => {
@@ -223,8 +227,10 @@ test('Interrupted at minute 8 keeps the task and its step (5)', async () => {
   await page.tap('#done-for-now');
   await page.tap('[data-outcome=stuck]');
   await page.tap('[data-reason=interrupted]');
-  assert.equal(await text(page, '#next-step'), 'Open the document and type the title.');
+  assert.equal(await text(page, '#next-step'), 'Nothing else on the card.');    // it waits under Resume
   await page.clock.runFor(100);
+  const [task] = await stored(page, 'tasks');
+  assert.deepEqual([task.status, task.first_step], ['parked', 'Open the document and type the title.']);
   const [session] = await stored(page, 'sessions');
   assert.deepEqual([session.outcome, session.stuck_reason, Math.round(session.actual_minutes)], ['interrupted', 'interrupted', 8]);
   return page;
@@ -284,7 +290,7 @@ test('"Not this one" swaps, and is honest when there is only one card', async ()
   await add(page, 'Do the dishes');
   await page.tap('#not-this');
   assert.equal(await text(page, '#card-title'), 'Do the dishes');
-  assert.equal(await text(page, '#card-note'), 'Swapped. Nothing lost.');
+  assert.equal(await text(page, '#card-undo .undo-text'), 'Swapped.');
   return page;
 });
 
@@ -439,13 +445,15 @@ test('Parked thoughts can become a task or be dropped; tasks can be parked and b
   await page.tap('[data-screen=tasks]');
   await page.getByRole('button', { name: 'Delete: Nonsense' }).tap();
   await page.getByRole('button', { name: 'Make it a task: Do the dishes' }).tap();
-  await page.tap('#capture-form button[type=submit]'); await page.tap('#step-save');
+  await page.tap('#capture-form button[type=submit]'); await page.tap('#step-save'); await page.tap('#plan-skip');
   assert.equal(await page.locator('#open-list li').count(), 2);
   assert.equal(await page.isVisible('#thought-empty'), true);
   await page.getByRole('button', { name: 'Set aside: Write the report' }).tap();
-  await page.getByRole('button', { name: 'Move to To do: Write the report' }).tap();
-  await page.locator('#open-list .row-main').last().tap();
+  await page.getByRole('button', { name: 'Resume: Write the report' }).tap();
   assert.equal(await text(page, '#card-title'), 'Write the report');
+  await page.tap('[data-screen=tasks]');
+  await page.locator('#open-list .row-main').last().tap();                 // tapping a row works too
+  assert.equal(await text(page, '#card-title'), 'Do the dishes');
   return page;
 });
 
@@ -541,7 +549,7 @@ test('Streak: only when on, and a gap is never mentioned', async () => {
   await add(page, 'Write the report');
   const finishOne = async () => {
     await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
-    const line = await page.locator('#close-line').isVisible() ? await text(page, '#close-line') : '';
+    const line = await page.locator('#close-extra').isVisible() ? await text(page, '#close-extra') : '';
     await page.tap('#next-later');
     return line;
   };
@@ -555,7 +563,7 @@ test('Streak: only when on, and a gap is never mentioned', async () => {
   return page;
 });
 
-test('Reminder shows on the card from the chosen time until you start or hide it', async () => {
+test('Reminder shows on Now from the chosen time until you start', async () => {
   const page = await phone({ clock: true });           // 07:40
   await add(page, 'Write the report');
   await openSettings(page); await page.tap('#reminder-on');
@@ -570,8 +578,211 @@ test('Reminder shows on the card from the chosen time until you start or hide it
   await page.clock.fastForward(24 * 60 * MINUTE);
   await page.reload();
   assert.equal(await page.isVisible('#reminder'), true);
-  await page.tap('#reminder-hide');
-  assert.equal(await page.isVisible('#reminder'), false);
+  return page;
+});
+
+const core = () => import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(ROOT, 'js/core.js'), 'utf8')));
+// A stored record without the bookkeeping that is meant to move on.
+const content = ({ updated_at, field_times, dirty, ...record }) => record;
+const taskNamed = async (page, title) => content((await stored(page, 'tasks')).find((task) => task.title === title));
+const tick = (page) => page.waitForTimeout(150);      // lets the save reach the phone's storage
+
+test('A1: the card is chosen by priority, then deadline, then age', async () => {
+  const { byNext, picked, skipped } = await core();
+  const task = (id, priority, deadline, created_at) => ({ id, priority, deadline, created_at });
+  const tasks = [task('new', 0, null, '2026-03-01'), task('old', 0, null, '2026-01-01'), task('due', 0, '2026-06-01', '2026-04-01'), task('high', 1, null, '2026-05-01')];
+  assert.deepEqual([...tasks].sort(byNext).map((t) => t.id), ['high', 'due', 'old', 'new']);
+  assert.equal(picked(tasks).priority, 2);
+  assert.equal(skipped(tasks).priority, -1);
+});
+
+test('A1: with 20 open tasks, Now shows one card and three actions', async () => {
+  const page = await phone();
+  await add(page, 'Task 1');
+  await page.tap('[data-screen=tasks]');
+  for (let i = 2; i <= 20; i++) {
+    await page.tap('#add-task'); await page.fill('#capture-title', `Task ${i}`); await page.tap('#capture-shrink');
+    await page.tap('#capture-form button[type=submit]'); await page.tap('#plan-skip');
+  }
+  await page.tap('[data-screen=now]');
+  assert.equal(await page.locator('#screen-now article:visible').count(), 1);
+  assert.equal(await text(page, '#card-title'), 'Task 1');
+  const actions = await page.$$eval('#screen-now button', (nodes) => nodes.filter((n) => n.checkVisibility()).map((n) => n.id));
+  assert.deepEqual(actions, ['start', 'frozen', 'not-this']);
+  return page;
+});
+
+test('A2: every feedback template renders, plainly', async () => {
+  const { feedbackLine } = await core();
+  assert.equal(feedbackLine(25, 'finished'), 'You worked for 25 minutes and finished the task.');
+  const lines = [];
+  for (const outcome of ['finished', 'progressed', 'stuck', 'interrupted', null]) {
+    for (const minutes of [null, 0.2, 1, 25]) lines.push(feedbackLine(minutes, outcome));
+  }
+  for (const line of lines) assert.match(line, /^(You worked for|The timer ran out)[^!]*\.$/);
+  assert.equal(new Set(lines).size, lines.length);
+});
+
+test('A2: empty and long steps are refused, and every vague opener warns', async () => {
+  const { checkStep } = await core();
+  assert.ok(checkStep('   ').error);
+  assert.ok(checkStep('one two three four five six seven eight nine').error);
+  assert.deepEqual(checkStep('one two three four five six seven eight'), { step: 'one two three four five six seven eight' });
+  for (const opener of ['work on', 'prepare', 'think about', 'look into', 'deal with', 'handle']) {
+    for (const step of [`${opener} the report`, `${opener[0].toUpperCase()}${opener.slice(1)} it`]) assert.ok(checkStep(step).warning, step);
+  }
+  assert.ok(!checkStep('Open the handlebar box').warning);
+});
+
+test('A2: a vague step can be kept or made smaller; a long one is not saved', async () => {
+  const page = await phone();
+  const startCapture = async () => { await page.tap('#add-first'); await page.fill('#capture-title', 'Write the report'); await page.tap('#capture-form button[type=submit]'); };
+  await startCapture();
+  await page.fill('#step-input', 'one two three four five six seven eight nine');
+  await page.tap('#step-save');
+  assert.equal(await text(page, '#sheet-step .warn-text'), 'Keep it to eight words or fewer.');
+  assert.equal(await page.isVisible('#sheet-step [data-warn=keep]'), false);
+  await page.fill('#step-input', 'Work on the report');
+  await page.tap('#step-save');
+  assert.match(await text(page, '#sheet-step .warn-text'), /hard to start/);
+  await page.tap('#sheet-step [data-warn=smaller]');
+  assert.doesNotMatch(await page.inputValue('#step-input'), /work on/i);
+  await page.fill('#step-input', 'Work on the report');
+  await page.tap('#step-save');
+  await page.tap('#sheet-step [data-warn=keep]');
+  await page.tap('#plan-skip');
+  assert.equal(await text(page, '#card-step'), 'Work on the report');
+  return page;
+});
+
+test('A4: the status line and the timer state say what is true', async () => {
+  const { syncStatus } = await core();
+  const synced = { signedIn: true, online: true, state: 'ok', waiting: false, lastSynced: 1_000_000 };
+  assert.equal(syncStatus(synced, 1_030_000), 'Synced just now');
+  assert.equal(syncStatus(synced, 1_000_000 + 5 * MINUTE), 'Synced 5 min ago');
+  assert.equal(syncStatus({ ...synced, online: false }), 'Offline. Saved on this phone; will sync later');
+  assert.equal(syncStatus({ ...synced, waiting: true }), 'Saved on this phone');
+  assert.equal(syncStatus({ ...synced, signedIn: false, online: false }), 'Saved on this phone');
+  const page = await phone({ clock: true });
+  assert.equal(await text(page, '#sync-line'), 'Saved on this phone');
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  assert.equal(await text(page, '#focus-state'), 'Timer running');
+  await page.tap('#park-open');                       // the close sheet waits behind this one
+  await page.clock.fastForward(26 * MINUTE);
+  assert.equal(await text(page, '#focus-state'), 'Timer ended');
+  return page;
+});
+
+test('A5: "Swapped. Undo" puts the card back exactly, for 5 seconds', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report'); await add(page, 'Do the dishes');
+  const before = await taskNamed(page, 'Write the report');
+  await page.tap('#not-this');
+  assert.equal(await text(page, '#card-title'), 'Do the dishes');
+  await page.locator('#card-undo button').tap();
+  assert.equal(await text(page, '#card-title'), 'Write the report');
+  await page.clock.runFor(300);
+  assert.deepEqual(await taskNamed(page, 'Write the report'), before);
+  await page.tap('#not-this');
+  await page.clock.runFor(4_500);
+  assert.equal(await page.isVisible('#card-undo'), true);
+  await page.clock.runFor(1_000);
+  assert.equal(await page.isVisible('#card-undo'), false);
+  return page;
+});
+
+test('A5: undoing "Finished" restores the task and takes back the outcome', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#frozen'); await page.tap('#frozen-use'); await tick(page);
+  const before = await taskNamed(page, 'Write the report');
+  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
+  assert.equal(await text(page, '#close-undo .undo-text'), 'Done.');
+  assert.equal(await text(page, '#close-line'), 'You worked for under a minute and finished the task.');
+  await page.locator('#close-undo button').tap();
+  assert.equal(await text(page, '#close-heading'), 'How did it go?');
+  await tick(page);
+  assert.deepEqual(await taskNamed(page, 'Write the report'), before);
+  const [session] = await stored(page, 'sessions');
+  assert.equal(session.outcome, null);
+  assert.ok(session.ended_at);
+  await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
+  assert.equal(await text(page, '#close-line'), 'You worked for under a minute and made some progress.');
+  return page;
+});
+
+test('A5: delete can be undone for 10 seconds, then the words are erased', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Secret plan'); await add(page, 'Do the dishes');
+  await page.tap('[data-screen=tasks]');
+  await page.clock.runFor(300);
+  const before = await taskNamed(page, 'Secret plan');
+  const remove = () => page.getByRole('button', { name: 'Delete: Secret plan' }).tap();
+  await remove();
+  assert.equal(await text(page, '#tasks-undo .undo-text'), 'Deleted.');
+  assert.equal(await page.locator('#open-list li').count(), 1);
+  await page.locator('#tasks-undo button').tap();
+  await page.clock.runFor(300);
+  assert.deepEqual(await taskNamed(page, 'Secret plan'), before);
+  await remove();
+  await page.clock.runFor(11_000);
+  assert.equal(await page.isVisible('#tasks-undo'), false);
+  await page.waitForTimeout(150);
+  assert.doesNotMatch(JSON.stringify(await stored(page, 'tasks')), /Secret/);
+  return page;
+});
+
+test('A5: a delete still happens if the app is closed during the 10 seconds', async () => {
+  const page = await phone();
+  await add(page, 'Secret plan');
+  await page.tap('[data-screen=tasks]');
+  await page.getByRole('button', { name: 'Delete: Secret plan' }).tap();
+  await tick(page);
+  await page.evaluate(() => localStorage.setItem('momentum.purge', localStorage.getItem('momentum.purge').replace(/"due":\d+/, '"due":0')));
+  await page.reload();
+  await page.waitForTimeout(300);
+  assert.doesNotMatch(JSON.stringify(await stored(page, 'tasks')), /Secret/);
+  return page;
+});
+
+test('A6: the if-then plan is optional, shows on the card and is logged', async () => {
+  const page = await phone();
+  await page.tap('#add-first'); await page.fill('#capture-title', 'Write the report');
+  await page.tap('#capture-form button[type=submit]'); await page.tap('#step-save');
+  assert.equal(await text(page, '#plan-heading'), 'When will you do the first step?');
+  assert.deepEqual(await page.locator('[data-plan]').allInnerTexts(), ['At a set time', 'After something I already do', 'In a place']);
+  await page.tap('[data-plan=after]');
+  await page.fill('#plan-input', 'breakfast');
+  await page.tap('#plan-form button[type=submit]');
+  assert.equal(await text(page, '#card-plan'), 'When: After breakfast');
+  await page.tap('#start'); await tick(page);
+  assert.equal((await stored(page, 'sessions'))[0].cue_used, 'After breakfast');
+  const { planLine } = await core();
+  assert.equal(planLine('time', '9 tonight'), 'At 9 tonight');
+  assert.equal(planLine('place', 'in the library'), 'In the library');
+  assert.equal(planLine('place', '  '), null);
+  return page;
+});
+
+test('A7: an interrupted session goes to Resume, and Resume keeps the same step', async () => {
+  const page = await phone();
+  await add(page, 'Write the report'); await add(page, 'Do the dishes');
+  await page.tap('#frozen'); await page.tap('#frozen-use');
+  const step = await text(page, '#card-step');
+  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=stuck]'); await page.tap('[data-reason=interrupted]');
+  assert.equal(await text(page, '#close-extra'), 'This one is under Resume in Tasks.');
+  await page.tap('#next-later');
+  assert.equal(await text(page, '#card-title'), 'Do the dishes');
+  await page.tap('[data-screen=tasks]');
+  assert.equal(await page.locator('#screen-tasks h2:visible').first().innerText(), 'Resume');
+  await page.getByRole('button', { name: 'Resume: Write the report' }).tap();
+  assert.equal(await text(page, '#card-title'), 'Write the report');
+  await page.tap('#start');
+  assert.equal(await text(page, '#focus-step'), step);
+  await tick(page);
+  const sessions = await stored(page, 'sessions');
+  assert.deepEqual(sessions.map((s) => s.step), [step, step]);
   return page;
 });
 

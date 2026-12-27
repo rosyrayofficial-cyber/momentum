@@ -3,6 +3,7 @@
 
 import * as db from './db.js';
 import { dayKey } from './days.js';
+import { byNext, picked, previousOf, skipped } from './core.js';
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
@@ -92,31 +93,72 @@ function create(table, fields) {
 
 // ---------- Tasks ----------
 
-// The card on Now is simply the open task with the lowest queue_at.
-export const openTasks = () => tables.tasks
-  .filter((task) => task.status === 'open')
-  // Two phones can give two tasks the same place, so the older one breaks the tie.
-  .sort((a, b) => a.queue_at - b.queue_at || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+// The card on Now is simply the first of these. core.js says what "first" means.
+export const openTasks = () => tables.tasks.filter((task) => task.status === 'open').sort(byNext);
 export const parkedTasks = () => tables.tasks.filter((task) => task.status === 'parked');
 export const currentTask = () => openTasks()[0] ?? null;
 export const findTask = (id) => tables.tasks.find((task) => task.id === id) ?? null;
-
-const lastPlace = () => Math.max(0, ...openTasks().map((task) => task.queue_at)) + 1;
-const firstPlace = () => Math.min(1, ...openTasks().map((task) => task.queue_at)) - 1;
 
 export function addTask(title) {
   navigator.storage?.persist?.().catch(() => {});   // ask the phone not to clear our data
   return create('tasks', {
     title, notes: '', deadline: null, priority: 0, status: 'open',
     first_step: null, size_estimate: null, frozen_step: null,
-    cue: null, if_then_plan: null, frozen_count: 0, queue_at: lastPlace(),
+    cue: null, if_then_plan: null, frozen_count: 0, queue_at: Date.now(),
   });
 }
 export const updateTask = (task, fields) => change('tasks', task, fields);
-export const makeCurrent = (task) => updateTask(task, { status: 'open', queue_at: firstPlace() });
-export const sendToBack = (task) => updateTask(task, { queue_at: lastPlace() });
+
+// Makes a change and gives back a function that undoes exactly that change.
+function reversibly(table, record, fields) {
+  const before = previousOf(record, fields);
+  change(table, record, fields);
+  return () => change(table, record, before);
+}
+
+export const makeCurrent = (task) => {
+  if (currentTask() !== task) updateTask(task, picked(openTasks()));
+};
+export const sendToBack = (task) => reversibly('tasks', task, skipped(openTasks()));
 export const parkTask = (task) => updateTask(task, { status: 'parked' });
-export const reopenTask = (task) => updateTask(task, { status: 'open', queue_at: lastPlace() });
+
+// ---------- Deleting ----------
+
+// A delete only hides the thing at first. When the chance to undo has passed, its words
+// are erased. The empty row stays, so the other phone hears about it too.
+const ERASED = {
+  tasks: { title: '', notes: '', first_step: null, frozen_step: null, size_estimate: null, cue: null, if_then_plan: null },
+  parked_thoughts: { text: '' },
+};
+
+function softDelete(table, record, fields) {
+  const undo = reversibly(table, record, fields);
+  const due = Date.now() + 10_000;
+  prefs.set('purge', [...prefs.get('purge', []), { table, id: record.id, due }]);
+  return () => {
+    prefs.set('purge', prefs.get('purge', []).filter((item) => item.id !== record.id));
+    undo();
+  };
+}
+export const deleteTask = (task) => softDelete('tasks', task, { status: 'done' });
+export const deleteThought = (thought) => softDelete('parked_thoughts', thought, { resolved_as: 'dropped' });
+
+export function purge(id) {
+  const queue = prefs.get('purge', []);
+  const item = queue.find((entry) => entry.id === id);
+  if (!item) return;
+  prefs.set('purge', queue.filter((entry) => entry !== item));
+  const record = tables[item.table].find((entry) => entry.id === id);
+  if (!record) return;
+  change(item.table, record, ERASED[item.table]);
+  if (item.table !== 'tasks') return;
+  for (const session of tables.sessions.filter((entry) => entry.task_id === id)) change('sessions', session, { step: '' });
+}
+
+// For deletes that were still waiting when the app was closed.
+export function purgeWaiting() {
+  for (const { id, due } of prefs.get('purge', [])) setTimeout(() => purge(id), Math.max(0, due - Date.now()));
+}
 
 // The one next step to show. A step chosen while frozen is a temporary way in,
 // so it covers the real first step until the next session ends.
@@ -136,7 +178,7 @@ export function startSession(task, minutes) {
     outcome: null,
     stuck_reason: null,
     parked_count: 0,
-    cue_used: null,
+    cue_used: task.if_then_plan,
     sound_on: prefs.get('startSound', false) || prefs.get('endSound', false),
     vibration_on: prefs.get('vibrate', false) && /Android/.test(navigator.userAgent),
     streak_setting: prefs.get('streak', false),
@@ -221,6 +263,8 @@ export async function clearData() {
   for (const name of db.STORES) tables[name] = [];
   prefs.set('owner', null);
   prefs.set('syncedUpTo', null);
+  prefs.set('lastSynced', null);
+  prefs.set('purge', []);
   tell('cleared');
 }
 

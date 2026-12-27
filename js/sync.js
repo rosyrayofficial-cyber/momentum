@@ -27,6 +27,15 @@ let soon = null;
 
 export const syncState = () => state;
 
+// Everything the status line is allowed to say comes from here.
+export const syncInfo = () => ({
+  signedIn: Boolean(cloud.account()),
+  online: navigator.onLine,
+  state,
+  waiting: store.hasUnsynced(),
+  lastSynced: store.prefs.get('lastSynced'),
+});
+
 function setState(next) {
   state = next;
   listeners.state(next, store.hasUnsynced());
@@ -99,7 +108,9 @@ async function cycle() {
     const allTaken = await push(user.id);
     if (started !== generation) return;
     await pull(started);
-    if (started === generation) setState(allTaken ? 'ok' : 'error');
+    if (started !== generation) return;
+    if (allTaken) store.prefs.set('lastSynced', Date.now());
+    setState(allTaken ? 'ok' : 'error');
   } catch (error) {
     if (started !== generation) return;
     setState(error.status === 0 ? 'offline' : error.code === 'signed_out' ? 'signed_out' : 'error');

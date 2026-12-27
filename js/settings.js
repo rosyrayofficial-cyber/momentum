@@ -106,12 +106,10 @@ function setUpOptions() {
   }
   $('reminder-on').addEventListener('change', (event) => {
     store.prefs.set('reminder', event.target.checked ? '09:00' : null);
-    store.prefs.set('reminderHidden', null);
     renderReminder();
   });
   $('reminder-time').addEventListener('change', (event) => {
     if (event.target.value) store.prefs.set('reminder', event.target.value);
-    store.prefs.set('reminderHidden', null);
   });
   $('notify-allow').addEventListener('click', async () => {
     await Notification.requestPermission();
@@ -123,7 +121,6 @@ export function setUpSettings() {
   setUpAccount();
   setUpOptions();
   defineScreen('settings', render);
-  $('settings-back').addEventListener('click', () => show('now'));
   $('keep-awake').addEventListener('change', (event) => store.prefs.set('keepAwake', event.target.checked));
   $('export').addEventListener('click', exportData);
   $('delete-open').addEventListener('click', () => openSheet('sheet-delete'));

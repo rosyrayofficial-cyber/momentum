@@ -5,14 +5,17 @@
 // nothing ever changes under a thumb that is about to tap.
 
 import { $, announce, closeSheet, growField, openSheet, openSheetId } from './ui.js';
+import { checkTyped, hideStepCheck } from './stepcheck.js';
 
 const HINT = 'Something you can do right now, in a few words.';
 let onSave = () => {};
 let onAnswer = null;        // set while the AI's question is being answered
 let onOffer = () => {};
 let turn = 0;
+let taskTitle = '';
 
 function fill({ label, value, save, other }) {
+  hideStepCheck($('step-input'));
   $('step-label').textContent = label;
   $('step-input').value = value;
   $('step-save').textContent = save;
@@ -30,8 +33,9 @@ function box(label, text, button, onTap) {
   announce(`${label}: ${text}`, 'step-live');
 }
 
-export function askForStep({ heading, suggestion = '', onSave: callback, onDismiss }) {
+export function askForStep({ heading, title = '', suggestion = '', onSave: callback, onDismiss }) {
   const mine = ++turn;
+  taskTitle = title;
   onSave = callback;
   onAnswer = null;
   $('step-heading').textContent = heading;
@@ -73,11 +77,12 @@ export function setUpStepSheet() {
     const text = $('step-input').value.trim();
     if (!text) { $('step-input').focus(); return; }
     const answer = onAnswer;
-    onAnswer = null;
-    if (answer) { answer(text); return; }
-    turn++;
-    closeSheet();
-    onSave(text);
+    if (answer) { onAnswer = null; answer(text); return; }
+    checkTyped($('step-input'), taskTitle, (step) => {
+      turn++;
+      closeSheet();
+      onSave(step);
+    });
   });
   $('step-ai-use').addEventListener('click', () => onOffer());
   $('step-other').addEventListener('click', () => {

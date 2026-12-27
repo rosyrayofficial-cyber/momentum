@@ -1,6 +1,6 @@
 // The close sheet: how it went, then always the next card.
 
-import { $, closeSheet, growField, openSheet, show } from './ui.js';
+import { $, announce, closeSheet, growField, openSheet, openSheetId, refresh, show } from './ui.js';
 import * as store from './store.js';
 import { endTime, endsAt, minutesSpent, spentText } from './timer.js';
 import { smallerStep } from './steps.js';
@@ -9,12 +9,18 @@ import { openCapture } from './capture.js';
 import { sessionFinished } from './install.js';
 import { signalEnd, unlockSound } from './feedback.js';
 import { streakLine } from './habits.js';
+import { feedbackLine } from './core.js';
+import { offerUndo } from './undo.js';
+import { checkTyped, hideStepCheck } from './stepcheck.js';
 
 let session = null;
 let task = null;
 let end = 0;            // when the session stopped, fixed as the sheet opens
 let timeUp = false;
 let ended = false;      // true once the outcome is saved
+let outcomeSaved = null;
+let spent = null;       // minutes, or null if nobody can know
+let frozenBefore = null;
 let submitStep = () => {};
 let otherStep = () => {};
 
@@ -26,6 +32,8 @@ export function openClose(current, options = {}) {
   timeUp = options.timeUp ?? false;
   ended = false;
   end = endTime(session);
+  outcomeSaved = null;
+  frozenBefore = task?.frozen_step ?? null;
   showPart('close-outcome', 'How did it go?', sessionLine());
   openSheet('sheet-close', { onDismiss: dismissed });
 }
@@ -45,7 +53,10 @@ function sessionLine() {
   return `${minutes < 1 ? 'Session stopped.' : 'Session done.'} ${spentText(minutes)}`;
 }
 
-function showPart(id, heading, line = '') {
+function showPart(id, heading, line = '', extra = '') {
+  $('close-extra').textContent = extra;
+  $('close-extra').hidden = !extra;
+  hideStepCheck($('close-step-input'));
   for (const part of ['close-outcome', 'close-reason', 'close-step', 'close-next']) $(part).hidden = part !== id;
   $('close-heading').textContent = heading;
   $('close-line').textContent = line;
@@ -66,11 +77,13 @@ function leaveToNow() {
 }
 
 function saveOutcome(outcome, reason = null) {
+  outcomeSaved = outcome;
+  spent = longGone() ? null : minutesSpent(session, end);
   store.updateSession(session, {
     outcome,
     stuck_reason: reason,
     ended_at: new Date(end).toISOString(),
-    actual_minutes: longGone() ? null : Math.round(minutesSpent(session, end) * 10) / 10,
+    actual_minutes: spent === null ? null : Math.round(spent * 10) / 10,
   });
   if (ended) return;
   ended = true;
@@ -87,7 +100,7 @@ function saveOutcome(outcome, reason = null) {
 function chooseOutcome(outcome) {
   saveOutcome(outcome);
   if (outcome === 'finished') {
-    if (task) store.updateTask(task, { status: 'done' });
+    if (task) finishTask();
     showNext('Done. Next up:');
   } else if (outcome === 'progressed') {
     askForNextStep();
@@ -98,8 +111,27 @@ function chooseOutcome(outcome) {
 
 function chooseReason(reason) {
   saveOutcome(reason === 'interrupted' ? 'interrupted' : 'stuck', reason);
-  if (reason === 'interrupted') showNext('Next up:');
-  else offerSmallerStep();
+  if (reason !== 'interrupted') { offerSmallerStep(); return; }
+  if (task) {
+    // Keep the very step they were on, so Resume carries on where they left off.
+    const step = session.step === (task.first_step ?? task.title) ? null : session.step;
+    store.updateTask(task, { status: 'parked', frozen_step: step });
+  }
+  showNext('Next up:', task ? 'This one is under Resume in Tasks.' : '');
+}
+
+function finishTask() {
+  const [done, its] = [session, task];
+  const before = { status: its.status, frozen_step: frozenBefore };
+  store.updateTask(its, { status: 'done' });
+  offerUndo('Done.', 10, () => {
+    store.updateSession(done, { outcome: null, stuck_reason: null });
+    store.updateTask(its, before);
+    // Still in the sheet for that session: ask again.
+    if (session === done && openSheetId() === 'sheet-close') showPart('close-outcome', 'How did it go?', sessionLine());
+    else refresh();
+  });
+  announce('Done.');
 }
 
 // ---------- Agreeing on the next step ----------
@@ -151,7 +183,7 @@ function saveOwnStep(step) {
 
 // ---------- Next up ----------
 
-function showNext(heading) {
+function showNext(heading, extra = '') {
   const next = store.currentTask();
   const step = next ? store.stepOf(next) : 'Nothing else on the card.';
   $('next-title').textContent = next && next.title !== step ? next.title : '';
@@ -160,7 +192,7 @@ function showNext(heading) {
   $('next-step').textContent = step;
   $('next-start').hidden = !next;
   $('next-add').hidden = Boolean(next);
-  showPart('close-next', next ? heading : 'Done.', streakLine());
+  showPart('close-next', next ? heading : 'Done.', feedbackLine(spent, outcomeSaved), extra || streakLine());
 }
 
 export function setUpClose() {
@@ -172,9 +204,7 @@ export function setUpClose() {
   }
   $('close-step').addEventListener('submit', (event) => {
     event.preventDefault();
-    const step = $('close-step-input').value.trim();
-    if (!step) { $('close-step-input').focus(); return; }
-    submitStep(step);
+    checkTyped($('close-step-input'), task?.title ?? '', (step) => submitStep(step));
   });
   $('close-step-other').addEventListener('click', () => otherStep());
   $('next-start').addEventListener('click', () => {

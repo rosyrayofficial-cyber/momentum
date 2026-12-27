@@ -3,6 +3,7 @@
 import { $, announce, defineScreen, el, refresh, show } from './ui.js';
 import * as store from './store.js';
 import { openCapture } from './capture.js';
+import { offerUndo } from './undo.js';
 
 function action(label, about, onClick) {
   const button = el('button', 'quiet', label);
@@ -41,41 +42,57 @@ function row(content, buttons, className) {
   return item;
 }
 
+// The button a row is mostly there for.
+const mainAction = (button) => { button.classList.add('main-action'); return button; };
+
+function choose(task) {
+  store.makeCurrent(store.findTask(task.id));
+  show('now');
+}
+
+const remove = (task) => action('Delete', task.title, () => {
+  const undo = store.deleteTask(store.findTask(task.id));
+  offerUndo('Deleted.', 10, undo, () => store.purge(task.id));
+});
+
 function openRow(task, index) {
   const onCard = index === 0;
-  const choose = () => { store.makeCurrent(store.findTask(task.id)); show('now'); };
   const main = el('button', 'row-main');
   main.type = 'button';
   if (onCard) main.append(el('span', 'row-badge', 'On your card now'));
   fillText(main, task.title, store.stepOf(task));
-  main.addEventListener('click', choose);
+  main.addEventListener('click', () => choose(task));
 
-  const buttons = [action('Set aside', task.title, () => store.parkTask(task))];
+  const buttons = [action('Set aside', task.title, () => store.parkTask(store.findTask(task.id))), remove(task)];
   if (!onCard) {
-    const use = action('Do this one', task.title, () => {});
-    use.addEventListener('click', choose);
+    const use = mainAction(action('Do this one', task.title, () => {}));
+    use.addEventListener('click', () => choose(task));
     buttons.unshift(use);
   }
   return row(main, buttons, onCard ? 'current' : '');
 }
 
-const asideRow = (task) => row(
-  fillText(el('div', 'row-text'), task.title, store.stepOf(task)),
-  [action('Move to To do', task.title, () => store.reopenTask(task))],
-);
+function resumeRow(task) {
+  const resume = mainAction(action('Resume', task.title, () => {}));
+  resume.addEventListener('click', () => choose(task));
+  return row(fillText(el('div', 'row-text'), task.title, store.stepOf(task)), [resume, remove(task)]);
+}
 
 const thoughtRow = (thought) => row(
   fillText(el('div', 'row-text'), thought.text),
   [
-    action('Make it a task', thought.text, () => openCapture({ thought })),
-    action('Delete', thought.text, () => store.resolveThought(thought, 'dropped')),
+    mainAction(action('Make it a task', thought.text, () => openCapture({ thought }))),
+    action('Delete', thought.text, () => {
+      const undo = store.deleteThought(thought);
+      offerUndo('Deleted.', 10, undo, () => store.purge(thought.id));
+    }),
   ],
 );
 
 function render() {
   const lists = {
     open: store.openTasks().map(openRow),
-    aside: store.parkedTasks().map(asideRow),
+    resume: store.parkedTasks().map(resumeRow),
     thought: store.parkedThoughts().map(thoughtRow),
   };
   for (const [name, rows] of Object.entries(lists)) {
@@ -84,7 +101,8 @@ function render() {
     // reader doesn't lose its place.
     const same = rows.length === list.children.length && rows.every((row, i) => row.isEqualNode(list.children[i]));
     if (!same) list.replaceChildren(...rows);
-    $(`${name}-empty`).hidden = rows.length > 0;
+    if (name === 'resume') $('resume-section').hidden = !rows.length;    // only there when needed
+    else $(`${name}-empty`).hidden = rows.length > 0;
   }
 }
 

@@ -1,6 +1,6 @@
 // Now: one card, one next step.
 
-import { $, announce, defineScreen, note, refresh, show } from './ui.js';
+import { $, announce, defineScreen, note, refresh } from './ui.js';
 import { SESSION_MINUTES } from './timer.js';
 import * as store from './store.js';
 import { asClause, frozenSteps } from './steps.js';
@@ -8,7 +8,10 @@ import { openCapture } from './capture.js';
 import { startFocus } from './focus.js';
 import { askForStep } from './stepsheet.js';
 import { showInstall } from './install.js';
-import { hideReminder, reminderDue } from './habits.js';
+import { reminderDue } from './habits.js';
+import { syncInfo } from './sync.js';
+import { syncStatus } from './core.js';
+import { offerUndo } from './undo.js';
 
 // Which "I'm frozen" step is showing. null means the normal card.
 let frozen = null;      // { taskId, index }
@@ -27,11 +30,9 @@ function render() {
   $('start').hidden = !task || Boolean(frozen);
   $('frozen-choice').hidden = !frozen;
   showInstall();
+  renderStatus();
   $('reminder').hidden = !task || !reminderDue();
   $('frozen').textContent = 'I’m frozen';
-  const aside = store.parkedTasks().length;
-  $('card-aside').hidden = Boolean(task) || !aside;
-  $('card-aside').textContent = `${aside === 1 ? '1 task is' : `${aside} tasks are`} set aside. You’ll find ${aside === 1 ? 'it' : 'them'} in Tasks.`;
   if (!task) return;
 
   $('start-time').textContent = `${SESSION_MINUTES}-minute timer`;
@@ -46,11 +47,14 @@ function render() {
     $('frozen').textContent = smallest ? 'Start again' : 'Smaller still';
     $('card-step').textContent = steps[Math.min(frozen.index, steps.length - 1)];
     $('card-size').hidden = true;
+    $('card-plan').hidden = true;
     $('card-step').scrollIntoView({ block: 'nearest' });
     return;
   }
 
   const step = store.stepOf(task);
+  $('card-plan').hidden = !task.if_then_plan;
+  $('card-plan').textContent = task.if_then_plan ? `When: ${task.if_then_plan}` : '';
   $('card-step').textContent = step;
   $('card-next').hidden = step === task.title;       // no need to say the same thing twice
   const minutes = task.frozen_step ? 1 : task.size_estimate;
@@ -86,9 +90,15 @@ function notThisOne() {
     note('card-note', "This is the only card right now.");
     return;
   }
-  store.sendToBack(store.currentTask());
+  const undo = store.sendToBack(store.currentTask());
   render();
-  note('card-note', 'Swapped. Nothing lost.');
+  note('card-note', '');
+  offerUndo('Swapped.', 5, undo);
+  announce('Swapped.');
+}
+
+export function renderStatus() {
+  $('sync-line').textContent = syncStatus(syncInfo());
 }
 
 export function setUpNow() {
@@ -101,6 +111,7 @@ export function setUpNow() {
     const task = store.currentTask();
     askForStep({
       heading: 'Your first step',
+      title: task.title,
       onSave(step) {
         store.updateTask(task, { first_step: step, size_estimate: null, frozen_step: null });
         frozen = null;
@@ -109,6 +120,7 @@ export function setUpNow() {
     });
   });
   $('not-this').addEventListener('click', notThisOne);
-  $('open-settings').addEventListener('click', () => show('settings'));
-  $('reminder-hide').addEventListener('click', () => { hideReminder(); render(); });
+  window.addEventListener('online', renderStatus);
+  window.addEventListener('offline', renderStatus);
+  setInterval(renderStatus, 20_000);         // "5 min ago" keeps counting
 }

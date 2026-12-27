@@ -40,6 +40,10 @@
   <link rel="modulepreload" href="js/install.js">
   <link rel="modulepreload" href="js/wakelock.js">
   <link rel="modulepreload" href="js/version.js">
+  <link rel="modulepreload" href="js/core.js">
+  <link rel="modulepreload" href="js/undo.js">
+  <link rel="modulepreload" href="js/stepcheck.js">
+  <link rel="modulepreload" href="js/plan.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -50,11 +54,8 @@
 <main id="screen-now" class="screen" hidden>
   <header class="topbar">
     <p id="now-date" class="date"></p>
-    <button id="open-settings" class="icon-button" type="button" aria-label="Settings">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
-        <path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/>
-      </svg>
-    </button>
+    <p id="sync-line" class="status"></p>
+    <p id="reminder" class="status" hidden>Reminder: one small step today.</p>
   </header>
 
   <aside id="install" class="install" aria-label="Install Momentum" hidden>
@@ -63,11 +64,6 @@
       <button id="install-yes" class="quiet" type="button" hidden>Install</button>
       <button id="install-dismiss" class="quiet" type="button">Got it</button>
     </div>
-  </aside>
-
-  <aside id="reminder" class="install" aria-label="Reminder" hidden>
-    <p>Reminder: one small step today.</p>
-    <div class="install-actions"><button id="reminder-hide" class="quiet" type="button">Hide for today</button></div>
   </aside>
 
   <article class="card" aria-label="Your card">
@@ -79,12 +75,16 @@
         <p id="card-step" class="card-step"></p>
       </div>
       <p id="card-size" class="size"></p>
+      <p id="card-plan" class="plan"></p>
     </div>
     <div id="card-empty" class="card-body" hidden>
       <h1 class="card-title" tabindex="-1">Nothing on the card. Add one thing you’ve been avoiding.</h1>
-      <p id="card-aside" class="muted" hidden></p>
     </div>
 
+    <div id="card-undo" class="undo" hidden>
+      <p class="undo-text" role="status"></p>
+      <button class="quiet" type="button">Undo</button>
+    </div>
     <p id="card-note" class="note" role="status"></p>
 
     <div class="actions">
@@ -117,6 +117,7 @@
       <circle id="ring-fill" class="ring-fill" cx="100" cy="100" r="94" pathLength="1"/>
     </svg>
     <p id="focus-left" class="focus-left"></p>
+    <p id="focus-state" class="focus-left"></p>
   </div>
   <p id="focus-note" class="note" role="status"></p>
   <div class="spread focus-actions">
@@ -129,16 +130,15 @@
 <main id="screen-tasks" class="screen" hidden>
   <div class="scroll">
     <h1 class="screen-title" tabindex="-1">Tasks</h1>
+    <section id="resume-section" aria-labelledby="resume-heading">
+      <h2 id="resume-heading">Resume</h2>
+      <p class="muted section-help">Tasks you set aside or got pulled away from.</p>
+      <ul id="resume-list" class="list"></ul>
+    </section>
     <section aria-labelledby="open-heading">
       <h2 id="open-heading">To do</h2>
       <ul id="open-list" class="list"></ul>
       <p id="open-empty" class="muted">Nothing to do yet.</p>
-    </section>
-    <section aria-labelledby="aside-heading">
-      <h2 id="aside-heading">Set aside</h2>
-      <p class="muted section-help">Tasks you’re not doing for now.</p>
-      <ul id="aside-list" class="list"></ul>
-      <p id="aside-empty" class="muted">None.</p>
     </section>
     <section aria-labelledby="thought-heading">
       <h2 id="thought-heading">Saved thoughts</h2>
@@ -147,6 +147,10 @@
       <p id="thought-empty" class="muted">None.</p>
     </section>
   </div>
+  <div id="tasks-undo" class="undo" hidden>
+      <p class="undo-text" role="status"></p>
+      <button class="quiet" type="button">Undo</button>
+    </div>
   <div class="actions pinned">
     <button id="add-task" class="primary" type="button">Add a task</button>
   </div>
@@ -155,10 +159,7 @@
 <!-- Settings -->
 <main id="screen-settings" class="screen" hidden>
   <div class="scroll">
-    <div class="title-row">
-      <h1 class="screen-title" tabindex="-1">Settings</h1>
-      <button id="settings-back" class="quiet" type="button">Back</button>
-    </div>
+    <h1 class="screen-title" tabindex="-1">Settings</h1>
     <section aria-labelledby="look-heading">
       <h2 id="look-heading">Theme</h2>
       <div class="choices" role="radiogroup" aria-labelledby="look-heading">
@@ -218,6 +219,7 @@
 <nav id="tabs" class="tabs" aria-label="Main" hidden>
   <button type="button" data-screen="now"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 13h8"/></svg>Now</button>
   <button type="button" data-screen="tasks"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Tasks</button>
+  <button id="open-settings" type="button" data-screen="settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg>Settings</button>
 </nav>
 
 <!-- Bottom sheets. Each is a native dialog, so focus stays inside and Android’s back button closes it. -->
@@ -261,6 +263,24 @@
   </form>
 </dialog>
 
+<dialog id="sheet-plan" class="sheet" aria-labelledby="plan-heading">
+  <div class="sheet-top">
+    <h2 id="plan-heading">When will you do the first step?</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="rows">
+    <button type="button" data-plan="time">At a set time</button>
+    <button type="button" data-plan="after">After something I already do</button>
+    <button type="button" data-plan="place">In a place</button>
+  </div>
+  <form id="plan-form" novalidate hidden>
+    <label id="plan-label" for="plan-input"></label>
+    <input id="plan-input" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <button class="primary" type="submit">Save plan</button>
+  </form>
+  <div class="stack"><button id="plan-skip" class="quiet" type="button">Skip</button></div>
+</dialog>
+
 <dialog id="sheet-park" class="sheet" aria-labelledby="park-heading">
   <div class="sheet-top">
     <h2 id="park-heading">Save a thought</h2>
@@ -291,6 +311,7 @@
     <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <p id="close-line" class="muted"></p>
+  <p id="close-extra" class="muted" hidden></p>
 
   <div id="close-outcome" class="rows">
     <button type="button" data-outcome="finished">Finished the whole task</button>
@@ -316,6 +337,10 @@
   </form>
 
   <div id="close-next" hidden>
+    <div id="close-undo" class="undo" hidden>
+      <p class="undo-text" role="status"></p>
+      <button class="quiet" type="button">Undo</button>
+    </div>
     <div class="offer">
       <p id="next-task-label" class="label">Task</p>
       <p id="next-title" class="next-title"></p>

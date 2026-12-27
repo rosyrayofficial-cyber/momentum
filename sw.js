@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-8';
+const VERSION = 'momentum-9';
 
 const SHELL = [
   './',
@@ -18,6 +18,7 @@ const SHELL = [
   'js/close.js',
   'js/cloud.js',
   'js/config.js',
+  'js/core.js',
   'js/days.js',
   'js/db.js',
   'js/feedback.js',
@@ -25,7 +26,9 @@ const SHELL = [
   'js/habits.js',
   'js/install.js',
   'js/now.js',
+  'js/plan.js',
   'js/settings.js',
+  'js/stepcheck.js',
   'js/steps.js',
   'js/stepsheet.js',
   'js/store.js',
@@ -34,6 +37,7 @@ const SHELL = [
   'js/theme.js',
   'js/timer.js',
   'js/ui.js',
+  'js/undo.js',
   'js/version.js',
   'js/wakelock.js',
 ];

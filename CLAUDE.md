@@ -3,6 +3,10 @@
 A phone-first web app for people who can't get started. One rule: at every moment the user sees
 one next step, small and physical, reachable with one thumb.
 
+The brief is `docs/BRIEF.md`, the add-on is `docs/ADD-ON.md` and wins over the brief. The owner's
+feedback below wins over both. Choices already approved are at the end of `docs/plan.md`.
+Stop after each part of the add-on so the owner can try it on a phone.
+
 ## Owner's feedback from testing on a phone (overrides the original brief)
 
 - Everything you can tap has a visible outline. Items and sections are clearly separated.

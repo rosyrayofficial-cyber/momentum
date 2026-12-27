@@ -2,7 +2,7 @@
 
 A phone app for people who want to do the task but can't start it. It shows one card with one small next step.
 
-This is **milestone 4**. It works fully on the phone, syncs between phones when you sign in, can suggest first steps with AI once you set that up, and has optional sounds, vibration, themes, a streak and a reminder. The Week screen (milestone 5) isn’t built yet.
+This is **milestone 4**. It works fully on the phone, syncs between phones when you sign in, can suggest first steps with AI once you set that up, and has optional sounds, vibration, themes, a streak and a reminder. The Week screen (milestone 5) isn’t built yet. It also has undo, an optional "when will you do it" plan, a Resume list and a status line.
 
 ## Put it on your iPhone
 
@@ -98,6 +98,8 @@ Plain HTML, CSS and JavaScript. No build step.
 | --- | --- |
 | `index.html` | All screens and sheets |
 | `css/app.css` | The look. Colours are at the top |
+| `js/core.js` | The rules: which task is next, step checks, feedback and status wording |
+| `js/undo.js`, `js/plan.js`, `js/stepcheck.js` | Undo, the if-then plan, checking a typed step |
 | `js/steps.js` | The stored first steps and the "I'm frozen" steps |
 | `js/timer.js` | Time, always worked out from timestamps |
 | `js/store.js`, `js/db.js` | Tasks and sessions, saved on the phone |
