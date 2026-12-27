@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Momentum</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="One small next step at a time.">
+  <!-- Nothing may load from, or be sent to, any other site. Milestone 2 will add Supabase here. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#E4E9EB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#23292D" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-title" content="Momentum">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/db.js">
+  <link rel="modulepreload" href="js/steps.js">
+  <link rel="modulepreload" href="js/timer.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/now.js">
+  <link rel="modulepreload" href="js/focus.js">
+  <link rel="modulepreload" href="js/close.js">
+  <link rel="modulepreload" href="js/capture.js">
+  <link rel="modulepreload" href="js/stepsheet.js">
+  <link rel="modulepreload" href="js/tasks.js">
+  <link rel="modulepreload" href="js/settings.js">
+  <link rel="modulepreload" href="js/install.js">
+  <link rel="modulepreload" href="js/wakelock.js">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
+
+<!-- Now -->
+<main id="screen-now" class="screen" hidden>
+  <header class="topbar">
+    <p id="now-date" class="date"></p>
+    <button id="open-settings" class="icon-button" type="button" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+        <path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/>
+      </svg>
+    </button>
+  </header>
+
+  <aside id="install" class="install" aria-label="Install Momentum" hidden>
+    <p id="install-text"></p>
+    <div class="install-actions">
+      <button id="install-yes" class="quiet" type="button" hidden>Install</button>
+      <button id="install-dismiss" class="quiet" type="button">Got it</button>
+    </div>
+  </aside>
+
+  <article class="card" aria-label="Your card">
+    <div id="card-filled" class="card-body">
+      <h1 id="card-title" class="card-title"></h1>
+      <p id="card-lead" class="card-lead" hidden></p>
+      <p id="card-step" class="card-step"></p>
+      <p id="card-size" class="size"></p>
+    </div>
+    <div id="card-empty" class="card-body" hidden>
+      <h1 class="card-title">Nothing on the card. Add one thing you’ve been avoiding.</h1>
+    </div>
+
+    <p id="card-note" class="note" role="status"></p>
+
+    <div class="actions">
+      <button id="start" class="primary accent" type="button">Start</button>
+      <button id="add-first" class="primary" type="button" hidden>Add</button>
+      <div id="frozen-choice" class="pair" hidden>
+        <button id="frozen-use" class="primary" type="button">Use this</button>
+        <button id="frozen-own" class="secondary" type="button">Write my own</button>
+      </div>
+      <div id="card-quiet" class="spread">
+        <button id="frozen" class="quiet" type="button">I’m frozen</button>
+        <button id="not-this" class="quiet" type="button">Not this one</button>
+      </div>
+    </div>
+  </article>
+</main>
+
+<!-- Focus -->
+<main id="screen-focus" class="screen focus" hidden>
+  <div class="focus-text">
+    <p id="focus-title" class="focus-title"></p>
+    <h1 id="focus-step" class="focus-step" tabindex="-1"></h1>
+  </div>
+  <div class="focus-ring">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="ring-track" cx="100" cy="100" r="94"/>
+      <circle id="ring-fill" class="ring-fill" cx="100" cy="100" r="94" pathLength="1"/>
+    </svg>
+    <p id="focus-left" class="focus-left"></p>
+  </div>
+  <p id="focus-note" class="note" role="status"></p>
+  <div class="spread focus-actions">
+    <button id="park-open" class="secondary" type="button">Park it</button>
+    <button id="done-for-now" class="secondary" type="button">Done for now</button>
+  </div>
+</main>
+
+<!-- Tasks -->
+<main id="screen-tasks" class="screen" hidden>
+  <div class="scroll">
+    <h1 class="screen-title" tabindex="-1">Tasks</h1>
+    <section aria-labelledby="open-heading">
+      <h2 id="open-heading">Open tasks</h2>
+      <ul id="open-list" class="list"></ul>
+      <p id="open-empty" class="muted">No open tasks.</p>
+    </section>
+    <section aria-labelledby="parked-heading">
+      <h2 id="parked-heading">Parked</h2>
+      <ul id="parked-list" class="list"></ul>
+      <p id="parked-empty" class="muted">Nothing parked.</p>
+    </section>
+  </div>
+  <div class="actions pinned">
+    <button id="add-task" class="primary" type="button">Add</button>
+  </div>
+</main>
+
+<!-- Settings -->
+<main id="screen-settings" class="screen" hidden>
+  <div class="scroll">
+    <h1 class="screen-title" tabindex="-1">Settings</h1>
+    <section aria-labelledby="focus-heading">
+      <h2 id="focus-heading">During focus</h2>
+      <label class="switch-row">
+        <span>Keep screen awake</span>
+        <input id="keep-awake" type="checkbox" role="switch">
+      </label>
+      <p id="awake-hint" class="muted" hidden>Your phone didn’t allow this last time. The timer still keeps the right time.</p>
+    </section>
+    <section aria-labelledby="data-heading">
+      <h2 id="data-heading">Your data</h2>
+      <p>Everything you type stays on this phone. Nothing is sent anywhere, so if you delete the app, your tasks go with it.</p>
+      <div class="stack">
+        <button id="export" class="secondary" type="button">Export my data</button>
+        <button id="delete-open" class="secondary" type="button">Delete my data</button>
+      </div>
+      <p id="settings-note" class="note" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<nav id="tabs" class="tabs" aria-label="Main" hidden>
+  <button type="button" data-screen="now">Now</button>
+  <button type="button" data-screen="tasks">Tasks</button>
+</nav>
+
+<!-- Bottom sheets. Each is a native dialog, so focus stays inside and Android’s back button closes it. -->
+
+<dialog id="sheet-capture" class="sheet" aria-labelledby="capture-heading">
+  <div class="sheet-top">
+    <h2 id="capture-heading">Add one thing</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <form id="capture-form" novalidate>
+    <label for="capture-title">What have you been avoiding?</label>
+    <input id="capture-title" type="text" maxlength="120" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <label class="switch-row">
+      <span>Shrink it</span>
+      <input id="capture-shrink" type="checkbox" role="switch" checked>
+    </label>
+    <button class="primary" type="submit">Save</button>
+  </form>
+</dialog>
+
+<dialog id="sheet-step" class="sheet" aria-labelledby="step-heading">
+  <div class="sheet-top">
+    <h2 id="step-heading"></h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <form id="step-form" novalidate>
+    <label id="step-label" for="step-input"></label>
+    <input id="step-input" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <div class="pair">
+      <button id="step-save" class="primary" type="submit">Use this</button>
+      <button id="step-other" class="secondary" type="button">Write my own</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="sheet-park" class="sheet" aria-labelledby="park-heading">
+  <div class="sheet-top">
+    <h2 id="park-heading">Park a thought</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <form id="park-form" novalidate>
+    <label for="park-text">What just came up?</label>
+    <input id="park-text" type="text" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <button class="primary" type="submit">Park it</button>
+  </form>
+</dialog>
+
+<dialog id="sheet-end" class="sheet" aria-labelledby="end-heading">
+  <div class="sheet-top">
+    <h2 id="end-heading">End this session?</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="stack">
+    <button id="end-no" class="primary" type="button">Keep going</button>
+    <button id="end-yes" class="secondary" type="button">End session</button>
+  </div>
+</dialog>
+
+<dialog id="sheet-close" class="sheet" aria-labelledby="close-heading">
+  <div class="sheet-top">
+    <h2 id="close-heading" tabindex="-1"></h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p id="close-line" class="muted"></p>
+
+  <div id="close-outcome" class="rows">
+    <button type="button" data-outcome="finished">Finished</button>
+    <button type="button" data-outcome="progressed">Some progress</button>
+    <button type="button" data-outcome="stuck">Got stuck</button>
+  </div>
+
+  <div id="close-reason" class="rows" hidden>
+    <button type="button" data-reason="unclear_step">I don’t know the next step</button>
+    <button type="button" data-reason="too_big">It’s too big</button>
+    <button type="button" data-reason="mood">I’m not in the mood</button>
+    <button type="button" data-reason="interrupted">Something interrupted me</button>
+    <button type="button" data-reason="other">Something else</button>
+  </div>
+
+  <form id="close-step" novalidate hidden>
+    <label id="close-step-label" for="close-step-input"></label>
+    <input id="close-step-input" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <div class="pair">
+      <button id="close-step-save" class="primary" type="submit"></button>
+      <button id="close-step-other" class="secondary" type="button"></button>
+    </div>
+  </form>
+
+  <div id="close-next" hidden>
+    <p id="next-title" class="next-title"></p>
+    <p id="next-step" class="next-step"></p>
+    <div class="stack">
+      <button id="next-start" class="primary accent" type="button">Start</button>
+      <button id="next-add" class="primary" type="button">Add</button>
+      <button id="next-later" class="quiet" type="button">Not now</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="sheet-delete" class="sheet" aria-labelledby="delete-heading">
+  <div class="sheet-top">
+    <h2 id="delete-heading">Delete everything?</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p>This removes every task, session and parked thought from this phone. It can’t be undone.</p>
+  <div class="stack">
+    <button id="delete-no" class="primary" type="button">Keep my data</button>
+    <button id="delete-yes" class="secondary" type="button">Delete everything</button>
+  </div>
+</dialog>
+
+<noscript>Momentum needs JavaScript to run.</noscript>
+</body>
+</html>

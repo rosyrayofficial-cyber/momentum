@@ -1,0 +1,165 @@
+// Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
+
+export const $ = (id) => document.getElementById(id);
+
+export function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+// Read out by VoiceOver and TalkBack.
+export function announce(text) { $('live').textContent = text; }
+
+// A small line of text that clears itself.
+export function note(id, text) {
+  const line = $(id);
+  line.textContent = text;
+  clearTimeout(line.timer);
+  line.timer = setTimeout(() => { line.textContent = ''; }, 6000);
+}
+
+// ---------- Screens ----------
+
+const screens = {};
+let currentScreen = null;
+
+export function defineScreen(name, render) { screens[name] = render; }
+export const screenName = () => currentScreen;
+
+export function show(name, { moveFocus = true } = {}) {
+  currentScreen = name;
+  for (const key of Object.keys(screens)) $(`screen-${key}`).hidden = key !== name;
+  $('tabs').hidden = name === 'focus';
+  for (const tab of document.querySelectorAll('#tabs button')) {
+    if (tab.dataset.screen === name) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  screens[name]();
+  if (moveFocus) $(`screen-${name}`).querySelector('h1[tabindex]')?.focus();
+  guardBack();
+}
+export function refresh() { screens[currentScreen]?.(); }
+
+// ---------- Bottom sheets ----------
+
+let sheet = null;       // { dialog, onDismiss }
+
+export const openSheetId = () => sheet?.dialog.id ?? null;
+
+export function openSheet(id, { onDismiss, focus } = {}) {
+  closeSheet();
+  const dialog = $(id);
+  sheet = { dialog, onDismiss };
+  dialog.style.transform = '';
+  dialog.showModal();
+  // Must happen inside the tap itself, or the iPhone keyboard won't open.
+  const target = focus ?? dialog.querySelector('h2');
+  if (target.tagName === 'H2') target.tabIndex = -1;
+  target.focus();
+  guardBack();
+}
+
+export function closeSheet() {
+  if (!sheet) return;
+  const { dialog } = sheet;
+  sheet = null;
+  dialog.close();
+}
+
+// The user closed the sheet (close button, swipe down, or back) without choosing anything.
+function dismissSheet() {
+  const onDismiss = sheet?.onDismiss;
+  closeSheet();
+  onDismiss?.();
+}
+
+function setUpSheet(dialog) {
+  dialog.querySelector('[data-close]').addEventListener('click', dismissSheet);
+  dialog.addEventListener('cancel', (event) => { event.preventDefault(); dismissSheet(); });
+  // Chrome may close a dialog on a second back press even when "cancel" is prevented.
+  dialog.addEventListener('close', () => { if (sheet?.dialog === dialog && !dialog.open) dismissSheet(); });
+
+  const top = dialog.querySelector('.sheet-top');
+  let startY = null;
+  const distance = (event) => Math.max(0, event.clientY - startY);
+  top.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('button')) return;
+    startY = event.clientY;
+    top.setPointerCapture(event.pointerId);
+  });
+  top.addEventListener('pointermove', (event) => {
+    if (startY !== null) dialog.style.transform = `translateY(${distance(event)}px)`;
+  });
+  top.addEventListener('pointerup', (event) => {
+    if (startY === null) return;
+    const far = distance(event) > 70;
+    startY = null;
+    dialog.style.transform = '';
+    if (far) dismissSheet();
+  });
+  top.addEventListener('pointercancel', () => { startY = null; dialog.style.transform = ''; });
+}
+
+// ---------- The back button and back swipe ----------
+
+// While there is something to go back from, one extra history entry catches the back action.
+let guarded = false;
+let onFocusBack = () => {};
+export function whenBackDuringFocus(callback) { onFocusBack = callback; }
+
+function guardBack() {
+  if (guarded || (!sheet && currentScreen === 'now')) return;
+  history.pushState({ guard: true }, '');
+  guarded = true;
+}
+
+function goBack() {
+  guarded = false;
+  if (sheet) dismissSheet();
+  else if (currentScreen === 'focus') onFocusBack();
+  else if (currentScreen !== 'now') show('now');
+  else { history.back(); return; }      // nothing left to close: really go back
+  guardBack();
+}
+
+// ---------- The keyboard ----------
+
+function followKeyboard() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const update = () => {
+    const keyboard = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+    const root = document.documentElement;
+    root.style.setProperty('--keyboard', `${keyboard}px`);
+    root.style.setProperty('--visible', `${Math.round(viewport.height)}px`);
+    root.classList.toggle('keyboard-open', keyboard > 80);
+  };
+  viewport.addEventListener('resize', update);
+  viewport.addEventListener('scroll', update);
+  update();
+}
+
+// ---------- Text size ----------
+
+// The iPhone's largest accessibility sizes go past 300%. The layout is built for up to 200%.
+function capTextSize() {
+  const root = document.documentElement;
+  root.style.fontSize = '';
+  if (parseFloat(getComputedStyle(root).fontSize) > 34) root.style.fontSize = '34px';
+}
+
+export function setUpUi() {
+  document.querySelectorAll('dialog.sheet').forEach(setUpSheet);
+  document.querySelectorAll('#tabs button').forEach((tab) => {
+    tab.addEventListener('click', () => show(tab.dataset.screen));
+  });
+  window.addEventListener('popstate', goBack);
+  document.addEventListener('touchstart', () => {}, { passive: true });   // makes :active work on iPhone
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') capTextSize();
+  });
+  capTextSize();
+  followKeyboard();
+}

@@ -1,0 +1,100 @@
+# Plan
+
+Written alongside milestone 1, for review afterwards.
+
+## Design: three directions
+
+**1. The cut card (chosen).** One index card with a cut corner on a cool desk. Desk `#E4E9EB` / `#23292D`, card `#F8F8F5` / `#353634`, ink `#1C2327` / `#E9EAE6`, soft ink `#505B61` / `#B0B8BA`, hairline `#B9C2C6` / `#596266`, signal orange `#D65E00` / `#F59331`. Besley with Hanken Grotesk.
+
+```
+ Sunday 27 December      =o
++-----------------------.
+|                        \
+|                         |
+|  Write the report       |   Besley
+|  for biology            |
+|                         |
+|  Open the document      |   Hanken Grotesk, bold
+|  and type the title.    |
+|  About 3 min            |
+|                         |
+| [        Start        ] |   the only orange
+| I'm frozen  Not this one|
++-------------------------+
+      Now        Tasks
+```
+
+**2. The desk drawer.** The card hangs from the top edge with a tab carrying the size. Slate `#DDE3E6` / `#1F262B`, card `#F5F6F2` / `#30363A`, ink `#182026` / `#E6E9E8`, marigold `#C77800` / `#F2B233`. Bitter with Archivo.
+
+```
+  .-----------.
+ _| About 3 min |___________
+|  Write the report         |
+|  for biology              |
+|  Open the document...     |
+|___________________________|
+
+ [          Start          ]
+ I'm frozen     Not this one
+      Now         Tasks
+```
+
+**3. The bare step.** No card at all: the step fills the screen as one huge line. Fog `#E8ECEC` / `#262B2E`, ink `#20272A` / `#EDEEEA`, soft ink `#566064` / `#AEB6B8`, orange `#D65E00` / `#F59331`. Newsreader with Work Sans.
+
+```
+ Write the report
+
+ Open the
+ document and
+ type the title.
+
+ [          Start          ]
+ I'm frozen     Not this one
+      Now         Tasks
+```
+
+**Review.** Direction 2 put the size before the step in reading order, and its marigold needed to go brown to be readable in light mode. Direction 3 looked like any large-type app and lost the card, the one memorable thing. In direction 1, the first dark card was slightly green, so it was warmed. The first orange was only 2.7:1 against the desk, so it was deepened to pass 3:1. The size "chip" became plain text to avoid another rounded box.
+
+**Why direction 1.** A single physical card says "this is the only thing to deal with" without explaining it. The cut corner makes it recognisable while everything else stays quiet.
+
+## Choices made where the brief was open or contradicted itself
+
+| Topic | Choice |
+| --- | --- |
+| Session length | Always 25 minutes |
+| "I'm frozen" step | Temporary. The real first step returns after the session |
+| Fourth tap on "I'm frozen" | Shows the last line. A fifth tap starts again |
+| Only one card | "Not this one" says "This is the only card right now." because "Swapped" would be untrue |
+| Shrink off | The title itself is the step |
+| Parked section | Holds parked thoughts and parked tasks |
+| Week tab | Hidden until milestone 5, so no tab leads nowhere |
+| Settings | Keep screen awake, export and delete now. The rest in milestone 4 |
+| Save failure | "Couldn't save on this phone. Try again." The brief's line promises syncing, which doesn't exist yet |
+| Sounds | Will be off until turned on. Sections 4, 8 and 15 disagree |
+
+## Data model changes
+
+- `tasks.queue_at` decides the order. The open task with the lowest value is the card, so the "active" status isn't needed.
+- `tasks.frozen_step` holds the temporary step.
+- `sessions.step` records which step was shown, so you can later see which steps work.
+- `field_times` on every record stores when each field last changed. "Last write wins per field" needs it.
+- `actual_minutes` is stored to one decimal.
+- **To decide in milestone 2:** section 3 links each task to a reason the user wrote, but no screen asks for one and there's no field for it. Suggestion: an optional `why` field.
+- **To decide in milestone 2:** `daily_summary` can be worked out from `sessions`. Storing it separately risks the two disagreeing.
+
+## Which lever each feature moves
+
+- **Expectancy:** the small first step, "I'm frozen", "Got stuck"
+- **Impulsiveness:** "Park it", full-screen focus
+- **Delay:** 25-minute sessions, the result straight after
+- **Value:** nothing yet (see `why` above)
+
+## Milestones and the tests each must pass
+
+| Milestone | Contents | Acceptance tests |
+| --- | --- | --- |
+| 1 | Capture, shrink, frozen, Now, Focus, close, park, offline, timer | 1 to 13 and 15, without syncing in 3 |
+| 2 | Supabase accounts and sync, with row-level security | 14, syncing in 3, cross-user access refused |
+| 3 | AI shrinking through an Edge Function | 3 and 6 again with AI on, off and rate-limited |
+| 4 | Sounds, vibration, themes, streak, reminders | 4, 10 and 11 again, and nothing depends on sound |
+| 5 | Week, the Monday prompt, the review page | 2, 8, 9 and 11 on the new screens |

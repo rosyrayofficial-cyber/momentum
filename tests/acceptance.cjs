@@ -1,0 +1,516 @@
+// Browser versions of the acceptance tests in the brief, run in desktop Chromium
+// pretending to be a phone. They catch regressions. They do NOT replace the real-phone
+// checklist in docs/phone-checklist.md.   Run: npm install && npm test
+
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const zlib = require('node:zlib');
+
+const ROOT = path.join(__dirname, '..');
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+const MINUTE = 60_000;
+
+let browser, base;
+const tests = [];
+const test = (name, run) => tests.push({ name, run });
+
+// Serves the app under /momentum/, the same as GitHub Pages does.
+function serve() {
+  return new Promise((resolve) => {
+    const server = http.createServer((request, response) => {
+      let file = new URL(request.url, 'http://x').pathname.replace(/^\/momentum\//, '');
+      if (file === '') file = 'index.html';
+      fs.readFile(path.join(ROOT, file), (error, body) => {
+        response.writeHead(error ? 404 : 200, { 'content-type': TYPES[file.split('.').pop()] ?? 'text/plain' });
+        response.end(error ? '' : body);
+      });
+    }).listen(0, () => resolve({ server, url: `http://localhost:${server.address().port}/momentum/` }));
+  });
+}
+
+async function phone(options = {}) {
+  const { clock = false, init, url = base, ...rest } = options;
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', ...rest });
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', (error) => page.problems.push(error.message));
+  if (clock) await page.clock.install({ time: new Date('2026-12-28T07:40:00') });
+  if (init) await page.addInitScript(init);
+  await page.goto(url);
+  await page.waitForSelector('main:not([hidden])');
+  return page;
+}
+
+async function add(page, title) {
+  const first = await page.isVisible('#add-first');
+  if (!first) await page.tap('[data-screen=tasks]');
+  await page.tap(first ? '#add-first' : '#add-task');
+  await page.fill('#capture-title', title);
+  await page.tap('#capture-form button[type=submit]');
+  await page.tap('#step-save');
+  await page.tap('[data-screen=now]');
+}
+const text = (page, selector) => page.locator(selector).innerText();
+const stored = (page, store) => page.evaluate((name) => new Promise((resolve) => {
+  const open = indexedDB.open('momentum');
+  open.onsuccess = () => {
+    const all = open.result.transaction(name).objectStore(name).getAll();
+    all.onsuccess = () => { open.result.close(); resolve(all.result); };
+  };
+}), store);
+
+// ---------- The tests ----------
+
+test('Capture, shrink, and the card is still there after a restart (1)', async () => {
+  const page = await phone();
+  assert.equal(await text(page, '#card-empty h1'), 'Nothing on the card. Add one thing you’ve been avoiding.');
+  await add(page, 'Write the biology report');
+  await page.waitForTimeout(100);
+  await page.reload();
+  assert.equal(await text(page, '#card-title'), 'Write the biology report');
+  assert.equal(await text(page, '#card-step'), 'Open the document and type the title.');
+  assert.equal(await text(page, '#card-size'), 'About 3 min');
+  return page;
+});
+
+test('Closing the first-step sheet loses nothing; "Write my own" clears the field', async () => {
+  const page = await phone();
+  await page.tap('#add-first');
+  await page.fill('#capture-title', 'Do the dishes');
+  await page.tap('#capture-form button[type=submit]');
+  await page.tap('#step-other');
+  assert.equal(await page.inputValue('#step-input'), '');
+  await page.tap('#sheet-step [data-close]');
+  assert.equal(await text(page, '#card-step'), 'Wash one plate.');
+  return page;
+});
+
+test('Shrink off: the title is the step, shown once', async () => {
+  const page = await phone();
+  await page.tap('#add-first');
+  await page.fill('#capture-title', 'Take out the bin');
+  await page.tap('#capture-shrink');
+  await page.tap('#capture-form button[type=submit]');
+  assert.equal(await text(page, '#card-title'), 'Take out the bin');
+  assert.equal(await page.isVisible('#card-step'), false);
+  return page;
+});
+
+for (const [name, viewport] of [['6.1-inch iPhone', { width: 390, height: 760 }], ['6.7-inch Android', { width: 412, height: 860 }]]) {
+  test(`Primary actions sit in the bottom 40%, targets are 48px with 8px gaps: ${name} (2)`, async () => {
+    const page = await phone({ viewport });
+    const low = async (selector) => {
+      const box = await page.locator(selector).boundingBox();
+      assert.ok(box.y >= viewport.height * 0.6, `${selector} starts at ${box.y}`);
+    };
+    const targets = async () => {
+      const boxes = await page.$$eval('button, input[role=switch]', (nodes) => nodes
+        .filter((n) => n.checkVisibility() && (!document.querySelector('dialog[open]') || n.closest('dialog[open]')))
+        .map((n) => { const r = (n.closest('label') ?? n).getBoundingClientRect(); return { id: n.id || n.innerText, l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
+      for (const a of boxes) {
+        assert.ok(a.r - a.l >= 48 && a.b - a.t >= 48, `${a.id} is ${a.r - a.l}x${a.b - a.t}`);
+        for (const b of boxes) {
+          if (a === b) continue;
+          const gap = Math.max(b.l - a.r, a.l - b.r, b.t - a.b, a.t - b.b);
+          assert.ok(gap >= 7.9, `${a.id} and ${b.id} are ${gap}px apart`);
+        }
+      }
+    };
+    await low('#add-first'); await targets();
+    await add(page, 'Write the report'); await add(page, 'Call the dentist');
+    await low('#start'); await low('#frozen'); await low('#not-this'); await targets();
+    await page.tap('#frozen'); await low('#frozen-use'); await targets();
+    await page.tap('[data-screen=tasks]'); await low('#add-task'); await targets();
+    await page.tap('[data-screen=now]'); await page.tap('#open-settings'); await targets();
+    await page.tap('[data-screen=now]'); await page.tap('#frozen-use'); await page.tap('#start');
+    await low('#park-open'); await low('#done-for-now'); await targets();
+    await page.tap('#done-for-now'); await targets();
+    await page.tap('[data-outcome=stuck]'); await targets();
+    return page;
+  });
+}
+
+test('Offline: open, park three thoughts, freeze, finish (3)', async () => {
+  const own = await serve();          // its own server, so it can really be switched off
+  const page = await phone({ url: own.url });
+  await add(page, 'Write the report');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(async () => (await caches.keys()).length === 1);
+  await page.context().setOffline(true);
+  own.server.close();
+  own.server.closeAllConnections();
+  await page.reload();
+  await page.waitForSelector('#start');
+  await page.tap('#frozen'); await page.tap('#frozen-use');
+  await page.tap('#start');
+  for (const thought of ['Buy milk', 'Text Sam', 'Look up trains']) {
+    await page.tap('#park-open');
+    await page.fill('#park-text', thought);
+    await page.tap('#park-form button');
+    assert.equal(await text(page, '#focus-note'), 'Parked. Back to the task.');
+  }
+  await page.tap('#done-for-now');
+  await page.tap('[data-outcome=finished]');
+  await page.tap('#next-later');
+  await page.waitForTimeout(100);
+  const [session] = await stored(page, 'sessions');
+  assert.equal(session.outcome, 'finished');
+  assert.equal(session.parked_count, 3);
+  assert.equal((await stored(page, 'parked_thoughts')).length, 3);
+  assert.equal((await stored(page, 'tasks'))[0].status, 'done');
+  return page;
+});
+
+test('Asleep for 12 minutes: 13 left, and no time counted twice (4, 12)', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  assert.equal(await text(page, '#focus-left'), '25 minutes left');
+  await page.clock.fastForward(12 * MINUTE);      // jumps: ticks in between never fire
+  assert.equal(await text(page, '#focus-left'), '13 minutes left');
+  const offset = Number(await page.$eval('#ring-fill', (ring) => ring.style.strokeDashoffset));
+  assert.ok(Math.abs(offset - 12 / 25) < 0.005, `ring offset ${offset}`);
+  await page.clock.fastForward(40 * MINUTE);      // comes back long after the end
+  assert.equal(await text(page, '#close-heading'), 'How did it go?');
+  assert.equal(await text(page, '#close-line'), 'Session done. 25 minutes.');
+  await page.tap('[data-outcome=progressed]');
+  await page.clock.runFor(100);
+  assert.equal((await stored(page, 'sessions'))[0].actual_minutes, 25);
+  return page;
+});
+
+test('The phone closes the app mid-session: it reopens on the right time', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  await page.clock.runFor(200);
+  await page.clock.fastForward(5 * MINUTE);
+  await page.reload();
+  assert.equal(await text(page, '#focus-left'), '20 minutes left');
+  return page;
+});
+
+test('The timer waits for someone who is typing a parked thought', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  await page.tap('#park-open');
+  await page.fill('#park-text', 'Half a thou');
+  await page.clock.fastForward(26 * MINUTE);
+  assert.equal(await page.isVisible('#sheet-park'), true);
+  await page.tap('#park-form button');
+  await page.clock.runFor(1100);
+  assert.equal(await text(page, '#close-heading'), 'How did it go?');
+  return page;
+});
+
+test('Interrupted at minute 8 keeps the task and its step (5)', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  await page.clock.fastForward(8 * MINUTE);
+  await page.tap('#done-for-now');
+  await page.tap('[data-outcome=stuck]');
+  await page.tap('[data-reason=interrupted]');
+  assert.equal(await text(page, '#next-step'), 'Open the document and type the title.');
+  await page.clock.runFor(100);
+  const [session] = await stored(page, 'sessions');
+  assert.deepEqual([session.outcome, session.stuck_reason, Math.round(session.actual_minutes)], ['interrupted', 'interrupted', 8]);
+  return page;
+});
+
+test('Every way of closing a session ends on a next card', async () => {
+  const page = await phone();
+  await add(page, 'Write the report'); await add(page, 'Do the dishes');
+  await page.tap('#start'); await page.tap('#done-for-now');
+  await page.tap('[data-outcome=progressed]');
+  await page.fill('#close-step-input', 'Write the intro');
+  await page.tap('#close-step-save');
+  assert.equal(await text(page, '#next-step'), 'Write the intro');
+  for (const reason of ['unclear_step', 'too_big', 'mood', 'other']) {
+    await page.tap('#next-start'); await page.tap('#done-for-now');
+    await page.tap('[data-outcome=stuck]'); await page.tap(`[data-reason=${reason}]`);
+    const offered = await page.inputValue('#close-step-input');
+    await page.tap('#close-step-save');
+    assert.equal(await text(page, '#next-step'), offered);
+  }
+  assert.equal(await text(page, '#next-step'), 'Put both feet on the floor.');
+  await page.tap('#next-start'); await page.tap('#done-for-now');
+  await page.tap('[data-outcome=finished]');
+  assert.equal(await text(page, '#close-heading'), 'Done. Next up:');
+  assert.equal(await text(page, '#next-step'), 'Wash one plate.');
+  await page.tap('#next-start'); await page.tap('#done-for-now');
+  await page.tap('[data-outcome=finished]');
+  assert.equal(await text(page, '#next-step'), 'Nothing else on the card.');
+  await page.tap('#next-add');
+  assert.equal(await page.isVisible('#sheet-capture'), true);
+  return page;
+});
+
+test('"I’m frozen" four times: three steps, then the last line (6)', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  const seen = [];
+  for (let tap = 1; tap <= 4; tap++) {
+    await page.tap('#frozen');
+    seen.push([await text(page, '#card-lead'), await text(page, '#card-step')]);
+  }
+  assert.deepEqual(seen[0], ['Try this instead:', 'Stand up and open the laptop.']);
+  assert.equal(new Set(seen.slice(0, 3).map(String)).size, 3);
+  assert.equal(seen[3][0], 'That’s the smallest one. Try it now.');
+  await page.tap('#frozen-use'); await page.tap('#start');
+  assert.equal(await text(page, '#focus-step'), 'Put both feet on the floor.');
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
+  assert.equal(await text(page, '#next-step'), 'Open the document and type the title.');   // the real step comes back
+  return page;
+});
+
+test('"Not this one" swaps, and is honest when there is only one card', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#not-this');
+  assert.equal(await text(page, '#card-note'), 'This is the only card right now.');
+  await add(page, 'Do the dishes');
+  await page.tap('#not-this');
+  assert.equal(await text(page, '#card-title'), 'Do the dishes');
+  assert.equal(await text(page, '#card-note'), 'Swapped. Nothing lost.');
+  return page;
+});
+
+test('Save and Park it stay above a simulated keyboard (7)', async () => {
+  const page = await phone({ init: () => {
+    const fake = Object.assign(new EventTarget(), { height: innerHeight, offsetTop: 0, width: innerWidth });
+    Object.defineProperty(window, 'visualViewport', { value: fake });
+    window.openKeyboard = () => { fake.height = innerHeight - 380; fake.dispatchEvent(new Event('resize')); };
+  } });
+  await page.tap('#add-first');
+  await page.evaluate(() => window.openKeyboard());
+  const box = await page.locator('#capture-form button[type=submit]').boundingBox();
+  assert.ok(box.y + box.height <= 844 - 380, `Save ends at ${box.y + box.height}`);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'capture-title');
+  assert.ok(parseFloat(await page.$eval('#capture-title', (n) => getComputedStyle(n).fontSize)) >= 16);
+  return page;
+});
+
+test('Text at 200%: nothing overflows sideways or overlaps (8)', async () => {
+  const page = await phone({ viewport: { width: 390, height: 760 } });
+  await add(page, 'Write the introduction for the biology report'); await add(page, 'Do the dishes');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '34px'; });
+  const check = async (where) => {
+    const bad = await page.evaluate(() => {
+      const root = document.querySelector('dialog[open]') ?? document.querySelector('main:not([hidden])');
+      const out = [];
+      for (const n of root.querySelectorAll('button, h1, h2, p, span')) {
+        if (!n.checkVisibility()) continue;
+        const r = n.getBoundingClientRect();
+        if (r.right > innerWidth + 1 || r.left < -1 || n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') out.push(n.id || n.textContent);
+      }
+      const buttons = [...root.querySelectorAll('button')].filter((n) => n.checkVisibility()).map((n) => {
+        // Rows scrolled out of view don't count as overlapping.
+        const r = n.getBoundingClientRect(), view = n.closest('.scroll')?.getBoundingClientRect();
+        return [n.textContent.trim(), { left: r.left, right: r.right, top: Math.max(r.top, view?.top ?? 0), bottom: Math.min(r.bottom, view?.bottom ?? Infinity) }];
+      }).filter(([, r]) => r.bottom > r.top);
+      for (const [a, p] of buttons) for (const [b, q] of buttons) {
+        if (a !== b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.push(`${a} overlaps ${b}`);
+      }
+      return out;
+    });
+    assert.deepEqual(bad, [], where);
+  };
+  const fullyVisible = (selector) => page.$eval(selector, (n) => {
+    const r = n.getBoundingClientRect();
+    const on = (x, y) => n.contains(document.elementFromPoint(x, y));
+    return on(r.left + 4, r.top + 4) && on(r.right - 4, r.bottom - 4);
+  });
+  await check('now');
+  for (const id of ['#card-step', '#start', '#frozen', '#not-this']) assert.ok(await fullyVisible(id), `${id} is cut off`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/large-now.png` });
+  await page.tap('#frozen'); await check('frozen');
+  await page.tap('#frozen-use'); await page.tap('#start'); await check('focus');
+  for (const id of ['#focus-step', '#park-open', '#done-for-now']) assert.ok(await fullyVisible(id), `${id} is cut off`);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/large-focus.png` });
+  await page.tap('#done-for-now'); await check('close');
+  await page.tap('[data-outcome=stuck]'); await check('reasons');
+  await page.tap('[data-reason=mood]'); await check('smaller step');
+  await page.tap('#close-step-save'); await check('next');
+  await page.tap('#next-later'); await page.tap('[data-screen=tasks]'); await check('tasks');
+  return page;
+});
+
+test('Reading order is title, step, then Start; every control has a name (9)', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  const tree = await page.locator('#screen-now').ariaSnapshot();
+  const order = ['Write the report', 'Open the document and type the title.', 'button "Start"', 'button "I’m frozen"'].map((part) => tree.indexOf(part));
+  assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), tree);
+  const nameless = await page.$$eval('button', (nodes) => nodes.filter((n) => !n.textContent.trim() && !n.ariaLabel && !/^(close-step|next)/.test(n.id)).map((n) => n.outerHTML));
+  assert.deepEqual(nameless, []);
+  return page;
+});
+
+test('Reduced motion removes the slide; otherwise it is 200 to 250 ms (10)', async () => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await phone({ reducedMotion });
+    await page.tap('#add-first');
+    const style = await page.$eval('#sheet-capture', (n) => { const s = getComputedStyle(n); return [s.animationName, parseFloat(s.animationDuration)]; });
+    if (reducedMotion === 'reduce') assert.equal(style[0], 'none');
+    else assert.ok(style[0] === 'sheet-in' && style[1] >= 0.2 && style[1] <= 0.25);
+    await page.context().close();
+  }
+});
+
+test('Colour contrast passes AA in both themes (11)', async () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/app.css'), 'utf8');
+  const palettes = [...css.matchAll(/:root \{([^}]+)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+): (#\w{6}|rgb\([^)]+\))/g)].map((v) => [v[1], v[2]])));
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  assert.equal(palettes.length, 2);
+  for (const p of palettes) {
+    const [r, g, b, alpha] = p.pressed.match(/[\d.]+/g).map(Number);
+    for (const ground of ['desk', 'card']) {
+      const filled = rgb(p[ground]).map((v, i) => v * (1 - alpha) + [r, g, b][i] * alpha);
+      for (const [what, value, least] of [
+        ['ink', ratio(rgb(p.ink), rgb(p[ground])), 4.5],
+        ['soft ink', ratio(rgb(p['ink-soft']), rgb(p[ground])), 4.5],
+        ['ink on a grey button', ratio(rgb(p.ink), filled), 4.5],
+        ['Start label', ratio(rgb(p['on-signal']), rgb(p.signal)), 4.5],
+        ['Add label', ratio(rgb(p.card), rgb(p.ink)), 4.5],
+        ['ring', ratio(rgb(p.signal), rgb(p.desk)), 3],
+      ]) assert.ok(value >= least, `${what} on ${ground}: ${value.toFixed(2)}`);
+    }
+  }
+});
+
+test('Back during focus asks first; back closes sheets, then screens (13)', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  await page.goBack(); await page.waitForTimeout(50);
+  assert.equal(await text(page, '#end-heading'), 'End this session?');
+  await page.tap('#end-no');
+  await page.goBack(); await page.waitForTimeout(50);        // still guarded the second time
+  assert.equal(await page.isVisible('#sheet-end'), true);
+  await page.tap('#end-yes');
+  assert.equal(await text(page, '#close-heading'), 'How did it go?');
+  await page.tap('#sheet-close [data-close]');               // changed their mind
+  assert.equal(await page.isVisible('#screen-focus'), true);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
+  await page.tap('[data-screen=tasks]'); await page.tap('#add-task');
+  await page.goBack(); await page.waitForTimeout(50);
+  assert.equal(await page.isVisible('#sheet-capture'), false);
+  assert.equal(await page.isVisible('#screen-tasks'), true);
+  await page.goBack(); await page.waitForTimeout(50);
+  assert.equal(await page.isVisible('#screen-now'), true);
+  return page;
+});
+
+test('Swiping a sheet down closes it', async () => {
+  const page = await phone();
+  await page.tap('#add-first');
+  const box = await page.locator('#capture-heading').boundingBox();
+  await page.mouse.move(box.x + 20, box.y + 10); await page.mouse.down();
+  await page.mouse.move(box.x + 20, box.y + 160, { steps: 5 }); await page.mouse.up();
+  assert.equal(await page.isVisible('#sheet-capture'), false);
+  return page;
+});
+
+test('Parked thoughts can become a task or be dropped; tasks can be parked and brought back', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#start');
+  for (const thought of ['Do the dishes', 'Nonsense']) {
+    await page.tap('#park-open'); await page.fill('#park-text', thought); await page.tap('#park-form button');
+  }
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
+  await page.tap('[data-screen=tasks]');
+  await page.getByRole('button', { name: 'Drop: Nonsense' }).tap();
+  await page.getByRole('button', { name: 'Make a task: Do the dishes' }).tap();
+  await page.tap('#capture-form button[type=submit]'); await page.tap('#step-save');
+  assert.equal(await page.locator('#open-list li').count(), 2);
+  assert.equal(await page.isVisible('#parked-empty'), true);
+  await page.getByRole('button', { name: 'Park: Write the report' }).tap();
+  await page.getByRole('button', { name: 'Bring back: Write the report' }).tap();
+  await page.locator('#open-list .row-main').last().tap();
+  assert.equal(await text(page, '#card-title'), 'Write the report');
+  return page;
+});
+
+test('iPhone guide: shows on first open, gone after "Got it" (15)', async () => {
+  const page = await phone({ userAgent: IPHONE });
+  assert.equal(await page.isVisible('#install'), true);
+  await page.reload();
+  assert.equal(await page.isVisible('#install'), false);      // not twice in a week
+  const other = await phone({ userAgent: IPHONE });
+  await other.tap('#install-dismiss');
+  assert.equal(await other.isVisible('#install'), false);
+  await other.context().close();
+  return page;
+});
+
+test('Android install prompt waits for a finished session (15)', async () => {
+  const page = await phone();
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })));
+  await add(page, 'Write the report');
+  assert.equal(await page.isVisible('#install'), false);
+  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
+  assert.equal(await page.isVisible('#install-yes'), true);
+  return page;
+});
+
+test('Delete removes everything from the phone', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#open-settings'); await page.tap('#delete-open'); await page.tap('#delete-yes');
+  await page.waitForSelector('#card-empty:not([hidden])');
+  assert.equal((await stored(page, 'tasks')).length, 0);
+  return page;
+});
+
+test('Template steps follow the rules: 7 words or fewer', async () => {
+  const source = fs.readFileSync(path.join(ROOT, 'js/steps.js'), 'utf8');
+  const steps = [...source.matchAll(/(?:step: |DESK = |AWAY = |^ {2})(['"])(.+?)\1[,;]/gm)].map((m) => m[2]);
+  assert.ok(steps.length >= 24, `${steps.length} found`);
+  for (const step of steps) assert.ok(step.split(' ').length <= 7, step);
+});
+
+test('The offline copy lists every file, and JavaScript is under 80 KB', async () => {
+  const list = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  let size = 0;
+  for (const file of fs.readdirSync(path.join(ROOT, 'js'))) {
+    assert.ok(list.includes(`'js/${file}'`), `${file} is missing from sw.js`);
+    size += zlib.gzipSync(fs.readFileSync(path.join(ROOT, 'js', file))).length;
+  }
+  assert.ok(size < 80 * 1024);
+  console.log(`      JavaScript: ${(size / 1024).toFixed(1)} KB compressed`);
+});
+
+(async () => {
+  const shared = await serve();
+  base = shared.url;
+  browser = await chromium.launch();
+  let failed = 0;
+  const queue = tests.filter(({ name }) => !process.argv[2] || name.includes(process.argv[2]));
+  // Each test has its own browser profile, so several can run side by side.
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length) {
+      const { name, run } = queue.shift();
+      try {
+        const page = await run();
+        if (page) { assert.deepEqual(page.problems, []); await page.context().close(); }
+        console.log(`pass  ${name}`);
+      } catch (error) {
+        failed++;
+        console.log(`FAIL  ${name}\n      ${error.message.split('\n').slice(0, 12).join('\n      ')}`);
+      }
+    }
+  }));
+  await browser.close();
+  shared.server.close();
+  console.log(failed ? `\n${failed} failed` : '\nAll passed (in Chromium, not on a real phone)');
+  process.exit(failed ? 1 : 0);
+})();
