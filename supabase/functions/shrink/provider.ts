@@ -24,7 +24,12 @@ const chat = (url: string, extras: (model: string) => Record<string, unknown>) =
         ...extras(model),
       }),
     });
-    if (!response.ok) return { status: response.status, text: '' };
+    if (!response.ok) {
+      // Only the kind of error, such as "customer_verification_required". Never any task text.
+      const type = await response.json().then((body) => body?.error?.type, () => null);
+      console.error(`AI refused: ${response.status} ${type ?? ''}`);
+      return { status: response.status, text: '' };
+    }
     const data = await response.json();
     return { status: 200, text: data.choices?.[0]?.message?.content ?? '' };
   };

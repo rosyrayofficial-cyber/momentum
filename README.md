@@ -56,7 +56,7 @@ Good to know:
 
 **Your project uses Vercel AI Gateway instead of Groq**, because Groq refused access. The database and function are ready. What's left:
 
-- In Vercel, open **AI Gateway**, then **API Keys**, and create a key. Give it a monthly budget of $1.
+- In Vercel, open **AI Gateway**, then **API Keys**, and create a key. Give it a monthly budget of $1. Vercel also needs a payment card on the account before it answers, even for the free credit.
 - In Supabase, open **Edge Functions**, then **Secrets**, and add the key with the name `AI_GATEWAY_API_KEY`. (`AI_PROVIDER` is already set to `vercel`.)
 
 For a different project, do all of them after sync is set up. It takes about ten minutes, easiest on a computer.
