@@ -2,7 +2,7 @@
    from here, and tests/design.cjs fails if it doesn't. See docs/DESIGN.md. */
 
 :root {
-  color-scheme: light;
+  color-scheme: light;      /* one look, on every phone */
 
   /* "Celestial": ivory paper, white cards, champagne gold. */
   --desk: #FAF8F3;          /* the page */
@@ -29,7 +29,6 @@
   --fade-both: linear-gradient(transparent, #000 18%, #000 62%, transparent);
   --fade-foot: linear-gradient(#000 calc(100% - 32px), transparent);   /* "there is more below" */
   --art-top: 72px;          /* how far the painting on Home sits below the top */
-  --cloud-opacity: 1;
 
   /* Spacing */
   --s1: 4px;
@@ -69,25 +68,4 @@
   --tap: 48px;
   --tap-large: 56px;
   --dial: min(60vw, 232px);
-}
-
-/* js/theme.js sets data-theme from the phone or from Settings. Night is warm, never black. */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --desk: #262420;
-  --card: #302D28;
-  --ivory: #2C2A25;
-  --beige: #3B372F;
-  --gold-soft: #4B4333;
-  --edge-gold: #C9A979;
-  --line: #9A835C;
-  --taupe: #8D816F;
-  --sage: #7F8C76;
-  --ink: #F4EFE4;
-  --ink-soft: #C6BDAC;
-  --pressed: #3B372F;
-  --scrim: #0F0C0899;
-  --veil: #302D28E6;
-  --shadow: 0 8px 24px #00000033;
-  --cloud-opacity: .035;
 }

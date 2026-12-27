@@ -1,6 +1,6 @@
 # Artwork
 
-Seven pictures live in `public/images/`, four of them also in a night version for the dark theme. **The ones there now are drawn by our own code
+Seven pictures live in `public/images/`. **The ones there now are drawn by our own code
 (`tools/paint.cjs`), not made by an AI image generator.** They hold the places, so the app
 works and looks complete.
 
@@ -27,8 +27,3 @@ Start every prompt with this, so the set looks like one hand painted it:
 | `onboarding.webp` | tall, 4:5 | A peaceful heavenly mountain landscape: a stone path climbing into clouds toward a small temple. Calm sky in the top third. |
 
 For the two PNGs and `pagoda-mist`, ask for a plain white background. The white is removed here.
-
-**Night versions** (`celestial-panorama-night`, `onboarding-night`, `sunrise-night`,
-`pagoda-mist-night`): the same picture by moonlight. Replace the opening words about light and white
-with: *night, warm charcoal sky (#262420), soft moonlight, faint stars, pale gold lamps in the temple
-windows*.

@@ -473,20 +473,12 @@ test('Android install prompt waits for a finished session (15)', async () => {
 
 const openSettings = (page) => page.tap('#open-settings');
 
-test('Optional features start off; theme choice sticks and beats the phone setting', async () => {
+test('Optional features start off; a phone in dark mode gets the same light look', async () => {
   const page = await phone({ colorScheme: 'dark' });
-  const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.documentElement).getPropertyValue('--desk').trim()]);
-  assert.deepEqual(await theme(), ['dark', '#262420']);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(250, 248, 243)');
   await openSettings(page);
   for (const id of ['#start-sound', '#end-sound', '#streak', '#reminder-on']) assert.equal(await page.isChecked(id), false, id);
-  await page.locator('input[value=light]').tap();
-  assert.deepEqual(await theme(), ['light', '#FAF8F3']);
-  await page.reload();
-  assert.deepEqual(await theme(), ['light', '#FAF8F3']);
-  await openSettings(page);
-  await page.locator('input[value=system]').tap();
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 });
+  assert.equal(await page.locator('input[name=theme]').count(), 0);
   return page;
 });
 
@@ -1080,9 +1072,11 @@ test('Five tabs: Home, Tasks, Focus, Insights, Profile', async () => {
 test('Every painting loads, and is kept for offline use', async () => {
   const page = await phone();
   const list = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  const used = new Set([...(fs.readFileSync(path.join(ROOT, 'css/app.css'), 'utf8') + fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))
-    .matchAll(/public\/images\/[\w-]+\.(webp|png)/g)].map((m) => m[0]));
-  assert.equal(used.size, 11, [...used].join(', '));
+  const source = ['css/app.css', 'index.html', ...fs.readdirSync(path.join(ROOT, 'js')).map((file) => `js/${file}`)]
+    .map((file) => fs.readFileSync(path.join(ROOT, file), 'utf8')).join('\n');
+  const used = new Set([...source.matchAll(/public\/images\/[\w-]+\.(webp|png)/g)].map((m) => m[0]));
+  const kept = fs.readdirSync(path.join(ROOT, 'public/images')).filter((file) => /\.(webp|png)$/.test(file)).map((file) => `public/images/${file}`);
+  assert.deepEqual([...used].sort(), kept.sort(), 'every picture is used, and every one used exists');
   for (const file of used) {
     assert.ok(list.includes(`'${file}'`), `${file} is missing from sw.js`);
     assert.equal(await page.evaluate((src) => new Promise((resolve) => {

@@ -22,14 +22,14 @@ const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m
 function themes() {
   const blocks = [...bare(read('css/tokens.css')).matchAll(/(:root[^{]*)\{([^}]*)\}/g)];
   const variables = (body) => Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-  const light = variables(blocks[0][2]);
-  const dark = { ...light, ...variables(blocks[1][2]) };
-  const resolve = (theme, name) => {
-    const value = theme[name];
+  assert.equal(blocks.length, 1, 'one look: no second set of colours');
+  const tokens = variables(blocks[0][2]);
+  const resolve = (name) => {
+    const value = tokens[name];
     const alias = value.match(/^var\((--[\w-]+)\)$/);
-    return alias ? resolve(theme, alias[1]) : value;
+    return alias ? resolve(alias[1]) : value;
   };
-  return { light: (name) => resolve(light, name), dark: (name) => resolve(dark, name) };
+  return resolve;
 }
 
 // ---------- Checks ----------
@@ -41,19 +41,17 @@ const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => ['--desk', '--card', '
 // Outlines of things you can tap, progress rings and focus rings.
 const SHAPES = [...['--edge-gold', '--line', '--ink'].flatMap((line) => ['--desk', '--card', '--ivory'].map((paper) => [line, paper]))];
 
-for (const theme of ['light', 'dark']) {
-  test(`Contrast in the ${theme} theme: text 4.5 to 1, outlines, rings and icons 3 to 1 (11)`, () => {
-    const colour = themes()[theme];
-    const low = [];
-    for (const [pairs, needed] of [[TEXT, 4.5], [SHAPES, 3]]) {
-      for (const [a, b] of pairs) {
-        const got = contrast(colour(a), colour(b));
-        if (got < needed) low.push(`${a} on ${b}: ${got.toFixed(2)}, needs ${needed}`);
-      }
+test('Contrast: text 4.5 to 1, outlines, rings and icons 3 to 1 (11)', () => {
+  const colour = themes();
+  const low = [];
+  for (const [pairs, needed] of [[TEXT, 4.5], [SHAPES, 3]]) {
+    for (const [a, b] of pairs) {
+      const got = contrast(colour(a), colour(b));
+      if (got < needed) low.push(`${a} on ${b}: ${got.toFixed(2)}, needs ${needed}`);
     }
-    assert.deepEqual(low, []);
-  });
-}
+  }
+  assert.deepEqual(low, []);
+});
 
 test('Every spacing, type, weight, line height, radius and colour comes from the token file', () => {
   const off = [];
@@ -86,9 +84,7 @@ test('Words are never written in the faint champagne or taupe', () => {
 });
 
 test('The colours copied outside the token file match it', () => {
-  const { light, dark } = themes();
-  const [day, night] = [light('--desk'), dark('--desk')];
-  assert.ok(read('js/theme.js').includes(`'${night}' : '${day}'`), `theme.js should use ${night} and ${day}`);
+  const day = themes()('--desk');
   assert.ok(read('index.html').includes(`<meta name="theme-color" content="${day}">`), day);
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.deepEqual([manifest.theme_color, manifest.background_color], [day, day]);

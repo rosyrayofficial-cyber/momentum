@@ -8,8 +8,7 @@
   <!-- Nothing loads from another site. The only place data can be sent is Supabase. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#FAF8F3">
-  <script src="js/theme.js"></script>
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-title" content="Momentum">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -319,14 +318,6 @@
       </div>
       <div id="account-signed-in" class="stack" hidden>
         <button id="signout-open" class="secondary" type="button">Sign out</button>
-      </div>
-    </section>
-    <section aria-labelledby="look-heading">
-      <h2 id="look-heading">Theme</h2>
-      <div class="choices" role="radiogroup" aria-labelledby="look-heading">
-        <label><input type="radio" name="theme" value="system"><span>Like phone</span></label>
-        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
-        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
       </div>
     </section>
     <section aria-labelledby="focus-heading">

@@ -12,13 +12,11 @@ None of these have been run on a real phone yet. The browser tests cover most of
 - [ ] **8. Largest text.** Settings > Accessibility > Display & Text Size > Larger Text. Open the app again. Nothing overlaps.
 - [ ] **9. VoiceOver** reads the step before Start.
 - [ ] **10. Reduce Motion** on. Sheets appear without sliding.
-- [ ] **11. Dark mode.** Everything is easy to read.
 - [ ] **12. Low Power Mode.** The timer is right after five minutes.
 - [ ] **13. Swipe back from the left edge** during a session. It asks "End this session?"
 - [ ] **15. Install guide.** Shows in Safari the first time, and not in the installed app.
 - [ ] **Screen stays on** for a few minutes during a session without touching it.
 - [ ] **Sounds**, switched on in Settings: one note at Start, two at the end. Try with silent mode on too.
-- [ ] **Theme.** Light, Dark and Like phone each work.
 - [ ] **Reminder.** Set it a minute ahead, then reopen the app: it shows on the card.
 - [ ] **Vibration** (Android only): one short buzz at start and end.
 
@@ -43,7 +41,7 @@ Added with the design and the extras:
 - [ ] **Hold to start.** Hold the round button. A ring draws, then blue floods the screen. A quick tap does not start.
 - [ ] **Step chain.** Sign in, start, and tap "Done, next step" five times. Each step should make sense and appear almost at once.
 - [ ] **Water.** Leave a session running for a few minutes. The darker water sinks.
-- [ ] **New look.** Cobalt Start button. Text is comfortable to read outside, and in dark theme.
+- [ ] **New look.** Cobalt Start button. Text is comfortable to read outside.
 - [ ] **Bottom bar.** Four buttons fit, and each is easy to hit with one thumb.
 - [ ] **Two minutes.** Leave the card on screen for ten minutes. A two-minute version is offered.
 - [ ] **Saved thoughts.** Save one while focusing. After the session, make it a task or drop it.

@@ -34,7 +34,6 @@ function render() {
   $('vibrate-row').hidden = !canVibrate;
   $('vibrate-none-row').hidden = canVibrate;
   $('vibrate-none').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Not available on iPhone' : 'Not available on this device';
-  for (const radio of document.querySelectorAll('input[name="theme"]')) radio.checked = radio.value === store.prefs.get('theme', 'system');
   renderReminder();
   for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, !['askPlan', 'thoughts'].includes(input.dataset.pref));
   $('badge-choices').hidden = !store.prefs.get('badges', true);
@@ -123,9 +122,6 @@ function setUpOptions() {
     unlockSound();
     chime('start');
   });
-  for (const radio of document.querySelectorAll('input[name="theme"]')) {
-    radio.addEventListener('change', () => { store.prefs.set('theme', radio.value); window.applyTheme(); });
-  }
   // The extras. All start on; streak, reminder and the sounds above start off.
   for (const input of document.querySelectorAll('[data-pref]')) {
     input.addEventListener('change', () => { store.prefs.set(input.dataset.pref, input.checked); render(); });

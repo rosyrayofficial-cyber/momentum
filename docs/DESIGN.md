@@ -5,7 +5,9 @@ The look is **Celestial** ([the owner's words](design-direction.md)). It replace
 
 ## In use
 
-- Colours live in [`css/tokens.css`](../css/tokens.css), light and dark. Nothing else defines one.
+- Colours live in [`css/tokens.css`](../css/tokens.css). Nothing else defines one.
+- One look only: ivory, white and champagne gold. No dark theme (the owner chose this); a phone in
+  dark mode gets the same light app.
 - Serif: Cormorant Garamond for greetings, headings and step numbers. Sans: Hanken Grotesk for the rest,
   including the timer. All figures are lining, so 1 and 0 never look like letters.
 - Spacing: 4, 8, 12, 16, 24, 32, 48 pixels.
@@ -19,13 +21,12 @@ The look is **Celestial** ([the owner's words](design-direction.md)). It replace
 - One soft shadow. Gradients only as masks that melt a painting into the page.
 - One painting per screen at most. It never sits behind small text at full strength. On Focus it
   takes the room left between the words and the buttons, and disappears when there is none.
-- Dark theme: warm charcoal, and each painting has its own night version (moon, stars, lit windows).
 
 `tests/design.cjs` checks contrast, that every value in `app.css` comes from the token file, and the
 wording. It runs first in `npm test`.
 
 ## The paintings
 
-Seven pictures in `public/images/`, four with a night version, drawn by code (`node tools/paint.cjs`). See
+Seven pictures in `public/images/`, drawn by code (`node tools/paint.cjs`). See
 [artwork.md](artwork.md) for how to swap in other pictures. The app icons come from
 `node tools/icons.cjs`.

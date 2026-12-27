@@ -8,7 +8,7 @@ Five tabs:
 - **Tasks:** everything you've added, parked thoughts and tasks you set aside. **More** holds the steps, set aside and delete.
 - **Focus:** pick 5, 10 or 25 minutes and start.
 - **Insights:** this week's focus minutes, sessions, finished tasks, your day streak, badges and what seems to work for you.
-- **Profile:** sign in to sync, theme, sounds, export, delete.
+- **Profile:** sign in to sync, sounds, export, delete.
 
 Adding a task breaks it into small steps. It works fully on the phone, syncs between phones when you sign in, and uses AI for steps and coaching once that is set up.
 
@@ -131,7 +131,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `supabase/schema.sql` | The database tables and privacy rules |
 | `js/ai.js`, `supabase/functions/shrink/` | AI first steps, plans and coach. `provider.ts` picks the AI company |
 | `js/ui.js` | Screens, sheets, back button, keyboard |
-| `js/feedback.js`, `js/habits.js`, `js/theme.js` | Sound and vibration, streak and reminder, light and dark |
+| `js/feedback.js`, `js/habits.js` | Sound and vibration, streak and reminder |
 | `js/now.js`, `focus.js`, `close.js`, `capture.js`, `stepsheet.js`, `tasks.js`, `settings.js`, `install.js` | One part of the app each |
 | `sw.js` | Makes the app open with no signal |
 | `tests/acceptance.cjs` | Browser tests: `npm install`, then `npm test` |

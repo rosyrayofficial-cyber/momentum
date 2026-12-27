@@ -227,12 +227,7 @@ p.switch-row { margin: 0; }
   background-image: url("../public/images/cloud-texture.webp");
   background-repeat: repeat;
   background-size: 20rem;
-  opacity: var(--cloud-opacity);
 }
-:root[data-theme="dark"] .ready::before,
-:root[data-theme="dark"] .insights::before,
-:root[data-theme="dark"] .steps::before { background-image: url("../public/images/sunrise-night.webp"); }
-
 .screen-title {
   font-family: var(--serif);
   font-size: var(--type-34);
@@ -278,8 +273,6 @@ p.switch-row { margin: 0; }
 }
 .home-first.first-run { min-height: 100%; }
 .home-first.first-run::before { top: calc(var(--art-top) * 2); height: 48%; background-image: url("../public/images/onboarding.webp"); background-position: center 30%; }
-:root[data-theme="dark"] .home-first::before { background-image: url("../public/images/celestial-panorama-night.webp"); }
-:root[data-theme="dark"] .home-first.first-run::before { background-image: url("../public/images/onboarding-night.webp"); }
 
 .hero { flex: 1 0 auto; padding: var(--s3) 0 var(--s4); }
 .brand { display: flex; align-items: center; gap: var(--s2); font-size: var(--type-bar); color: var(--ink-soft); }
@@ -416,7 +409,6 @@ p.switch-row { margin: 0; }
   background-position: center bottom;
   background-size: contain;
 }
-:root[data-theme="dark"] .focus-art::before { background-image: url("../public/images/pagoda-mist-night.webp"); }
 @container (max-height: 100px) { .focus-art::before { display: none; } }
 .focus-text { flex: none; padding-top: var(--s6); overflow-wrap: anywhere; }
 .focus-title { font-size: var(--type-16); margin-bottom: var(--s3); }

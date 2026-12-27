@@ -204,7 +204,7 @@ export function startSession(task, minutes) {
     sound_on: prefs.get('startSound', false) || prefs.get('endSound', false),
     vibration_on: prefs.get('vibrate', false) && /Android/.test(navigator.userAgent),
     streak_setting: prefs.get('streak', false),
-    theme: document.documentElement.dataset.theme,
+    theme: 'light',
     time_of_day: hour < 5 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening',
     device_type: /iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : 'other',
   });
