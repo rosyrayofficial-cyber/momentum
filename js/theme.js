@@ -7,7 +7,7 @@
     try { choice = JSON.parse(localStorage.getItem('momentum.theme')) || 'system'; } catch { /* use the phone's */ }
     const theme = choice === 'system' ? (dark.matches ? 'dark' : 'light') : choice;
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#1F262E' : '#E8EDF4';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#262420' : '#FAF8F3';
   };
   dark.addEventListener('change', window.applyTheme);
   window.applyTheme();

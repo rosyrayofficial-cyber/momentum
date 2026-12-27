@@ -7,6 +7,7 @@ import { shrink } from './steps.js';
 import { askForStep } from './stepsheet.js';
 import { aiState, suggest } from './ai.js';
 import { askPlan } from './plan.js';
+import { openSteps } from './breakdown.js';
 
 let fromThought = null;     // set when a parked thought is becoming a task
 
@@ -21,9 +22,9 @@ function privacyLine() {
 const LONGEST_WAIT = 4000;
 let busy = false;
 
-export function openCapture({ thought = null } = {}) {
+export function openCapture({ thought = null, title = '' } = {}) {
   fromThought = thought;
-  $('capture-title').value = thought?.text.slice(0, 120) ?? '';
+  $('capture-title').value = (thought?.text ?? title).slice(0, 120);
   $('capture-shrink').checked = true;
   privacyLine();
   openSheet('sheet-capture', { focus: $('capture-title') });
@@ -68,9 +69,10 @@ async function save(event) {
   else done(task);
 }
 
+// Straight on to the task's steps, with "Let's begin" under the thumb.
 function done(task) {
   closeSheet();
-  refresh();
+  openSteps(task);
   askPlan(task);
 }
 

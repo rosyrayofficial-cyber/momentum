@@ -4,36 +4,32 @@
 :root {
   color-scheme: light;
 
-  /* Nine neutrals, numbered from the card's surface to the ink, tinted toward the accent. */
-  --n1: oklch(0.985 0.004 255);
-  --n2: oklch(0.945 0.010 255);
-  --n3: oklch(0.905 0.014 255);
-  --n4: oklch(0.845 0.018 255);
-  --n5: oklch(0.720 0.022 255);
-  --n6: oklch(0.560 0.028 255);
-  --n7: oklch(0.470 0.028 255);
-  --n8: oklch(0.350 0.026 255);
-  --n9: oklch(0.250 0.022 255);
+  /* "Celestial": ivory paper, white cards, champagne gold. */
+  --desk: #FAF8F3;          /* the page */
+  --card: #FFFFFF;
+  --ivory: #F5F1E9;
+  --beige: #EDE5D8;
+  --gold: #C9A979;          /* fills. Too faint to write with. */
+  --gold-soft: #E8DCC4;     /* the thin edge of a card */
+  --edge-gold: #8C6F40;     /* the outline of anything you can tap, and progress */
+  --taupe: #A99A86;         /* decoration only */
+  --sage: #AAB7A0;          /* decoration only */
+  --ink: #39352F;
+  --ink-soft: #6B6356;      /* the brand's #948A7C, darkened until small text is readable */
+  --on-gold: #2B261E;
+  --pressed: #EDE5D8;
+  --scrim: #39352F66;
+  --veil: #FFFFFFE6;        /* a card laid over artwork */
+  --shadow: 0 8px 24px #6B52221A;
 
-  /* One accent, a deep cobalt: the Start button, and the water that fills the timer screen. */
-  --accent: oklch(0.450 0.220 264);
-  --on-accent: oklch(0.985 0.004 255);
-
-  /* The timer screen: the accent floods it, and darker water drains as time passes. */
-  --sea: var(--accent);
-  --deep: oklch(0.330 0.170 264);
-  --on-sea: oklch(0.985 0.004 255);
-
-  --scrim: oklch(0.250 0.022 255 / .45);
-
-  /* What each step is for. */
-  --card: var(--n1);
-  --desk: var(--n2);
-  --pressed: var(--n3);
-  --hairline: var(--n4);
-  --line: var(--n6);       /* outlines: everything you can tap has one */
-  --ink-soft: var(--n7);
-  --ink: var(--n9);
+  /* Masks that melt the artwork into the page. */
+  --fade-down: linear-gradient(#000 55%, transparent);
+  --fade-up: linear-gradient(transparent, #000 45%);
+  --fade-both: linear-gradient(transparent, #000 18%, #000 62%, transparent);
+  --art-top: 72px;          /* how far the painting on Home sits below the top */
+  --art-opacity: 1;
+  --art-filter: none;
+  --art-blend: normal;
 
   /* Spacing */
   --s1: 4px;
@@ -44,47 +40,54 @@
   --s8: 32px;
   --s12: 48px;
 
-  /* Type: 14, 16, 20, 28 and 34 at the normal setting, growing with the phone's text size. */
+  /* Type: grows with the phone's text size. */
   --type-14: .875rem;
   --type-16: 1rem;
   --type-20: 1.25rem;
   --type-28: 1.75rem;
   --type-34: 2.125rem;
-  --type-48: min(3rem, 13vw);     /* the next step, the biggest thing there is */
-  --type-bar: min(1rem, 20px);     /* header and bottom bar stop growing early */
+  --type-48: min(3rem, 13vw);
+  --type-bar: min(1rem, 20px);     /* header text stops growing early */
+  --type-tab: min(.875rem, 17px);  /* five tabs have to fit side by side */
+
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --sans: "Hanken Grotesk", system-ui, sans-serif;
 
   --regular: 400;
+  --medium: 500;
   --bold: 600;
-  --heavy: 800;
   --leading-body: 1.5;
   --leading-heading: 1.2;
 
-  --radius: 12px;                  /* buttons. The card, sheets and boxes are square. */
-  --radius-pill: 16px;             /* the on/off switch */
-  --hair: 1px;                     /* edges of surfaces */
-  --edge: 2px;                     /* outlines of things you can tap */
+  --radius: 16px;
+  --radius-card: 24px;
+  --radius-pill: 999px;
+  --hair: 1px;
+  --edge: 1px;
+  --thick: 3px;
   --tap: 48px;
   --tap-large: 56px;
-  --hold: 128px;                   /* the round Start button */
+  --dial: min(60vw, 232px);
 }
 
-/* js/theme.js sets data-theme from the phone or from Settings. */
+/* js/theme.js sets data-theme from the phone or from Settings. Night is warm, never black. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --n1: oklch(0.320 0.018 255);
-  --n2: oklch(0.265 0.018 255);
-  --n3: oklch(0.370 0.020 255);
-  --n4: oklch(0.450 0.022 255);
-  --n5: oklch(0.540 0.022 255);
-  --n6: oklch(0.680 0.022 255);
-  --n7: oklch(0.790 0.016 255);
-  --n8: oklch(0.870 0.012 255);
-  --n9: oklch(0.945 0.008 255);
-
-  --accent: oklch(0.760 0.120 264);
-  --sea: oklch(0.380 0.170 264);
-  --deep: oklch(0.270 0.120 264);
-  --on-accent: oklch(0.220 0.030 255);
-
-  --scrim: oklch(0.150 0.015 255 / .6);
+  --desk: #262420;
+  --card: #302D28;
+  --ivory: #2C2A25;
+  --beige: #3B372F;
+  --gold-soft: #4B4333;
+  --edge-gold: #C9A979;
+  --taupe: #8D816F;
+  --sage: #7F8C76;
+  --ink: #F4EFE4;
+  --ink-soft: #C6BDAC;
+  --pressed: #3B372F;
+  --scrim: #0F0E0C99;
+  --veil: #302D28E6;
+  --shadow: 0 8px 24px #00000033;
+  --art-opacity: .3;
+  --art-filter: invert(1) hue-rotate(180deg) saturate(.6);
+  --art-blend: screen;
 }

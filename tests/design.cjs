@@ -8,27 +8,17 @@ const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const bare = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-// ---------- Colour maths: OKLCH to sRGB, then WCAG contrast ----------
+// ---------- Colour maths: hex to linear light, then WCAG contrast ----------
 
 function linear(value) {
-  const [L, C, H] = value.match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/).slice(1).map(Number);
-  const a = C * Math.cos(H * Math.PI / 180);
-  const b = C * Math.sin(H * Math.PI / 180);
-  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
-  ].map((channel) => Math.min(1, Math.max(0, channel)));
+  const [, r, g, b] = value.match(/^#([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$/);
+  return [r, g, b].map((pair) => {
+    const v = parseInt(pair, 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
 }
 const luminance = (value) => { const [r, g, b] = linear(value); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-const hex = (value) => '#' + linear(value)
-  .map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
-  .map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
-
 function themes() {
   const blocks = [...bare(read('css/tokens.css')).matchAll(/(:root[^{]*)\{([^}]*)\}/g)];
   const variables = (body) => Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
@@ -47,8 +37,9 @@ function themes() {
 const tests = [];
 const test = (name, run) => tests.push({ name, run });
 
-const TEXT = [['--ink', '--desk'], ['--ink', '--card'], ['--ink', '--pressed'], ['--ink-soft', '--desk'], ['--ink-soft', '--card'], ['--card', '--ink'], ['--on-accent', '--accent'], ['--on-sea', '--sea'], ['--on-sea', '--deep'], ['--sea', '--on-sea']];
-const SHAPES = [['--line', '--desk'], ['--line', '--card'], ['--ink', '--desk'], ['--ink', '--card'], ['--accent', '--desk'], ['--accent', '--card']];
+const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => ['--desk', '--card', '--ivory', '--beige', '--pressed'].map((paper) => [ink, paper])), ['--on-gold', '--gold']];
+// Outlines of things you can tap, progress rings and focus rings.
+const SHAPES = [...['--edge-gold', '--ink'].flatMap((line) => ['--desk', '--card', '--ivory'].map((paper) => [line, paper]))];
 
 for (const theme of ['light', 'dark']) {
   test(`Contrast in the ${theme} theme: text 4.5 to 1, outlines, rings and icons 3 to 1 (11)`, () => {
@@ -71,11 +62,12 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
     .replace(/\b(calc|max|min)\b|[()+,\s-]|\b(auto|0|0px)\b/g, '') === '';
   const rules = {
     'margin|padding|gap|row-gap|column-gap|margin-\\w+|padding-[\\w-]+': spacing,
-    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|48|bar)\)|max\(var\(--type-16\), 16px\))$/.test(v),
-    'font-weight': (v) => /^var\(--(regular|bold|heavy)\)$/.test(v),
+    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|48|bar|tab)\)|max\(var\(--type-16\), 16px\)|12px)$/.test(v),        // 12px: chart labels, drawn in the chart's own units
+    'font-weight': (v) => /^var\(--(regular|medium|bold)\)$/.test(v),
     'line-height': (v) => /^var\(--leading-(body|heading)\)$/.test(v),
-    'border-radius': (v) => v.split(/\s+/).every((part) => /^(0|50%|var\(--radius(-pill)?\))$/.test(part)),
-    'box-shadow|text-transform|letter-spacing': () => false,
+    'border-radius': (v) => v.split(/\s+/).every((part) => /^(0|50%|var\(--radius(-card|-pill)?\))$/.test(part)),
+    'box-shadow': (v) => v === 'var(--shadow)' || v === 'none',
+    'text-transform|letter-spacing': () => false,
   };
   const css = bare(read('css/app.css')).replace(/@font-face\s*\{[^}]*\}/g, '');
   for (const [, property, raw] of css.matchAll(/([\w-]+)\s*:\s*([^;{}]+?)\s*(?=[;}])/g)) {
@@ -88,14 +80,14 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
   assert.deepEqual(off, []);
 });
 
-test('The accent is only on the Start button and its hold ring', () => {
-  const users = [...bare(read('css/app.css')).matchAll(/([^{}]+)\{[^{}]*var\(--accent\)[^{}]*\}/g)].map((m) => m[1].trim());
-  assert.deepEqual(users, ['.primary.accent', '.hold-ring']);
+test('Words are never written in the faint champagne or taupe', () => {
+  const css = bare(read('css/app.css'));
+  assert.deepEqual(css.match(/(?<![\w-])color:\s*var\(--(gold|gold-soft|taupe|sage|beige)\)/g) ?? [], []);
 });
 
 test('The colours copied outside the token file match it', () => {
   const { light, dark } = themes();
-  const [day, night] = [hex(light('--desk')), hex(dark('--desk'))];
+  const [day, night] = [light('--desk'), dark('--desk')];
   assert.ok(read('js/theme.js').includes(`'${night}' : '${day}'`), `theme.js should use ${night} and ${day}`);
   assert.ok(read('index.html').includes(`<meta name="theme-color" content="${day}">`), day);
   const manifest = JSON.parse(read('manifest.webmanifest'));

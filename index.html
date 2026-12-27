@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <title>Momentum</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="One small next step at a time.">
+  <meta name="description" content="Less overwhelm. More momentum.">
   <!-- Nothing loads from another site. The only place data can be sent is Supabase. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#E8EDF4">
+  <meta name="theme-color" content="#FAF8F3">
   <script src="js/theme.js"></script>
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-title" content="Momentum">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
@@ -49,60 +49,99 @@
   <link rel="modulepreload" href="js/week.js">
   <link rel="modulepreload" href="js/substeps.js">
   <link rel="modulepreload" href="js/chain.js">
+  <link rel="modulepreload" href="js/breakdown.js">
+  <link rel="modulepreload" href="js/ready.js">
+  <link rel="modulepreload" href="js/coach.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
 
 <div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
 
-<!-- Now -->
-<main id="screen-now" class="screen" hidden>
-  <header class="topbar">
-    <p id="now-date" class="date"></p>
-    <p id="sync-line" class="status"></p>
-    <p id="reminder" class="status" hidden>Reminder: one small step today.</p>
-  </header>
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <circle class="logo-halo" cx="32" cy="27" r="19"/>
+    <circle class="logo-sun" cx="32" cy="27" r="14"/>
+    <path class="logo-mountain" d="M6 48 21 30q2.6-3 5.4-.2L33 37l6-7q2.2-2.2 4.4 0L58 48Z"/>
+    <path class="logo-line" d="M5 54c8-5 14 3 22 0s11-6 18-3 10 2 14 0"/>
+    <path class="logo-line" d="M17 51.5a4.2 4.2 0 1 1 6.2-4.6 2.6 2.6 0 1 1-3.8 2.8"/>
+  </symbol>
+</svg>
 
-
-  <article class="card" aria-label="Your card">
-    <div id="card-filled" class="card-body">
-      <p class="label">Task</p>
-      <h1 id="card-title" class="card-title" tabindex="-1" aria-describedby="card-lead card-step"></h1>
-      <div id="card-next" class="card-next">
-        <p id="card-lead" class="label">Next step</p>
-        <p id="card-step" class="card-step"></p>
-      </div>
-      <p id="card-size" class="size"></p>
-      <p id="card-left" class="plan"></p>
-      <p id="card-plan" class="plan"></p>
-    </div>
-    <div id="card-empty" class="card-body" hidden>
-      <h1 class="card-title" tabindex="-1">What are you putting off?</h1>
-    </div>
-
-    <p id="card-note" class="note" role="status"></p>
-
-    <div class="actions">
-      <div id="card-undo" class="undo" hidden>
-        <p class="undo-text" role="status"></p>
-        <button class="quiet" type="button">Undo</button>
-      </div>
-      <button id="start" class="primary accent hold" type="button">Hold to start
-        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="hold-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>
+<!-- Home -->
+<main id="screen-now" class="screen home" hidden>
+  <div id="home-first" class="home-first">
+    <header class="hero">
+      <p class="brand"><svg class="logo-small" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span id="now-date"></span></p>
+      <p id="greeting" class="greeting"></p>
+      <p id="cheer" class="cheer"></p>
+      <button id="today" class="today" type="button">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="50"/><circle id="today-fill" class="ring-fill" cx="60" cy="60" r="50" pathLength="1"/></svg>
+        <span id="today-text"></span>
       </button>
-      <p id="start-time" class="hint" role="status"></p>
-      <button id="add-first" class="primary" type="button" hidden>Add it</button>
-      <div id="frozen-choice" class="pair" hidden>
-        <button id="frozen-use" class="primary" type="button">Use this step</button>
-        <button id="frozen-own" class="secondary" type="button">Write my own</button>
+      <p id="sync-line" class="status"></p>
+      <p id="reminder" class="status" hidden>Reminder: one small step today.</p>
+    </header>
+
+    <article class="card" aria-label="Your next step">
+      <div id="card-filled" class="card-body">
+        <div class="card-head">
+          <h1 id="card-title" class="card-title" tabindex="-1" aria-describedby="card-lead card-step"></h1>
+          <button id="card-steps" class="chip" type="button">Steps<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+        <div id="card-next" class="card-next">
+          <p id="card-lead" class="label">Next step</p>
+          <p id="card-step" class="card-step"></p>
+        </div>
+        <p id="card-size" class="size"></p>
+        <p id="card-left" class="plan"></p>
+        <p id="card-plan" class="plan"></p>
       </div>
-      <button id="two-minute" class="quiet" type="button" hidden>Try the two-minute version</button>
-      <div id="card-quiet" class="spread">
-        <button id="frozen" class="quiet" type="button">Make it smaller</button>
-        <button id="not-this" class="quiet" type="button">Not this one</button>
+      <div id="card-empty" class="card-body" hidden>
+        <h1 class="card-title big" tabindex="-1">What are you putting off?</h1>
+        <p class="label">Add one thing, or try one of these.</p>
+        <div class="examples">
+          <button type="button" data-example>Study for my final exams</button>
+          <button type="button" data-example>Clean my room</button>
+          <button type="button" data-example>Reply to an email</button>
+        </div>
       </div>
-    </div>
-  </article>
+
+      <p id="card-note" class="note" role="status"></p>
+
+      <div class="actions">
+        <div id="card-undo" class="undo" hidden>
+          <p class="undo-text" role="status"></p>
+          <button class="quiet" type="button">Undo</button>
+        </div>
+        <button id="start" class="primary" type="button">Start focusing</button>
+        <p id="start-time" class="hint"></p>
+        <button id="add-first" class="primary" type="button" hidden>Add it</button>
+        <div id="frozen-choice" class="pair" hidden>
+          <button id="frozen-use" class="primary" type="button">Use this step</button>
+          <button id="frozen-own" class="secondary" type="button">Write my own</button>
+        </div>
+        <button id="two-minute" class="quiet" type="button" hidden>Try the two-minute version</button>
+        <div id="card-quiet" class="spread">
+          <button id="frozen" class="quiet" type="button">Make it smaller</button>
+          <button id="not-this" class="quiet" type="button">Not this one</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <section id="today-plan" class="home-section" aria-labelledby="today-plan-heading">
+    <h2 id="today-plan-heading">Today’s plan</h2>
+    <ol id="today-list" class="plan-list"></ol>
+  </section>
+
+  <div class="home-section">
+    <button id="coach-open" class="coach-card" type="button">
+      <img src="public/images/flowing-cloud.png" alt="" width="144" height="48">
+      <span class="coach-title">Ask your coach</span>
+      <span class="label">Stuck, behind or unsure what to do?</span>
+    </button>
+  </div>
 
   <aside id="install" class="install" aria-label="Install Momentum" hidden>
     <p id="install-text"></p>
@@ -113,11 +152,59 @@
   </aside>
 </main>
 
-<!-- Focus -->
-<main id="screen-focus" class="screen focus" hidden>
-  <div id="water" class="water" aria-hidden="true">
-    <svg viewBox="0 0 680 22" preserveAspectRatio="none"><path d="M0 22V11Q85-6 170 11T340 11T510 11T680 11V22Z"/></svg>
+<!-- One task, broken into small steps -->
+<main id="screen-steps" class="screen" hidden>
+  <div class="scroll">
+    <button id="steps-back" class="back" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Home</button>
+    <p class="label">Your goal</p>
+    <h1 id="steps-title" class="screen-title" tabindex="-1"></h1>
+    <ul class="facts">
+      <li id="steps-count"></li>
+      <li id="steps-time"></li>
+      <li id="steps-level"></li>
+    </ul>
+    <div class="bar" aria-hidden="true"><span id="steps-bar"></span></div>
+    <p id="steps-progress" class="label"></p>
+    <p id="steps-status" class="muted" role="status"></p>
+    <ol id="steps-list" class="timeline"></ol>
   </div>
+  <div class="actions pinned">
+    <button id="steps-start" class="primary" type="button">Let’s begin</button>
+  </div>
+</main>
+
+<!-- Focus, before a session -->
+<main id="screen-ready" class="screen ready" hidden>
+  <div class="scroll">
+    <h1 class="screen-title" tabindex="-1">Focus</h1>
+    <div id="ready-full">
+      <div class="panel">
+        <p id="ready-title" class="label"></p>
+        <p id="ready-step" class="ready-step"></p>
+      </div>
+      <div class="dial">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="54"/><circle class="ring-mark" cx="60" cy="60" r="47"/><circle class="ring-fill" cx="60" cy="60" r="54" pathLength="1"/></svg>
+        <p class="dial-text"><span id="ready-minutes" class="dial-number"></span><span>minutes</span></p>
+      </div>
+      <div class="choices" role="radiogroup" aria-label="Timer length">
+        <label><input type="radio" name="length" value="5"><span>5 min</span></label>
+        <label><input type="radio" name="length" value="10"><span>10 min</span></label>
+        <label><input type="radio" name="length" value="25"><span>25 min</span></label>
+      </div>
+    </div>
+    <div id="ready-empty" class="empty" hidden>
+      <img class="lotus" src="public/images/lotus.png" alt="" width="240" height="180">
+      <p>Nothing is waiting. Add one thing when you’re ready.</p>
+    </div>
+  </div>
+  <div class="actions pinned">
+    <button id="ready-start" class="primary" type="button">Start focusing</button>
+    <button id="ready-add" class="primary" type="button" hidden>Add a task</button>
+  </div>
+</main>
+
+<!-- Focus, during a session -->
+<main id="screen-focus" class="screen focus" hidden>
   <div class="focus-text">
     <p id="trail" class="trail"><span class="visually-hidden"></span></p>
     <p id="focus-title" class="focus-title"></p>
@@ -125,9 +212,15 @@
     <h1 id="focus-step" class="focus-step" tabindex="-1"></h1>
     <p id="focus-for" class="label" hidden></p>
   </div>
-  <p id="focus-left" class="focus-left"></p>
-  <p id="focus-state" class="focus-left" hidden></p>
-  <p id="focus-want" class="focus-left" hidden></p>
+  <div class="dial focus-dial">
+    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="54"/><circle class="ring-mark" cx="60" cy="60" r="47"/><circle id="ring-left" class="ring-fill" cx="60" cy="60" r="54" pathLength="1"/></svg>
+    <div class="dial-text">
+      <p id="focus-left" class="focus-left"></p>
+      <p id="focus-state" class="label" hidden></p>
+    </div>
+  </div>
+  <p id="focus-cheer" class="focus-cheer"></p>
+  <p id="focus-want" class="focus-cheer" hidden></p>
   <p id="focus-note" class="note" role="status"></p>
   <div id="focus-undo" class="undo" hidden>
     <p class="undo-text" role="status"></p>
@@ -172,20 +265,33 @@
   </div>
 </main>
 
-<!-- Week -->
-<main id="screen-week" class="screen" hidden>
+<!-- Insights -->
+<main id="screen-week" class="screen insights" hidden>
   <div class="scroll">
-    <h1 class="screen-title" tabindex="-1">Week</h1>
+    <h1 class="screen-title" tabindex="-1">Insights</h1>
     <div id="weekly" class="offer" hidden>
       <p class="offer-text">What’s next week’s first step?</p>
       <button id="weekly-add" class="secondary" type="button">Add it</button>
     </div>
+    <p id="example-note" class="example-note" hidden>This is an example week. Yours appears after your first session.</p>
+    <ul id="stats" class="stats">
+      <li><span id="stat-minutes" class="stat-number"></span><span class="label">focus minutes this week</span></li>
+      <li><span id="stat-sessions" class="stat-number"></span><span class="label">sessions this week</span></li>
+      <li><span id="stat-done" class="stat-number"></span><span class="label">tasks finished</span></li>
+      <li><span id="stat-days" class="stat-number"></span><span id="stat-days-label" class="label"></span></li>
+    </ul>
+    <section id="chart-section" aria-labelledby="chart-heading">
+      <h2 id="chart-heading">Weekly focus</h2>
+      <figure class="panel">
+        <svg id="chart" class="chart" viewBox="0 0 280 120" role="img"></svg>
+      </figure>
+    </section>
     <section aria-labelledby="days-heading">
       <h2 id="days-heading">Last seven days</h2>
       <ul id="day-list" class="days"></ul>
     </section>
     <section id="badge-section" aria-labelledby="badge-heading">
-      <h2 id="badge-heading">Badges</h2>
+      <h2 id="badge-heading">Achievements</h2>
       <ul id="badge-list" class="list"></ul>
     </section>
     <section id="review-section" aria-labelledby="review-heading">
@@ -196,10 +302,25 @@
   </div>
 </main>
 
-<!-- Settings -->
-<main id="screen-settings" class="screen" hidden>
+<!-- Profile: the account and every setting -->
+<main id="screen-settings" class="screen profile" hidden>
   <div class="scroll">
-    <h1 class="screen-title" tabindex="-1">Settings</h1>
+    <h1 class="screen-title" tabindex="-1">Profile</h1>
+    <div class="identity">
+      <svg class="logo-large" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
+      <p class="wordmark">Momentum</p>
+      <p class="label">Less overwhelm. More momentum.</p>
+    </div>
+    <section aria-labelledby="sync-heading">
+      <h2 id="sync-heading">Sync between phones</h2>
+      <p id="account-status"></p>
+      <div id="account-signed-out" class="stack" hidden>
+        <button id="account-open" class="secondary" type="button">Sign in</button>
+      </div>
+      <div id="account-signed-in" class="stack" hidden>
+        <button id="signout-open" class="secondary" type="button">Sign out</button>
+      </div>
+    </section>
     <section aria-labelledby="look-heading">
       <h2 id="look-heading">Theme</h2>
       <div class="choices" role="radiogroup" aria-labelledby="look-heading">
@@ -257,21 +378,11 @@
         </select>
       </label>
     </section>
-    <section aria-labelledby="sync-heading">
-      <h2 id="sync-heading">Sync between phones</h2>
-      <p id="account-status"></p>
-      <div id="account-signed-out" class="stack" hidden>
-        <button id="account-open" class="secondary" type="button">Sign in</button>
-      </div>
-      <div id="account-signed-in" class="stack" hidden>
-        <button id="signout-open" class="secondary" type="button">Sign out</button>
-      </div>
-    </section>
     <section aria-labelledby="data-heading">
       <h2 id="data-heading">Your data</h2>
       <p>What you type is saved on this phone.</p>
       <p>If you sign in, it’s also copied to your account on Supabase, a database service. The person who runs this app can see that database.</p>
-      <p>If you’re signed in and ask for a suggested step, the task’s title, any answer you give and the steps you do on it also go to an AI service, through Vercel.</p>
+      <p>If you’re signed in, a task’s title, any answer you give about it and its steps go to an AI service, through Vercel, to suggest steps. So does what you type to the coach.</p>
       <p>Delete my data removes it all.</p>
       <div class="stack">
         <button id="over-open" class="secondary" type="button">Start over</button>
@@ -284,11 +395,34 @@
   </div>
 </main>
 
+<!-- Coach -->
+<main id="screen-coach" class="screen coach" hidden>
+  <div id="chat-scroll" class="scroll">
+    <button id="coach-back" class="back" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Home</button>
+    <h1 class="screen-title" tabindex="-1">Coach</h1>
+    <ul id="chat" class="chat" aria-live="polite"></ul>
+  </div>
+  <div class="composer">
+    <div class="asks">
+      <button type="button" data-ask="start">I can’t get started</button>
+      <button type="button" data-ask="next">What now?</button>
+      <button type="button" data-ask="big">It’s too big</button>
+      <button type="button" data-ask="behind">I’m behind</button>
+    </div>
+    <form id="coach-form" novalidate>
+      <input id="coach-input" type="text" maxlength="300" aria-label="Write to your coach" placeholder="Write to your coach" autocomplete="off" autocapitalize="sentences" enterkeyhint="send">
+      <button class="secondary" type="submit">Send</button>
+    </form>
+    <p id="coach-privacy" class="muted small"></p>
+  </div>
+</main>
+
 <nav id="tabs" class="tabs" aria-label="Main" hidden>
-  <button type="button" data-screen="now"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 13h8"/></svg>Now</button>
-  <button type="button" data-screen="tasks"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Tasks</button>
-  <button type="button" data-screen="week"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/></svg>Week</button>
-  <button id="open-settings" type="button" data-screen="settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg>Settings</button>
+  <button type="button" data-screen="now"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></svg>Home</button>
+  <button type="button" data-screen="tasks"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>Tasks</button>
+  <button type="button" data-screen="ready"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>Focus</button>
+  <button type="button" data-screen="week"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V5M16 20v-6M22 20H2"/></svg>Insights</button>
+  <button id="open-settings" type="button" data-screen="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5"/></svg>Profile</button>
 </nav>
 
 <!-- Bottom sheets. Each is a native dialog, so focus stays inside and Android’s back button closes it. -->
@@ -445,6 +579,7 @@
   </div>
 
   <div id="close-next" hidden>
+    <img id="close-lotus" class="lotus" src="public/images/lotus.png" alt="" width="240" height="180" hidden>
     <div id="close-undo" class="undo" hidden>
       <p class="undo-text" role="status"></p>
       <button class="quiet" type="button">Undo</button>

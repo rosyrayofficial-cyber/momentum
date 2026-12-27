@@ -1,4 +1,4 @@
-// Focus: the step, the ring, and two ways out.
+// Focus: one step, a ring that empties as the time passes, and two ways out.
 
 import { $, announce, closeSheet, defineScreen, el, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
 import * as store from './store.js';
@@ -8,6 +8,9 @@ import { openClose, openFinish, timeRanOut } from './close.js';
 import { signalEnd, signalStart } from './feedback.js';
 import { following, position, prepare } from './chain.js';
 import { dropUndo, offerUndo } from './undo.js';
+
+// Said under the ring. A new one for each step.
+const CHEERS = ['Just this one. The rest can wait.', 'Small is enough.', 'No rush. One thing at a time.', 'You’re already doing it.'];
 
 let session = null;
 let ticking = null;
@@ -47,6 +50,7 @@ function render() {
   const title = task?.title ?? '';
   $('step-done').hidden = !task;
   renderTrail();
+  $('focus-cheer').textContent = CHEERS[doneCount() % CHEERS.length];
   $('focus-step').textContent = session.step;
   $('focus-lead').textContent = (task && position(task)) || 'Next step';
   $('focus-title').textContent = title === session.step ? '' : title;
@@ -113,12 +117,17 @@ async function stepDone() {
 function tick() {
   if (!session) return;
   const left = msLeft(session);
-  $('water').style.top = `${(100 - 45 * fractionLeft(session)).toFixed(2)}%`;
-  $('water').hidden = left <= 0;
+  $('ring-left').style.strokeDashoffset = (1 - fractionLeft(session)).toFixed(4);
+  $('ring-left').style.opacity = left > 0 ? 1 : 0;
   $('focus-state').textContent = 'Timer ended';
   $('focus-state').hidden = left > 0;       // the countdown already says it is running
   const text = leftText(left);
-  if ($('focus-left').textContent !== text) $('focus-left').textContent = text;
+  const line = $('focus-left');
+  if (line.textContent !== text) {
+    // "12 minutes left": the number stands large above its words.
+    const [, number, words] = text.match(/^(\d+)( .*)$/) ?? [null, '', text];
+    line.replaceChildren(el('span', 'dial-number', number), words);
+  }
 
   if (left > 0) return;
   if (!timeUp) {

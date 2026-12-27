@@ -1,8 +1,16 @@
 # Momentum
 
-A phone app for people who want to do the task but can't start it. It shows one card with one small next step.
+A phone app for people who want to do the task but can't start it. It shows one card with one small next step. *Less overwhelm. More momentum.*
 
-This is **milestone 4**. It works fully on the phone, syncs between phones when you sign in, can suggest first steps with AI once you set that up, and has optional sounds, vibration, themes, a streak and a reminder. The Week screen shows the last seven days, earned badges and what seems to work for you. It also has undo, an optional "when will you do it" plan, a Resume list and a status line.
+Five tabs:
+
+- **Home:** a greeting, today's ring, one next step with **Start focusing**, today's plan and a way to the coach.
+- **Tasks:** everything you've added, parked thoughts and tasks you set aside.
+- **Focus:** pick 5, 10 or 25 minutes and start.
+- **Insights:** focus minutes, sessions, finished tasks, days in a row, badges and what seems to work for you.
+- **Profile:** sign in to sync, theme, sounds, export, delete.
+
+Adding a task breaks it into small steps. It works fully on the phone, syncs between phones when you sign in, and uses AI for steps and coaching once that is set up.
 
 ## Put it on your iPhone
 
@@ -44,7 +52,7 @@ You do this once. It is free and takes about ten minutes. A computer makes the c
 
 Both values are safe to publish. **Never** share or commit the **secret** key (`sb_secret_…`) or the **service_role** key.
 
-Then, on the phone: **Settings** (top right) > **Sign in** > type an email and a password > **Create account**. On a second phone, use **Sign in** with the same details.
+Then, on the phone: **Profile** (bottom right) > **Sign in** > type an email and a password > **Create account**. On a second phone, use **Sign in** with the same details.
 
 Good to know:
 - **There is no password reset yet.** Save the password.
@@ -79,21 +87,21 @@ Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (defaul
 
 ## Updating the app
 
-When a new version is published, the app picks it up the next time you bring it to the front while online. **Settings** shows the version number at the bottom. If it hasn’t changed, close the app fully and open it again.
+When a new version is published, the app picks it up the next time you bring it to the front while online. **Profile** shows the version number at the bottom. If it hasn’t changed, close the app fully and open it again.
 
 If you change any file yourself, also raise the number in `sw.js` and `js/version.js`. Otherwise phones keep the old copy.
 
 ## Known limits
 
 - **It can't alert you while the phone is locked.** Phones pause web apps in the background. The time is correct as soon as you come back. Push notifications could help later, but delivery is never guaranteed.
-- **Without signing in, your tasks are only on this phone.** Deleting the app deletes them. Settings has an export button.
+- **Without signing in, your tasks are only on this phone.** Deleting the app deletes them. Profile has an export button.
 - **Without the AI, first steps come from a fixed list** that looks for English and Dutch words in the title. The steps themselves are in English. That is what you get when signed out or offline.
 
 ## What the evidence says
 
 - **Strong:** “When X, I will do Y in place Z” plans. A meta-analysis of 94 studies found a medium-to-large effect on reaching goals. The app asks for one when you add a task.
 - **Moderate:** writing down an intrusive thought with a specific plan reduces its pull. "Save a thought" is based on this, but it only saves the thought, so expect less.
-- **Thin:** sounds, colours, badges and streaks. Sounds and streaks start switched off. Week shows what has gone with progress in your own record, which is not proof.
+- **Thin:** sounds, colours, badges and streaks. Sounds and streaks start switched off. Insights shows what has gone with progress in your own record, which is not proof.
 
 ## The code
 
@@ -104,7 +112,9 @@ Plain HTML, CSS and JavaScript. No build step.
 | `index.html` | All screens and sheets |
 | `css/app.css` | The look |
 | `js/substeps.js` | Steps within a task, and the thing you enjoy that goes with it |
-| `js/week.js`, `js/records.js` | The Week screen, the streak and the badges, counted from your sessions |
+| `js/week.js`, `js/records.js` | The Insights screen, the streak and the badges, counted from your sessions |
+| `js/breakdown.js`, `js/ready.js`, `js/coach.js` | The steps of a task, the Focus tab and the coach |
+| `public/images/`, `tools/` | The paintings and icons, and the scripts that draw them ([artwork](docs/artwork.md)) |
 | `css/tokens.css` | Every colour, spacing step and type size ([why](docs/DESIGN.md)) |
 | `js/core.js` | The rules: which task is next, step checks, feedback and status wording |
 | `js/undo.js`, `js/plan.js`, `js/stepcheck.js` | Undo, the if-then plan, checking a typed step |
@@ -114,7 +124,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `js/config.js` | Your Supabase address and publishable key |
 | `js/cloud.js`, `js/sync.js`, `js/account.js` | Signing in and syncing |
 | `supabase/schema.sql` | The database tables and privacy rules |
-| `js/ai.js`, `supabase/functions/shrink/` | AI first steps. `provider.ts` picks the AI company |
+| `js/ai.js`, `supabase/functions/shrink/` | AI first steps, plans and coach. `provider.ts` picks the AI company |
 | `js/ui.js` | Screens, sheets, back button, keyboard |
 | `js/feedback.js`, `js/habits.js`, `js/theme.js` | Sound and vibration, streak and reminder, light and dark |
 | `js/now.js`, `focus.js`, `close.js`, `capture.js`, `stepsheet.js`, `tasks.js`, `settings.js`, `install.js` | One part of the app each |
@@ -123,6 +133,6 @@ Plain HTML, CSS and JavaScript. No build step.
 | `tests/sync.cjs` | Sync and privacy tests: `npm run test:sync` |
 | `tests/live-privacy.cjs` | Privacy check on your real project: `npm run test:live` |
 
-More: [plan and design](docs/plan.md), [phone checklist](docs/phone-checklist.md).
+More: [plan](docs/plan.md), [design](docs/DESIGN.md), [phone checklist](docs/phone-checklist.md).
 
-Fonts: Bricolage Grotesque and Hanken Grotesk, both under the SIL Open Font License (see `fonts/`).
+Fonts: Cormorant Garamond and Hanken Grotesk, both under the SIL Open Font License (see `fonts/`).

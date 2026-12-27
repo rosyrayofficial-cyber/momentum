@@ -19,7 +19,7 @@ const POSTGREST = process.env.POSTGREST ?? 'postgrest';
 const PG_PORT = 54329;
 const REST_PORT = 54330;
 const SECRET = 'a-test-secret-that-is-at-least-32-characters';
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 
 // ---------- The database ----------
 
@@ -72,9 +72,11 @@ async function startFunction() {
     const sent = JSON.parse(options.body);
     ai.calls.push({ sent, key: options.headers.authorization, url: String(url) });
     await new Promise((resolve) => setTimeout(resolve, ai.delay));
-    const answer = ai.answer(sent.messages[1].content);
+    const kind = sent.response_format.json_schema.name;      // first_step, step_plan or coach_reply
+    const answer = ai.answer(sent.messages[1].content, kind);
     if (typeof answer === 'number') return new Response('', { status: answer });
-    const content = typeof answer === 'string' ? answer : JSON.stringify({ step: null, minutes: null, cue: null, question: null, ...answer });
+    const content = typeof answer === 'string' ? answer
+      : JSON.stringify(kind === 'first_step' ? { step: null, minutes: null, cue: null, question: null, ...answer } : answer);
     return Response.json({ choices: [{ message: { content } }] });
   };
 }
@@ -157,7 +159,7 @@ async function phone() {
   // People don't tap twice within a third of a second; neither does the test.
   const tap = page.tap.bind(page);
   page.tap = async (selector, options) => {
-    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|keep-going|done-for-now|data-screen|add-|frozen|not-this|park-/.test(selector)) await page.waitForTimeout(370);
+    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|steps-start|keep-going|done-for-now|data-screen|add-|frozen|not-this|park-/.test(selector)) await page.waitForTimeout(370);
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
@@ -461,9 +463,12 @@ test('Start over clears the account\'s tasks, keeps you signed in, and touches n
 test('AI: a suggestion is shown, saved, and only the task title is sent', async () => {
   const a = await phone();
   await signedIn(a, 'ai@test.dev', { create: true });
-  ai.answer = () => ({ step: 'Open the file and type one heading.', minutes: 2, cue: 'After coffee' });
+  ai.answer = (user, kind) => (kind === 'step_plan'
+    ? { steps: [{ step: 'Read it once.', minutes: 2 }, { step: 'Save the file.', minutes: 1 }] }
+    : { step: 'Open the file and type one heading.', minutes: 2, cue: 'After coffee' });
   ai.calls.length = 0;
   await add(a, 'Private other task');
+  await settled(a);
   await a.tap('[data-screen=tasks]'); await a.tap('#add-task');
   assert.equal(await a.locator('#capture-ai').innerText(), 'The title, and any answer you give, goes to an AI service through Vercel.');
   await a.fill('#capture-title', 'Write the report');
@@ -472,8 +477,9 @@ test('AI: a suggestion is shown, saved, and only the task title is sent', async 
   await added(a);
   assert.equal(await stepFor(a, 'Write the report'), 'Open the file and type one heading.');
   await settled(a);
-  assert.equal(ai.calls.length, 1);
-  assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report');
+  // The first step, then the steps after it. Both carry this task and no other.
+  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content),
+    ['Task: Write the report', 'Task: Write the report\nFirst step, already listed: Open the file and type one heading.']);
   assert.equal(ai.calls[0].key, 'Bearer test-groq-key');
   // The person never typed "after coffee", so the AI's made-up cue is dropped.
   assert.equal(psql(`select first_step || '|' || size_estimate || '|' || coalesce(cue, '-') from public.tasks where title = 'Write the report' and user_id = '${userId('ai@test.dev')}'`),
@@ -487,6 +493,7 @@ test('AI: the next step is asked for while this one is being done, with only thi
   await add(a, 'Private other task');
   await capture(a, 'Write the report');
   await added(a);
+  await settled(a);
   await a.tap('[data-screen=tasks]');
   await a.locator('#open-list .row-main', { hasText: 'Write the report' }).tap();
   ai.answer = () => ({ step: 'Type one heading.', minutes: 1 });
@@ -519,6 +526,7 @@ test('AI: the Vercel setting sends to Vercel with its own key', async () => {
 test('AI: bad answers, rate limits and errors fall back to a standard step', async () => {
   const a = await phone();
   await signedIn(a, 'bad@test.dev', { create: true });
+  await a.evaluate(() => localStorage.setItem('momentum.substeps', 'false'));      // first steps only
   const bad = ['not json', { step: 'Work on the report.', minutes: 3 }, { step: 'This step has far too many words in it to pass.', minutes: 3 },
     { step: 'Open the file.', minutes: 45 }, {}, 429, 500];
   for (const [index, answer] of bad.entries()) {
@@ -559,10 +567,76 @@ test('AI: a very slow answer is ignored, so the card never changes under the thu
   ai.delay = 6000;
   await capture(a, 'Write the report');
   await added(a);
+  await a.tap('[data-screen=now]');
   assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
   await a.waitForTimeout(3000);
   assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
   ai.delay = 0;
+});
+
+test('AI: signed in, the steps are written once, saved, and walked through without more calls', async () => {
+  const a = await phone();
+  await signedIn(a, 'plan@test.dev', { create: true });
+  const rest = [{ step: 'Type one heading.', minutes: 3 }, { step: 'Write three lines.', minutes: 5 }, { step: 'Read it once.', minutes: 2 }];
+  ai.answer = (user, kind) => (kind === 'step_plan' ? { steps: rest } : { step: 'Open the file.', minutes: 1 });
+  await capture(a, 'Write the report');
+  await added(a);
+  await within10s(a, '#steps-count', '4 steps');
+  assert.equal(await a.locator('#steps-time').innerText(), 'About 11 min');
+  await settled(a);
+  assert.equal(psql(`select substeps->0->>'text' || '|' || (substeps->3->>'text') || '|' || (substeps->2->>'minutes') from public.tasks where user_id = '${userId('plan@test.dev')}'`),
+    'Open the file.|Read it once.|5');
+  ai.calls.length = 0;
+  await a.tap('#steps-start');
+  assert.equal(await a.locator('#focus-lead').innerText(), 'Step 1 of 4');
+  for (const [index, next] of rest.entries()) {
+    await a.tap('#step-done');
+    await a.waitForFunction((text) => document.querySelector('#focus-step').textContent === text, next.step);
+    assert.equal(await a.locator('#focus-lead').innerText(), `Step ${index + 2} of 4`);
+  }
+  await settled(a);
+  assert.equal(ai.calls.length, 0, 'planned steps need no more calls');
+});
+
+test('AI: the coach gets what was typed and the current task’s title, and nothing else', async () => {
+  const a = await phone();
+  await signedIn(a, 'coach@test.dev', { create: true });
+  ai.answer = () => 500;
+  await add(a, 'Write the report');
+  await add(a, 'Private other task');
+  await settled(a);
+  ai.answer = (user, kind) => (kind === 'coach_reply' ? { reply: 'Open the file. That is enough for now!' } : 500);
+  await a.evaluate(() => document.querySelector('#coach-open').click());
+  assert.equal(await a.locator('#coach-privacy').innerText(), 'What you type, and your current task’s title, go to an AI service through Vercel.');
+  ai.calls.length = 0;
+  await a.fill('#coach-input', 'I keep putting this off');
+  await a.tap('#coach-form button');
+  await within10s(a, '#chat li:last-child p', 'Open the file. That is enough for now.');
+  assert.equal(ai.calls.length, 1);
+  assert.equal(ai.calls[0].sent.messages[1].content, 'Current task: Write the report\nMessage: I keep putting this off');
+  // When the AI can't answer, the phone does.
+  ai.answer = () => 500;
+  await a.fill('#coach-input', 'what now');
+  await a.tap('#coach-form button');
+  await a.waitForFunction(() => /the next thing is to/.test(document.querySelector('#chat li:last-child p').textContent), null, { timeout: 10_000 });
+});
+
+test('AI: a plan or a reply that breaks the rules is thrown away, and both need a sign-in', async () => {
+  psql(`insert into auth.users (email) values ('rules@test.dev')`);
+  const token = tokenFor('rules@test.dev');
+  const status = async (body, answer) => { ai.answer = () => answer; return (await shrinkAs(token, body)).status; };
+  const plan = { mode: 'plan', title: 'Write the report', done: ['Open the file.'] };
+  assert.equal(await status(plan, { steps: [{ step: 'Work on the report.', minutes: 5 }, { step: 'Open the file.', minutes: 1 }, { step: 'Save it.', minutes: 500 }] }), 502);
+  assert.equal(await status(plan, 'not json'), 502);
+  ai.answer = () => ({ steps: [{ step: 'Type one heading.', minutes: 45 }, { step: 'Think about it.', minutes: 2 }, { step: 'Save the file.', minutes: 1 }] });
+  assert.deepEqual(await (await shrinkAs(token, plan)).json(), { steps: [{ step: 'Type one heading.', minutes: 30 }, { step: 'Save the file.', minutes: 1 }] });
+  const coach = { mode: 'coach', message: 'help' };
+  assert.equal(await status(coach, { reply: '' }), 502);
+  assert.equal(await status(coach, { reply: 'You should have started earlier.' }), 502);
+  assert.equal(await status({ mode: 'coach', title: 'x' }, { reply: 'Hi.' }), 400);
+  ai.calls.length = 0;
+  for (const body of [plan, coach]) assert.equal((await shrinkAs(null, body)).status, 401);
+  assert.equal(ai.calls.length, 0);
 });
 
 test('AI: signed out gets a standard step and nothing is sent', async () => {

@@ -16,7 +16,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
 
 ## Owner's later choices
 
-- Look: "Tide" (see `docs/DESIGN.md`). The owner wants a wow effect.
+- Look: "Celestial" (`docs/design-direction.md`, rules in `docs/DESIGN.md`), newer than the brief and
+  add-on on looks and features. The owner wants a wow effect.
 - The step chain ("Done, next step") was approved as an addition to the brief.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 

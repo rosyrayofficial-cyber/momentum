@@ -1,22 +1,19 @@
-# New design and finish animation: your kit
+# Finish animation and sound: your kit
 
 Nothing in the app has changed for this yet.
 
 ## 1. Paste this into the other AI
 
 > I have a phone web app called Momentum. It helps someone who is procrastinating start one tiny
-> physical step, and then the next one. Today it has a deep blue accent on cool white, the next step
-> in huge bold type, a round "hold to start" button, and a timer screen that floods blue, with water
-> that sinks as the time passes. It feels passive. I want a very clean new design, and a brilliant,
-> satisfying moment when a step or task is finished, with sound.
+> physical step, and then the next one. Its look is a calm Chinese celestial landscape: almost white
+> ivory, champagne gold, misty floating mountains and a pagoda, an elegant serif, and a gold ring as
+> the timer. I want a brilliant, satisfying moment when a step or task is finished, with sound.
 >
 > Please give me:
-> 1. **Theme:** colours as hex codes for light and dark (background, text, accent, and the timer
->    screen), and one or two fonts from Google Fonts.
-> 2. **Finish video:** a prompt I can paste into an AI video tool. It must be vertical 9:16,
+> 1. **Finish video:** a prompt I can paste into an AI video tool. It must be vertical 9:16,
 >    2 to 3 seconds, with no words, people or known characters, and it should end on a plain colour.
-> 3. **Sound:** a short description, or a prompt for an AI sound tool, for a 1-second finish sound.
-> 4. **One idea** that would make me want to come back tomorrow, without points or guilt.
+> 2. **Sound:** a short description, or a prompt for an AI sound tool, for a 1-second finish sound.
+> 3. **One idea** that would make me want to come back tomorrow, without points or guilt.
 >
 > Keep it short and concrete.
 
@@ -31,11 +28,10 @@ Only use a tool whose terms let you put the result in a public app.
 
 ## 3. Bring it back
 
-- **Theme:** paste the other AI's answer into the chat with me.
 - **Video and sound:** attach the files in the chat, named `done.mp4` and `done.mp3`.
 
-I then check the colours are readable, add the files so they also work offline, and add a switch in
-Settings to turn the video and sound off.
+I then add the files so they also work offline, and add a switch in
+Profile to turn the video and sound off.
 
 ## If you want to change colours yourself
 

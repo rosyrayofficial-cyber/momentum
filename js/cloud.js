@@ -102,4 +102,4 @@ async function asUser(path, options = {}) {
 }
 
 export const call = (path, options) => asUser(`/rest/v1/${path}`, options);                 // the database
-export const invoke = (name, body) => asUser(`/functions/v1/${name}`, { body, timeout: 10_000 });   // a server function
+export const invoke = (name, body, timeout = 10_000) => asUser(`/functions/v1/${name}`, { body, timeout });   // a server function

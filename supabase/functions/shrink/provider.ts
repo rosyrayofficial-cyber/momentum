@@ -1,7 +1,7 @@
 // The only file that knows which AI company is used.
 // To switch, add an entry to PROVIDERS and set the AI_PROVIDER secret in Supabase.
 
-export type Prompt = { system: string; user: string; schema: Record<string, unknown> };
+export type Prompt = { name: string; system: string; user: string; schema: Record<string, unknown> };
 type Options = { key: string; model: string; signal: AbortSignal };
 
 type Provider = {
@@ -20,7 +20,7 @@ const chat = (url: string, extras: (model: string) => Record<string, unknown>) =
       body: JSON.stringify({
         model,
         messages: [{ role: 'system', content: prompt.system }, { role: 'user', content: prompt.user }],
-        response_format: { type: 'json_schema', json_schema: { name: 'first_step', strict: true, schema: prompt.schema } },
+        response_format: { type: 'json_schema', json_schema: { name: prompt.name, strict: true, schema: prompt.schema } },
         ...extras(model),
       }),
     });

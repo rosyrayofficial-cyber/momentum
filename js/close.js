@@ -237,6 +237,7 @@ function showNext(heading, extra = '') {
   $('next-add').hidden = Boolean(next);
   const line = store.prefs.get('feedback', true) ? feedbackLine(spent, outcomeSaved) : '';
   const won = outcomeSaved === 'finished';
+  $('close-lotus').hidden = !won;
   $('keep-going').hidden = true;
   const [later, start] = [$('next-later'), $('next-start')];
   later.textContent = won ? 'Done' : 'Not now';

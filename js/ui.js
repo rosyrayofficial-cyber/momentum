@@ -45,18 +45,24 @@ export function note(id, text) {
 const screens = {};
 let currentScreen = null;
 
+// Screens without their own tab light up the tab they came from.
+const PARENT = { steps: 'tasks', coach: 'now' };
+
 export function defineScreen(name, render) { screens[name] = render; }
 export const screenName = () => currentScreen;
 
 export function show(name, { moveFocus = true } = {}) {
+  const moved = currentScreen !== name;
   currentScreen = name;
   for (const key of Object.keys(screens)) $(`screen-${key}`).hidden = key !== name;
   $('tabs').hidden = name === 'focus';
   for (const tab of document.querySelectorAll('#tabs button')) {
-    if (tab.dataset.screen === name) tab.setAttribute('aria-current', 'page');
+    if (tab.dataset.screen === (PARENT[name] ?? name)) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
   }
   screens[name]();
+  // A new screen starts at its top.
+  if (moved) for (const part of [$(`screen-${name}`), $(`screen-${name}`).querySelector('.scroll')]) if (part) part.scrollTop = 0;
   if (moveFocus) [...$(`screen-${name}`).querySelectorAll('h1[tabindex]')].find((title) => !title.closest('[hidden]'))?.focus();
   guardBack();
 }
@@ -176,7 +182,7 @@ let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader
   const near = lastTap && event.timeStamp - lastTap.at < 350 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30;
-  if (near && (lastTap.inSheet || event.target.closest('#step-done, #sheet-close button'))) {
+  if (near && (lastTap.inSheet || event.target.closest('#step-done, #done-for-now, #park-open, #steps-start, #sheet-close button'))) {
     event.stopPropagation();
     event.preventDefault();
     return;

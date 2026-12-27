@@ -205,6 +205,7 @@ export function startSession(task, minutes) {
 export const updateSession = (session, fields) => change('sessions', session, fields);
 export const doneSessions = () => tables.sessions.filter((session) => session.ended_at && session.outcome);
 export const startedOn = (day) => tables.sessions.some((session) => dayKey(new Date(session.started_at)) === day);
+export const startsOn = (day) => tables.sessions.filter((session) => dayKey(new Date(session.started_at)) === day).length;
 
 // A session with no end is still running, even if the app was closed in between.
 // Only this phone's sessions count: one running on another phone must not take over here.

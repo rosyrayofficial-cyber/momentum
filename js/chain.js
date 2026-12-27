@@ -21,9 +21,15 @@ function planned(task) {
   return current ? task.substeps.find((step) => !step.done && step !== current)?.text ?? null : null;
 }
 
+// The last of the person's own steps is the end. Nothing is made up after it.
+function lastOfOwn(task) {
+  const own = store.openSubstep(task);
+  return Boolean(own) && !task.frozen_step && !planned(task) && !chainFor(task.title).includes(own.text);
+}
+
 // Asks for the following step while this one is being done, so there's no wait.
 export function prepare(task) {
-  if (planned(task) || aiState() !== 'ready' || ready?.key === keyOf(task)) return;
+  if (planned(task) || lastOfOwn(task) || aiState() !== 'ready' || ready?.key === keyOf(task)) return;
   const done = [...finished(task).map((step) => step.text), store.stepOf(task)].slice(-10);
   ready = { key: keyOf(task), answer: suggest(task.title, '', done).then((data) => (data.step ? data : null)) };
 }
@@ -38,7 +44,9 @@ function stored(task) {
 
 // "Step 2 of 7", when the whole chain is known.
 export function position(task) {
-  if (aiState() === 'ready' || task.frozen_step || store.openSubstep(task)) return '';
+  if (task.frozen_step) return '';
+  if (store.openSubstep(task)) return `Step ${finished(task).length + 1} of ${task.substeps.length}`;
+  if (aiState() === 'ready') return '';
   const chain = chainFor(task.title);
   const at = chain.indexOf(store.stepOf(task));
   return at < 0 ? '' : `Step ${at + 1} of ${chain.length}`;
@@ -47,10 +55,8 @@ export function position(task) {
 // Gives the step that follows, or { end: true } after the last one.
 // Nothing is changed until the returned apply() is called.
 export async function following(task) {
+  if (lastOfOwn(task)) return { end: true };
   const known = planned(task);
-  // The last of the person's own steps is the end. Nothing is made up after it.
-  const own = store.openSubstep(task);
-  if (!known && !task.frozen_step && own && !chainFor(task.title).includes(own.text)) return { end: true };
   let next = known ? { step: known } : null;
   if (!next) {
     prepare(task);

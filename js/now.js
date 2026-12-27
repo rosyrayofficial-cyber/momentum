@@ -1,10 +1,9 @@
-// Now: one card, one next step.
+// Home: a greeting, the one next step, and under it today’s plan.
 
-import { $, announce, defineScreen, note, openSheetId, refresh, screenName } from './ui.js';
+import { $, announce, defineScreen, el, note, openSheetId, refresh, screenName, show } from './ui.js';
 import { SESSION_MINUTES } from './timer.js';
 import * as store from './store.js';
 import { asClause, frozenSteps } from './steps.js';
-import { unlockSound } from './feedback.js';
 import { openCapture } from './capture.js';
 import { startFocus } from './focus.js';
 import { askForStep } from './stepsheet.js';
@@ -13,17 +12,64 @@ import { reminderDue } from './habits.js';
 import { syncInfo } from './sync.js';
 import { syncStatus } from './core.js';
 import { offerUndo } from './undo.js';
+import { dayKey } from './days.js';
+import { openSteps, stepsOf } from './breakdown.js';
 
 // Which "I'm frozen" step is showing. null means the normal card.
 let frozen = null;      // { taskId, index }
 
 const minutesText = (minutes) => `About ${minutes} min`;
 
+const SMALL_WINS = 3;           // a gentle measure of a day: three sessions
+const greetingFor = (hour) => (hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
+
+function renderHeader(task) {
+  const now = new Date();
+  const count = store.startsOn(dayKey(now));
+  const wins = Math.min(count, SMALL_WINS);
+  $('home-first').classList.toggle('first-run', !task);
+  $('now-date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('greeting').textContent = greetingFor(now.getHours());
+  $('cheer').textContent = !task ? 'Less overwhelm. More momentum.'
+    : count ? 'You’ve already begun today.' : 'One small step is enough today.';
+  $('today').hidden = !task && !count;
+  $('today-text').textContent = count ? `${wins} of ${SMALL_WINS} small wins today` : 'Your first small win is waiting';
+  $('today-fill').style.strokeDashoffset = 1 - wins / SMALL_WINS;
+  $('today-fill').style.opacity = wins ? 1 : 0;
+}
+
+// The first few tasks in order, each with its next step. Tapping one shows all its steps.
+function renderPlan() {
+  const tasks = store.openTasks().slice(0, 3);
+  $('today-plan').hidden = tasks.length < 2;
+  const rows = tasks.map((task, index) => {
+    const row = el('li');
+    const button = el('button', 'plan-row');
+    button.type = 'button';
+    const { open } = stepsOf(task);
+    const words = el('span');
+    words.append(
+      el('span', 'plan-title', task.title),
+      el('span', 'plan-step', `${store.stepOf(task)} · about ${open.reduce((sum, step) => sum + step.minutes, 0)} min left`),
+    );
+    const arrow = el('span', 'plan-arrow', '›');
+    arrow.setAttribute('aria-hidden', 'true');
+    button.append(el('span', 'plan-number', String(index + 1)), words, arrow);
+    button.addEventListener('click', () => openSteps(store.findTask(task.id)));
+    row.append(button);
+    return row;
+  });
+  const list = $('today-list');
+  // Redrawn only when something changed, so a screen reader keeps its place.
+  if (rows.length !== list.children.length || !rows.every((row, i) => row.isEqualNode(list.children[i]))) list.replaceChildren(...rows);
+}
+
 function render() {
   const task = store.currentTask();
   if (frozen && frozen.taskId !== task?.id) frozen = null;
 
-  $('now-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  renderHeader(task);
+  renderPlan();
   $('card-filled').hidden = !task;
   $('card-empty').hidden = Boolean(task);
   $('add-first').hidden = Boolean(task);
@@ -41,7 +87,7 @@ function render() {
 
   const length = store.prefs.get('minutes', SESSION_MINUTES);
   $('start-time').textContent = `${length}-minute timer`;
-  $('start').setAttribute('aria-label', `Hold to start a ${length}-minute timer`);
+  $('start').setAttribute('aria-label', `Start focusing, ${length}-minute timer`);
   $('card-title').textContent = task.title;
   $('card-lead').textContent = 'Next step';
   $('card-next').hidden = false;
@@ -102,44 +148,6 @@ function start(minutes) {
   startFocus(store.currentTask(), minutes);
 }
 
-// Holding starts the session, so a stray touch doesn't. A keyboard or screen reader starts
-// it at once, and so does a second tap, for anyone who can't hold.
-const HOLD = 600;
-
-function holdToStart(button) {
-  let timer = 0;
-  let armedUntil = 0;
-  let second = false;
-  const letGo = () => { clearTimeout(timer); timer = 0; button.classList.remove('holding'); };
-  button.addEventListener('pointerdown', (event) => {
-    if (event.button) return;
-    second = Date.now() < armedUntil;
-    if (second) return;
-    button.classList.add('holding');
-    timer = setTimeout(() => {
-      letGo();
-      // Sound may only be switched on from a touch ending, so do that when the finger lifts.
-      addEventListener('pointerup', unlockSound, { once: true });
-      start();
-    }, HOLD);
-  });
-  button.addEventListener('pointerup', () => {
-    if (!timer) return;
-    letGo();
-    armedUntil = Infinity;              // the message stays, so the offer does too
-    $('start-time').textContent = 'Keep holding, or tap once more.';
-  });
-  button.addEventListener('pointercancel', letGo);
-  button.addEventListener('pointerleave', letGo);
-  button.addEventListener('contextmenu', (event) => event.preventDefault());
-  button.addEventListener('click', (event) => {
-    if (event.detail !== 0 && !second) return;
-    armedUntil = 0;
-    second = false;
-    start();
-  });
-}
-
 function tapFrozen() {
   const task = store.currentTask();
   if (!frozen) {
@@ -184,7 +192,13 @@ export function renderStatus() {
 
 export function setUpNow() {
   defineScreen('now', render);
-  holdToStart($('start'));
+  $('start').addEventListener('click', () => start());
+  $('card-steps').addEventListener('click', () => openSteps(store.currentTask()));
+  $('today').addEventListener('click', () => show('week'));
+  $('coach-open').addEventListener('click', () => show('coach'));
+  for (const example of document.querySelectorAll('[data-example]')) {
+    example.addEventListener('click', () => openCapture({ title: example.textContent }));
+  }
   $('two-minute').addEventListener('click', () => start(2));
   setInterval(look, LOOK_EVERY);
   $('add-first').addEventListener('click', () => openCapture());

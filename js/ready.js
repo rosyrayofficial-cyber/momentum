@@ -1,0 +1,32 @@
+// The Focus tab: the step that's next, how long to give it, and Start.
+
+import { $, defineScreen } from './ui.js';
+import * as store from './store.js';
+import { SESSION_MINUTES } from './timer.js';
+import { startFocus } from './focus.js';
+import { openCapture } from './capture.js';
+
+const length = () => store.prefs.get('minutes', SESSION_MINUTES);
+
+function render() {
+  const task = store.currentTask();
+  $('ready-full').hidden = !task;
+  $('ready-empty').hidden = Boolean(task);
+  $('ready-start').hidden = !task;
+  $('ready-add').hidden = Boolean(task);
+  if (!task) return;
+  const step = store.stepOf(task);
+  $('ready-title').textContent = step === task.title ? '' : task.title;
+  $('ready-step').textContent = step;
+  $('ready-minutes').textContent = length();
+  for (const choice of document.querySelectorAll('input[name="length"]')) choice.checked = Number(choice.value) === length();
+}
+
+export function setUpReady() {
+  defineScreen('ready', render);
+  for (const choice of document.querySelectorAll('input[name="length"]')) {
+    choice.addEventListener('change', () => { store.prefs.set('minutes', Number(choice.value)); render(); });
+  }
+  $('ready-start').addEventListener('click', () => startFocus(store.currentTask()));
+  $('ready-add').addEventListener('click', () => openCapture());
+}

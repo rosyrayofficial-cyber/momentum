@@ -1,63 +1,27 @@
-# Design plan and values
+# Design rules
 
-The add-on asks for two or three directions before any styling, then one choice.
+The look is **Celestial** ([the owner's words](design-direction.md)). It replaced Tide on
+27 December 2026; Tide had replaced the cobalt card.
 
-## Three directions
+## In use
 
-The nine numbers are neutral steps from the card's surface (1) to the ink (9), written as
-`lightness chroma` in OKLCH at one hue.
-
-**A. Cobalt card** (hue 255, chosen). Cool grey-blue paper, one cobalt accent.
-
-| Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Accent |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Light | .985 .004 | .945 .010 | .905 .014 | .845 .018 | .720 .022 | .560 .028 | .470 .028 | .350 .026 | .250 .022 | .510 .170 |
-| Dark | .320 .018 | .265 .018 | .370 .020 | .450 .022 | .540 .022 | .680 .022 | .790 .016 | .870 .012 | .945 .008 | .760 .115 |
-
-**B. Pine** (hue 165). Faintly green paper, a deep pine accent. Calmer, but Start stands out less.
-
-| Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Accent |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Light | .984 .004 | .943 .009 | .902 .012 | .842 .016 | .718 .020 | .555 .026 | .465 .026 | .345 .024 | .248 .020 | .480 .095 |
-| Dark | .318 .016 | .263 .016 | .368 .018 | .448 .020 | .538 .020 | .678 .020 | .788 .014 | .868 .010 | .944 .007 | .760 .100 |
-
-**C. Ember** (hue 50). Warm paper and the orange of the first version. Close to "cream with
-terracotta", which the add-on rules out.
-
-| Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Accent |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Light | .985 .004 | .945 .008 | .905 .012 | .845 .016 | .720 .020 | .560 .024 | .470 .024 | .350 .022 | .250 .018 | .600 .160 |
-| Dark | .320 .012 | .265 .012 | .370 .014 | .450 .016 | .540 .016 | .680 .016 | .790 .012 | .870 .010 | .945 .006 | .760 .140 |
-
-## The choice
-
-Cobalt keeps the cool grey-blue you've been testing with, so the neutrals can lean toward the
-accent without drifting into cream and terracotta. One saturated blue on a quiet screen makes
-Start the thing your eye goes to first.
-
-The values live in [`css/tokens.css`](../css/tokens.css). To try another direction, only that
-file changes (the check then names the two or three colours copied elsewhere).
-
-## Tide (chosen by the owner, 27 December 2026)
-
-The owner tried three working mock-ups and picked Tide. It replaces the cut card.
-
-- The next step is the biggest thing on screen, in Bricolage Grotesque at 48 pixels.
-- Start is round. Hold it for 0.6 seconds and the screen floods cobalt. A keyboard or screen
-  reader starts at once, and so does a second tap.
-- On the timer screen darker water sinks as the time passes. It replaces the ring.
-- "Done, next step" keeps the session going. Each step done leaves one short mark.
-
-## Rules in use
-
+- Colours live in [`css/tokens.css`](../css/tokens.css), light and dark. Nothing else defines one.
+- Serif: Cormorant Garamond for greetings, headings and numbers. Sans: Hanken Grotesk for the rest.
 - Spacing: 4, 8, 12, 16, 24, 32, 48 pixels.
-- Type: 14, 16, 20, 28, 34 and 48, three sizes per screen at most. Weights 400, 600 and 800.
-  Line height 1.5 for text, 1.2 for headings.
-- The accent is only on Start, its hold ring and the timer screen.
-- No shadows or gradients. Surfaces have a hairline; things you can tap have a 2 pixel outline.
-- Square card and sheets, 12 pixel buttons, round Start. With very large text Start turns into a
-  wide button.
-- Text grows with the phone's text size. The header and bottom bar stop early.
+- Type: 14, 16, 20, 28, 34 and 48, three sizes per screen at most. Weights 400, 500 and 600.
+  Line height 1.5 for text, 1.2 for headings. (The tab bar's small labels are outside the screen.)
+- One champagne-filled button per screen: the thing to do next.
+- Gold and taupe are for lines and fills, never for words.
+- Things you can tap have an outline in the darker gold. Cards have a thin pale-gold edge.
+- One soft shadow. Gradients only as masks that melt a painting into the page.
+- One painting per screen at most. It never sits behind small text at full strength.
+- Dark theme: warm charcoal, and the paintings turn into faint moonlight.
 
-`tests/design.cjs` checks contrast, that every value in `app.css` comes from the token file, where
-the accent appears, and the wording. It runs first in `npm test` and fails it on any breach.
+`tests/design.cjs` checks contrast, that every value in `app.css` comes from the token file, and the
+wording. It runs first in `npm test`.
+
+## The paintings
+
+Seven pictures in `public/images/`, drawn by code (`node tools/paint.cjs`). See
+[artwork.md](artwork.md) for how to swap in other pictures. The app icons come from
+`node tools/icons.cjs`.

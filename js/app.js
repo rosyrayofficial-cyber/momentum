@@ -16,6 +16,9 @@ import { setUpPlan } from './plan.js';
 import { setUpUndo } from './undo.js';
 import { setUpSubsteps } from './substeps.js';
 import { setUpWeek } from './week.js';
+import { setUpBreakdown } from './breakdown.js';
+import { setUpReady } from './ready.js';
+import { setUpCoach } from './coach.js';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -28,6 +31,9 @@ setUpCapture();
 setUpStepSheet();
 setUpTasks();
 setUpWeek();
+setUpBreakdown();
+setUpReady();
+setUpCoach();
 setUpSubsteps();
 setUpSettings();
 setUpPlan();
