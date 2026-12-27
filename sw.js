@@ -1,11 +1,12 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-9';
+const VERSION = 'momentum-10';
 
 const SHELL = [
   './',
   'manifest.webmanifest',
+  'css/tokens.css',
   'css/app.css',
   'fonts/besley.woff2',
   'fonts/hanken-grotesk.woff2',

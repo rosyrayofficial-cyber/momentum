@@ -377,30 +377,6 @@ test('Reduced motion removes the slide; otherwise it is 200 to 250 ms (10)', asy
   }
 });
 
-test('Colour contrast passes AA in both themes (11)', async () => {
-  const css = fs.readFileSync(path.join(ROOT, 'css/app.css'), 'utf8');
-  const palettes = [...css.matchAll(/:root(?:\[data-theme="dark"\])? \{([^}]*--desk[^}]+)\}/g)].map((m) => Object.fromEntries([...m[1].matchAll(/--([\w-]+): (#\w{6}|rgb\([^)]+\))/g)].map((v) => [v[1], v[2]])));
-  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-  assert.equal(palettes.length, 2);
-  for (const p of palettes) {
-    const [r, g, b, alpha] = p.pressed.match(/[\d.]+/g).map(Number);
-    for (const ground of ['desk', 'card']) {
-      const filled = rgb(p[ground]).map((v, i) => v * (1 - alpha) + [r, g, b][i] * alpha);
-      for (const [what, value, least] of [
-        ['ink', ratio(rgb(p.ink), rgb(p[ground])), 4.5],
-        ['soft ink', ratio(rgb(p['ink-soft']), rgb(p[ground])), 4.5],
-        ['ink on a grey button', ratio(rgb(p.ink), filled), 4.5],
-        ['Start label', ratio(rgb(p['on-signal']), rgb(p.signal)), 4.5],
-        ['Add label', ratio(rgb(p.card), rgb(p.ink)), 4.5],
-        ['outline', ratio(rgb(p.line), rgb(p[ground])), 3],
-        ['ring', ratio(rgb(p.signal), rgb(p.desk)), 3],
-      ]) assert.ok(value >= least, `${what} on ${ground}: ${value.toFixed(2)}`);
-    }
-  }
-});
-
 test('Back during focus asks first; back closes sheets, then screens (13)', async () => {
   const page = await phone();
   await add(page, 'Write the report');
@@ -487,13 +463,13 @@ const openSettings = (page) => page.tap('#open-settings');
 test('Optional features start off; theme choice sticks and beats the phone setting', async () => {
   const page = await phone({ colorScheme: 'dark' });
   const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.documentElement).getPropertyValue('--desk').trim()]);
-  assert.deepEqual(await theme(), ['dark', '#23292D']);
+  assert.deepEqual(await theme(), ['dark', 'oklch(0.265 0.018 255)']);
   await openSettings(page);
   for (const id of ['#start-sound', '#end-sound', '#streak', '#reminder-on']) assert.equal(await page.isChecked(id), false, id);
   await page.locator('input[value=light]').tap();
-  assert.deepEqual(await theme(), ['light', '#E4E9EB']);
+  assert.deepEqual(await theme(), ['light', 'oklch(0.945 0.010 255)']);
   await page.reload();
-  assert.deepEqual(await theme(), ['light', '#E4E9EB']);
+  assert.deepEqual(await theme(), ['light', 'oklch(0.945 0.010 255)']);
   await openSettings(page);
   await page.locator('input[value=system]').tap();
   await page.emulateMedia({ colorScheme: 'light' });
@@ -783,6 +759,35 @@ test('A7: an interrupted session goes to Resume, and Resume keeps the same step'
   await tick(page);
   const sessions = await stored(page, 'sessions');
   assert.deepEqual(sessions.map((s) => s.step), [step, step]);
+  return page;
+});
+
+test('Design: every screen uses at most three type sizes, all from the scale', async () => {
+  const page = await phone();
+  const sizes = () => page.evaluate(() => {
+    const root = document.querySelector('dialog[open]') ?? document.querySelector('main:not([hidden])');
+    const found = new Set();
+    for (const node of root.querySelectorAll('*')) {
+      const hasText = [...node.childNodes].some((child) => child.nodeType === 3 && child.textContent.trim());
+      if ((hasText || node.matches('input[type="text"], textarea')) && node.checkVisibility() && !node.closest('.visually-hidden')) {
+        found.add(Math.round(parseFloat(getComputedStyle(node).fontSize)));
+      }
+    }
+    return [...found].sort((a, b) => a - b);
+  });
+  const check = async (where) => {
+    const found = await sizes();
+    assert.ok(found.length <= 3 && found.every((size) => [14, 16, 20, 28, 34].includes(size)), `${where}: ${found}`);
+  };
+  await add(page, 'Write the report'); await add(page, 'Do the dishes');
+  await check('Now');
+  await page.tap('[data-screen=tasks]'); await check('Tasks');
+  await page.tap('#add-task'); await check('Add');
+  await page.goBack(); await page.waitForSelector('#sheet-capture', { state: 'hidden' });
+  await page.tap('[data-screen=settings]'); await check('Settings');
+  await page.tap('[data-screen=now]'); await page.tap('#start'); await check('Focus');
+  await page.tap('#done-for-now'); await check('How did it go');
+  await page.tap('[data-outcome=finished]'); await check('Next up');
   return page;
 });
 

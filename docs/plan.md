@@ -150,6 +150,8 @@ The owner found it bare and hard to read, and disliked Park. This overrides sect
 | "Pick your sound" | On, off and volume. Still only two chimes |
 | Badges and a review page without new screens | Both go on the Week screen |
 | "Write it in the pull request" | Work goes straight to `main`, so questions are asked in chat |
+| The add-on mentions a strings file | There isn't one. The copy check reads the page and the scripts |
+| Section 2 wants quiet text buttons | They keep their outlines, as above |
 
 Levers: the plan (A6) moves delay and impulsiveness. Undo (A5) and the step check (A2) move expectancy.
 

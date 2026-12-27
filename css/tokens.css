@@ -1,0 +1,80 @@
+/* Every colour, spacing step and type size the app may use. app.css takes values only
+   from here, and tests/design.cjs fails if it doesn't. See docs/DESIGN.md. */
+
+:root {
+  color-scheme: light;
+
+  /* Nine neutrals, numbered from the card's surface to the ink, tinted toward the accent. */
+  --n1: oklch(0.985 0.004 255);
+  --n2: oklch(0.945 0.010 255);
+  --n3: oklch(0.905 0.014 255);
+  --n4: oklch(0.845 0.018 255);
+  --n5: oklch(0.720 0.022 255);
+  --n6: oklch(0.560 0.028 255);
+  --n7: oklch(0.470 0.028 255);
+  --n8: oklch(0.350 0.026 255);
+  --n9: oklch(0.250 0.022 255);
+
+  /* One accent: the Start button and the timer ring, nothing else. */
+  --accent: oklch(0.510 0.170 255);
+  --on-accent: oklch(0.985 0.004 255);
+
+  --scrim: oklch(0.250 0.022 255 / .45);
+
+  /* What each step is for. */
+  --card: var(--n1);
+  --desk: var(--n2);
+  --pressed: var(--n3);
+  --hairline: var(--n4);
+  --line: var(--n6);       /* outlines: everything you can tap has one */
+  --ink-soft: var(--n7);
+  --ink: var(--n9);
+
+  /* Spacing */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --s12: 48px;
+
+  /* Type: 14, 16, 20, 28 and 34 at the normal setting, growing with the phone's text size. */
+  --type-14: .875rem;
+  --type-16: 1rem;
+  --type-20: 1.25rem;
+  --type-28: 1.75rem;
+  --type-34: 2.125rem;
+  --type-bar: min(1rem, 20px);     /* header and bottom bar stop growing early */
+
+  --regular: 400;
+  --bold: 600;
+  --leading-body: 1.5;
+  --leading-heading: 1.2;
+
+  --radius: 12px;                  /* buttons. The card, sheets and boxes are square. */
+  --radius-pill: 16px;             /* the on/off switch */
+  --hair: 1px;                     /* edges of surfaces */
+  --edge: 2px;                     /* outlines of things you can tap */
+  --tap: 48px;
+  --tap-large: 56px;
+}
+
+/* js/theme.js sets data-theme from the phone or from Settings. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --n1: oklch(0.320 0.018 255);
+  --n2: oklch(0.265 0.018 255);
+  --n3: oklch(0.370 0.020 255);
+  --n4: oklch(0.450 0.022 255);
+  --n5: oklch(0.540 0.022 255);
+  --n6: oklch(0.680 0.022 255);
+  --n7: oklch(0.790 0.016 255);
+  --n8: oklch(0.870 0.012 255);
+  --n9: oklch(0.945 0.008 255);
+
+  --accent: oklch(0.760 0.115 255);
+  --on-accent: oklch(0.220 0.030 255);
+
+  --scrim: oklch(0.150 0.015 255 / .6);
+}
