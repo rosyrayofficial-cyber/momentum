@@ -54,7 +54,10 @@ Good to know:
 
 ## Turn on AI first steps
 
-**Already done for your project:** the database is up to date and the `shrink` function is deployed. Only the Groq key is missing, so do steps 2 and 3, then 8 to check. Do step 9 once your testers have accounts.
+**Your project uses Vercel AI Gateway instead of Groq**, because Groq refused access. The database and function are ready. What's left:
+
+- In Vercel, open **AI Gateway**, then **API Keys**, and create a key. Give it a monthly budget of $1.
+- In Supabase, open **Edge Functions**, then **Secrets**, and add the key with the name `AI_GATEWAY_API_KEY`. (`AI_PROVIDER` is already set to `vercel`.)
 
 For a different project, do all of them after sync is set up. It takes about ten minutes, easiest on a computer.
 

@@ -14,7 +14,7 @@ function privacyLine() {
   const state = aiState();
   $('capture-ai').hidden = state === 'none' || !$('capture-shrink').checked;
   $('capture-ai').textContent = state === 'ready'
-    ? 'The title, and any answer you give, goes to Groq, an AI service.'
+    ? 'The title, and any answer you give, goes to an AI service through Vercel.'
     : 'You’ll get a standard step. Sign in for AI suggestions.';
 }
 

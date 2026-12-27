@@ -63,13 +63,14 @@ const ai = { calls: [], answer: null, delay: 0 };
 let shrinkFunction;
 async function startFunction() {
   const env = { SUPABASE_URL: `${origin}/api`, GROQ_API_KEY: 'test-groq-key' };
+  ai.env = env;
   globalThis.Deno = { env: { get: (name) => env[name] }, serve: () => {} };
   shrinkFunction = await import(path.join(ROOT, 'supabase/functions/shrink/index.ts'));
   const real = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
-    if (!String(url).startsWith('https://api.groq.com/')) return real(url, options);
+    if (!/^https:\/\/(api\.groq\.com|ai-gateway\.vercel\.sh)\//.test(String(url))) return real(url, options);
     const sent = JSON.parse(options.body);
-    ai.calls.push({ sent, key: options.headers.authorization });
+    ai.calls.push({ sent, key: options.headers.authorization, url: String(url) });
     await new Promise((resolve) => setTimeout(resolve, ai.delay));
     const answer = ai.answer(sent.messages[1].content);
     if (typeof answer === 'number') return new Response('', { status: answer });
@@ -432,7 +433,7 @@ test('AI: a suggestion is shown, saved, and only the task title is sent', async 
   ai.calls.length = 0;
   await add(a, 'Private other task');
   await a.tap('[data-screen=tasks]'); await a.tap('#add-task');
-  assert.equal(await a.locator('#capture-ai').innerText(), 'The title, and any answer you give, goes to Groq, an AI service.');
+  assert.equal(await a.locator('#capture-ai').innerText(), 'The title, and any answer you give, goes to an AI service through Vercel.');
   await a.fill('#capture-title', 'Write the report');
   ai.calls.length = 0;
   await a.tap('#capture-form button[type=submit]');
@@ -446,6 +447,20 @@ test('AI: a suggestion is shown, saved, and only the task title is sent', async 
   assert.equal(ai.calls[0].key, 'Bearer test-groq-key');
   assert.equal(psql(`select first_step || '|' || size_estimate || '|' || cue from public.tasks where title = 'Write the report' and user_id = '${userId('ai@test.dev')}'`),
     'Open the file and type one heading.|2|After coffee');
+});
+
+test('AI: the Vercel setting sends to Vercel with its own key', async () => {
+  const a = await phone();
+  await signedIn(a, 'gate@test.dev', { create: true });
+  Object.assign(ai.env, { AI_PROVIDER: 'vercel', AI_GATEWAY_API_KEY: 'test-gateway-key' });
+  ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
+  ai.calls.length = 0;
+  await capture(a, 'Write the report');
+  await offered(a, 'Open the file.');
+  assert.equal(ai.calls[0].url, 'https://ai-gateway.vercel.sh/v1/chat/completions');
+  assert.equal(ai.calls[0].key, 'Bearer test-gateway-key');
+  assert.equal(ai.calls[0].sent.model, 'openai/gpt-oss-20b');
+  delete ai.env.AI_PROVIDER;
 });
 
 test('AI: bad answers, rate limits and errors fall back to a standard step', async () => {
