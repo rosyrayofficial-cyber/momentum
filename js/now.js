@@ -4,6 +4,7 @@ import { $, announce, defineScreen, note, openSheetId, refresh, screenName } fro
 import { SESSION_MINUTES } from './timer.js';
 import * as store from './store.js';
 import { asClause, frozenSteps } from './steps.js';
+import { unlockSound } from './feedback.js';
 import { openCapture } from './capture.js';
 import { startFocus } from './focus.js';
 import { askForStep } from './stepsheet.js';
@@ -37,7 +38,8 @@ function render() {
   $('frozen').textContent = 'I’m frozen';
   if (!task) return;
 
-  $('start-time').textContent = `${SESSION_MINUTES}-minute timer`;
+  $('start-time').textContent = `Hold for a ${SESSION_MINUTES}-minute timer.`;
+  $('start').setAttribute('aria-label', `Start a ${SESSION_MINUTES}-minute timer`);
   $('card-title').textContent = task.title;
   $('card-lead').textContent = 'Next step';
   $('card-next').hidden = false;
@@ -95,6 +97,44 @@ function start(minutes) {
   startFocus(store.currentTask(), minutes);
 }
 
+// Holding starts the session, so a stray touch doesn't. A keyboard or screen reader starts
+// it at once, and so does a second tap, for anyone who can't hold.
+const HOLD = 600;
+
+function holdToStart(button) {
+  let timer = 0;
+  let armedUntil = 0;
+  let second = false;
+  const letGo = () => { clearTimeout(timer); timer = 0; button.classList.remove('holding'); };
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    second = Date.now() < armedUntil;
+    if (second) return;
+    button.classList.add('holding');
+    timer = setTimeout(() => {
+      letGo();
+      // Sound may only be switched on from a touch ending, so do that when the finger lifts.
+      addEventListener('pointerup', unlockSound, { once: true });
+      start();
+    }, HOLD);
+  });
+  button.addEventListener('pointerup', () => {
+    if (!timer) return;
+    letGo();
+    armedUntil = Date.now() + 3000;
+    $('start-time').textContent = 'Keep holding, or tap once more.';
+  });
+  button.addEventListener('pointercancel', letGo);
+  button.addEventListener('pointerleave', letGo);
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+  button.addEventListener('click', (event) => {
+    if (event.detail !== 0 && !second) return;
+    armedUntil = 0;
+    second = false;
+    start();
+  });
+}
+
 function tapFrozen() {
   const task = store.currentTask();
   if (!frozen) {
@@ -136,7 +176,7 @@ export function renderStatus() {
 
 export function setUpNow() {
   defineScreen('now', render);
-  $('start').addEventListener('click', () => start());
+  holdToStart($('start'));
   $('two-minute').addEventListener('click', () => start(2));
   setInterval(look, LOOK_EVERY);
   $('add-first').addEventListener('click', () => openCapture());

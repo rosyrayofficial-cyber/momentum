@@ -47,7 +47,7 @@ function themes() {
 const tests = [];
 const test = (name, run) => tests.push({ name, run });
 
-const TEXT = [['--ink', '--desk'], ['--ink', '--card'], ['--ink', '--pressed'], ['--ink-soft', '--desk'], ['--ink-soft', '--card'], ['--card', '--ink'], ['--on-accent', '--accent']];
+const TEXT = [['--ink', '--desk'], ['--ink', '--card'], ['--ink', '--pressed'], ['--ink-soft', '--desk'], ['--ink-soft', '--card'], ['--card', '--ink'], ['--on-accent', '--accent'], ['--on-sea', '--sea'], ['--on-sea', '--deep'], ['--sea', '--on-sea']];
 const SHAPES = [['--line', '--desk'], ['--line', '--card'], ['--ink', '--desk'], ['--ink', '--card'], ['--accent', '--desk'], ['--accent', '--card']];
 
 for (const theme of ['light', 'dark']) {
@@ -71,8 +71,8 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
     .replace(/\b(calc|max|min)\b|[()+,\s-]|\b(auto|0|0px)\b/g, '') === '';
   const rules = {
     'margin|padding|gap|row-gap|column-gap|margin-\\w+|padding-[\\w-]+': spacing,
-    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|bar)\)|max\(var\(--type-16\), 16px\))$/.test(v),
-    'font-weight': (v) => /^var\(--(regular|bold)\)$/.test(v),
+    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|48|bar)\)|max\(var\(--type-16\), 16px\))$/.test(v),
+    'font-weight': (v) => /^var\(--(regular|bold|heavy)\)$/.test(v),
     'line-height': (v) => /^var\(--leading-(body|heading)\)$/.test(v),
     'border-radius': (v) => v.split(/\s+/).every((part) => /^(0|50%|var\(--radius(-pill)?\))$/.test(part)),
     'box-shadow|text-transform|letter-spacing': () => false,
@@ -88,9 +88,9 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
   assert.deepEqual(off, []);
 });
 
-test('The accent is only on the Start button and the timer ring', () => {
+test('The accent is only on the Start button and its hold ring', () => {
   const users = [...bare(read('css/app.css')).matchAll(/([^{}]+)\{[^{}]*var\(--accent\)[^{}]*\}/g)].map((m) => m[1].trim());
-  assert.deepEqual(users, ['.primary.accent', '.ring-fill']);
+  assert.deepEqual(users, ['.primary.accent', '.hold-ring']);
 });
 
 test('The colours copied outside the token file match it', () => {

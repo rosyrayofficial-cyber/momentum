@@ -30,10 +30,6 @@ the code, not reproduced. Nothing here is fixed yet.
 - A new version only loads when the app is backgrounded on Now.
 - Week's "Add it" button sits high on the screen.
 
-## AI step quality (fix ready, not applied)
-The prompt's own examples get copied ("After breakfast", "one tax letter"), minutes are almost always 5,
-cues are invented (they are never shown), and a step can be the whole task ("Write a polite email").
-Fix: new examples that don't match tests/live-ai.cjs; one visible movement, at most 7 words;
-minutes 1 to 3; cue only if the person typed it; reject vague openings, whole-job verbs without a
-small piece, and a step that repeats the title; retry once asking for a smaller movement.
-tests/sync.cjs expects an invented cue to be saved, so update it with the fix.
+## AI step quality (applied with the step chain)
+The stricter instructions and checks are in. Still seen: the AI sometimes guesses details, such as
+a US tax form for "Do my taxes".

@@ -14,6 +14,12 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - Label things in plain words ("Task", "Next step") and say what a button does. No "Park" wording.
 - "Bare bones" was a complaint. New screens need visible structure.
 
+## Owner's later choices
+
+- Look: "Tide" (see `docs/DESIGN.md`). The owner wants a wow effect.
+- The step chain ("Done, next step") was approved as an addition to the brief.
+- Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
+
 ## Working here
 
 - Commit straight to `main`.

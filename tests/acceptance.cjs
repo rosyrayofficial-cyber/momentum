@@ -137,7 +137,7 @@ for (const [name, viewport] of [['6.1-inch iPhone', { width: 390, height: 760 }]
     await page.tap('#frozen'); await low('#frozen-use'); await targets();
     await page.tap('[data-screen=tasks]'); await low('#add-task'); await targets();
     await page.tap('[data-screen=now]'); await page.tap('#open-settings'); await targets();
-    await page.tap('[data-screen=now]'); await page.tap('#frozen-use'); await page.tap('#start');
+    await page.tap('[data-screen=now]'); await page.tap('#frozen-use'); await page.press('#start', 'Enter');
     await low('#park-open'); await low('#done-for-now'); await targets();
     await page.tap('#done-for-now'); await targets();
     await page.tap('[data-outcome=stuck]'); await targets();
@@ -157,7 +157,7 @@ test('Offline: open, park three thoughts, freeze, finish (3)', async () => {
   await page.reload();
   await page.waitForSelector('#start');
   await page.tap('#frozen'); await page.tap('#frozen-use');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   for (const thought of ['Buy milk', 'Text Sam', 'Look up trains']) {
     await page.tap('#park-open');
     await page.fill('#park-text', thought);
@@ -179,12 +179,12 @@ test('Offline: open, park three thoughts, freeze, finish (3)', async () => {
 test('Asleep for 12 minutes: 13 left, and no time counted twice (4, 12)', async () => {
   const page = await phone({ clock: true });
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   assert.equal(await text(page, '#focus-left'), '25 minutes left');
   await page.clock.fastForward(12 * MINUTE);      // jumps: ticks in between never fire
   assert.equal(await text(page, '#focus-left'), '13 minutes left');
-  const offset = Number(await page.$eval('#ring-fill', (ring) => ring.style.strokeDashoffset));
-  assert.ok(Math.abs(offset - 12 / 25) < 0.005, `ring offset ${offset}`);
+  const gone = (parseFloat(await page.$eval('#water', (water) => water.style.top)) - 20) / 80;
+  assert.ok(Math.abs(gone - 12 / 25) < 0.005, `water has sunk ${gone}`);
   await page.clock.fastForward(40 * MINUTE);      // comes back long after the end
   assert.equal(await text(page, '#close-heading'), 'How did it go?');
   assert.equal(await text(page, '#close-line'), 'Session done. 25 minutes.');
@@ -197,7 +197,7 @@ test('Asleep for 12 minutes: 13 left, and no time counted twice (4, 12)', async 
 test('The phone closes the app mid-session: it reopens on the right time', async () => {
   const page = await phone({ clock: true });
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   await page.clock.runFor(200);
   await page.clock.fastForward(5 * MINUTE);
   await page.reload();
@@ -208,7 +208,7 @@ test('The phone closes the app mid-session: it reopens on the right time', async
 test('The timer waits for someone who is typing a parked thought', async () => {
   const page = await phone({ clock: true });
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   await page.tap('#park-open');
   await page.fill('#park-text', 'Half a thou');
   await page.clock.fastForward(26 * MINUTE);
@@ -222,7 +222,7 @@ test('The timer waits for someone who is typing a parked thought', async () => {
 test('Interrupted at minute 8 keeps the task and its step (5)', async () => {
   const page = await phone({ clock: true });
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   await page.clock.fastForward(8 * MINUTE);
   await page.tap('#done-for-now');
   await page.tap('[data-outcome=stuck]');
@@ -239,7 +239,7 @@ test('Interrupted at minute 8 keeps the task and its step (5)', async () => {
 test('Every way of closing a session ends on a next card', async () => {
   const page = await phone();
   await add(page, 'Write the report'); await add(page, 'Do the dishes');
-  await page.tap('#start'); await page.tap('#done-for-now');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now');
   await page.tap('[data-outcome=progressed]');
   await page.fill('#close-step-input', 'Write the intro');
   await page.tap('#close-step-save');
@@ -275,7 +275,7 @@ test('"I’m frozen" four times: three steps, then the last line (6)', async () 
   assert.deepEqual(seen[0], ['Try this instead:', 'Stand up and open the laptop.']);
   assert.equal(new Set(seen.slice(0, 3).map(String)).size, 3);
   assert.equal(seen[3][0], 'That’s the smallest one. Try it now.');
-  await page.tap('#frozen-use'); await page.tap('#start');
+  await page.tap('#frozen-use'); await page.press('#start', 'Enter');
   assert.equal(await text(page, '#focus-step'), 'Put both feet on the floor.');
   await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
   assert.equal(await text(page, '#next-step'), 'Open the document and type the title.');   // the real step comes back
@@ -344,7 +344,7 @@ test('Text at 200%: nothing overflows sideways or overlaps (8)', async () => {
   await check('now');
   for (const id of ['#card-step', '#start', '#frozen', '#not-this']) assert.ok(await fullyVisible(id), `${id} is cut off`);
   await page.tap('#frozen'); await check('frozen');
-  await page.tap('#frozen-use'); await page.tap('#start'); await check('focus');
+  await page.tap('#frozen-use'); await page.press('#start', 'Enter'); await check('focus');
   for (const id of ['#focus-step', '#park-open', '#done-for-now']) assert.ok(await fullyVisible(id), `${id} is cut off`);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/large-focus.png` });
   await page.tap('#done-for-now'); await check('close');
@@ -359,7 +359,7 @@ test('Reading order is title, step, then Start; every control has a name (9)', a
   const page = await phone();
   await add(page, 'Write the report');
   const tree = await page.locator('#screen-now').ariaSnapshot();
-  const order = ['Write the report', 'Open the document and type the title.', 'button "Start 25-minute timer"', 'button "I’m frozen"'].map((part) => tree.indexOf(part));
+  const order = ['Write the report', 'Open the document and type the title.', 'button "Start a 25-minute timer"', 'button "I’m frozen"'].map((part) => tree.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), tree);
   const nameless = await page.$$eval('button', (nodes) => nodes.filter((n) => !n.textContent.trim() && !n.ariaLabel && !/^(close-step|next|step-ai)/.test(n.id)).map((n) => n.outerHTML));
   assert.deepEqual(nameless, []);
@@ -380,7 +380,7 @@ test('Reduced motion removes the slide; otherwise it is 200 to 250 ms (10)', asy
 test('Back during focus asks first; back closes sheets, then screens (13)', async () => {
   const page = await phone();
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   await page.goBack(); await page.waitForTimeout(50);
   assert.equal(await text(page, '#end-heading'), 'End this session?');
   await page.tap('#end-no');
@@ -413,7 +413,7 @@ test('Swiping a sheet down closes it', async () => {
 test('Parked thoughts can become a task or be dropped; tasks can be parked and brought back', async () => {
   const page = await phone();
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   for (const thought of ['Do the dishes', 'Nonsense']) {
     await page.tap('#park-open'); await page.fill('#park-text', thought); await page.tap('#park-form button');
   }
@@ -453,7 +453,7 @@ test('Android install prompt waits for a finished session (15)', async () => {
   await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })));
   await add(page, 'Write the report');
   assert.equal(await page.isVisible('#install'), false);
-  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
   assert.equal(await page.isVisible('#install-yes'), true);
   return page;
 });
@@ -490,12 +490,12 @@ test('Sound plays only when switched on: one note at start, two at the end', asy
   const page = await phone({ clock: true, init: fake });
   await add(page, 'Write the report');
   const notes = async () => { await page.clock.runFor(500); return page.evaluate(() => window.notes.splice(0)); };
-  await page.tap('#start'); await page.clock.fastForward(26 * MINUTE);
+  await page.press('#start', 'Enter'); await page.clock.fastForward(26 * MINUTE);
   assert.deepEqual(await notes(), [], 'silent by default');
   await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
   await openSettings(page); await page.tap('#start-sound'); await page.tap('#end-sound');
   await notes();
-  await page.tap('[data-screen=now]'); await page.tap('#start');
+  await page.tap('[data-screen=now]'); await page.press('#start', 'Enter');
   assert.deepEqual(await notes(), [660]);
   await page.clock.fastForward(25 * MINUTE);
   assert.deepEqual(await notes(), [660, 880]);
@@ -510,7 +510,7 @@ test('Vibration: one pulse at start and end on Android, and a plain line on iPho
   const android = await phone({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile', init: () => { window.buzz = []; navigator.vibrate = (ms) => { window.buzz.push(ms); return true; }; } });
   await add(android, 'Write the report');
   await openSettings(android); await android.tap('#vibrate'); await android.evaluate(() => window.buzz.splice(0));
-  await android.tap('[data-screen=now]'); await android.tap('#start'); await android.tap('#done-for-now'); await android.tap('[data-outcome=finished]');
+  await android.tap('[data-screen=now]'); await android.press('#start', 'Enter'); await android.tap('#done-for-now'); await android.tap('[data-outcome=finished]');
   assert.deepEqual(await android.evaluate(() => window.buzz), [40, 40]);
   await android.context().close();
   const iphone = await phone({ userAgent: IPHONE });
@@ -524,7 +524,7 @@ test('Streak: only when on, and a gap is never mentioned', async () => {
   const page = await phone({ clock: true });
   await add(page, 'Write the report');
   const finishOne = async () => {
-    await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
+    await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
     const line = await page.locator('#close-extra').isVisible() ? await text(page, '#close-extra') : '';
     await page.tap('#next-later');
     return line;
@@ -549,7 +549,7 @@ test('Reminder shows on Now from the chosen time until you start', async () => {
   await page.clock.fastForward(30 * MINUTE);
   await page.reload();
   assert.equal(await page.isVisible('#reminder'), true);
-  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
   assert.equal(await page.isVisible('#reminder'), false);
   await page.clock.fastForward(24 * 60 * MINUTE);
   await page.reload();
@@ -642,7 +642,7 @@ test('A4: the status line and the timer state say what is true', async () => {
   const page = await phone({ clock: true });
   assert.equal(await text(page, '#sync-line'), 'Saved on this phone');
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   assert.equal(await text(page, '#focus-state'), 'Timer running');
   await page.tap('#park-open');                       // the close sheet waits behind this one
   await page.clock.fastForward(26 * MINUTE);
@@ -673,7 +673,7 @@ test('A5: undoing "Finished" restores the task and takes back the outcome', asyn
   await add(page, 'Write the report');
   await page.tap('#frozen'); await page.tap('#frozen-use'); await tick(page);
   const before = await taskNamed(page, 'Write the report');
-  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
   assert.equal(await text(page, '#close-undo .undo-text'), 'Done.');
   assert.equal(await text(page, '#close-line'), 'You worked for under a minute and finished the task.');
   await page.locator('#close-undo button').tap();
@@ -732,7 +732,7 @@ test('A6: the if-then plan is optional, shows on the card and is logged', async 
   await page.fill('#plan-input', 'breakfast');
   await page.tap('#plan-form button[type=submit]');
   assert.equal(await text(page, '#card-plan'), 'When: After breakfast');
-  await page.tap('#start'); await tick(page);
+  await page.press('#start', 'Enter'); await tick(page);
   assert.equal((await stored(page, 'sessions'))[0].cue_used, 'After breakfast');
   const { planLine } = await core();
   assert.equal(planLine('time', '9 tonight'), 'At 9 tonight');
@@ -746,7 +746,7 @@ test('A7: an interrupted session goes to Resume, and Resume keeps the same step'
   await add(page, 'Write the report'); await add(page, 'Do the dishes');
   await page.tap('#frozen'); await page.tap('#frozen-use');
   const step = await text(page, '#card-step');
-  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=stuck]'); await page.tap('[data-reason=interrupted]');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=stuck]'); await page.tap('[data-reason=interrupted]');
   assert.equal(await text(page, '#close-extra'), 'This one is under Resume in Tasks.');
   await page.tap('#next-later');
   assert.equal(await text(page, '#card-title'), 'Do the dishes');
@@ -754,7 +754,7 @@ test('A7: an interrupted session goes to Resume, and Resume keeps the same step'
   assert.equal(await page.locator('#screen-tasks h2:visible').first().innerText(), 'Resume');
   await page.getByRole('button', { name: 'Resume: Write the report' }).tap();
   assert.equal(await text(page, '#card-title'), 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   assert.equal(await text(page, '#focus-step'), step);
   await tick(page);
   const sessions = await stored(page, 'sessions');
@@ -777,7 +777,7 @@ test('Design: every screen uses at most three type sizes, all from the scale', a
   });
   const check = async (where) => {
     const found = await sizes();
-    assert.ok(found.length <= 3 && found.every((size) => [14, 16, 20, 28, 34].includes(size)), `${where}: ${found}`);
+    assert.ok(found.length <= 3 && found.every((size) => [14, 16, 20, 28, 34, 48].includes(size)), `${where}: ${found}`);
   };
   await add(page, 'Write the report'); await add(page, 'Do the dishes');
   await check('Now');
@@ -785,7 +785,7 @@ test('Design: every screen uses at most three type sizes, all from the scale', a
   await page.tap('#add-task'); await check('Add');
   await page.goBack(); await page.waitForSelector('#sheet-capture', { state: 'hidden' });
   await page.tap('[data-screen=settings]'); await check('Settings');
-  await page.tap('[data-screen=now]'); await page.tap('#start'); await check('Focus');
+  await page.tap('[data-screen=now]'); await page.press('#start', 'Enter'); await check('Focus');
   await page.tap('#done-for-now'); await check('How did it go');
   await page.tap('[data-outcome=finished]'); await check('Next up');
   return page;
@@ -825,7 +825,7 @@ test('Extra: after ten minutes without starting, a two-minute version is offered
 test('Extra: saved thoughts can become tasks, be dropped, or stay', async () => {
   const page = await phone();
   await add(page, 'Write the report');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   for (const thought of ['Call mum', 'Silly idea', 'Keep this one']) {
     await page.tap('#park-open'); await page.fill('#park-text', thought); await page.tap('#park-form button[type=submit]');
   }
@@ -858,7 +858,7 @@ test('Extra: each switch in Settings turns its feature off', async () => {
   await openScreen(page, 'week');
   for (const id of ['#weekly', '#badge-section', '#review-section']) assert.equal(await page.isVisible(id), false, id);
   await openScreen(page, 'now');
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   assert.equal(await page.isVisible('#park-open'), false);
   await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other');
   assert.equal(await page.isVisible('#close-line'), false);
@@ -939,7 +939,7 @@ test('Extra: steps within a task are shown one at a time and ticked off', async 
   await openScreen(page, 'now');
   assert.equal(await text(page, '#card-step'), 'Open the file');
   assert.equal(await text(page, '#card-left'), 'Then 2 more steps.');
-  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
   assert.equal(await text(page, '#close-heading'), 'Is that step done?');
   await page.tap('#tick-yes');
   assert.equal(await text(page, '#next-step'), 'Type the title');
@@ -962,7 +962,7 @@ test('Extra: the thing you enjoy is off at first, and shows only during its task
   await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
   await openScreen(page, 'now');
   assert.doesNotMatch(await page.locator('#screen-now').innerText(), /playlist/);
-  await page.tap('#start');
+  await page.press('#start', 'Enter');
   assert.equal(await text(page, '#focus-want'), 'Yours for this one: my favourite playlist');
   await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-start');
   assert.equal(await page.isVisible('#focus-want'), false);
@@ -1003,6 +1003,78 @@ test('Built-in first steps fit the task, in English and Dutch', async () => {
     assert.equal(new Set(steps).size, 3, title);
     for (const step of [...steps, shrink(title).step]) assert.ok(step.split(' ').length <= 7, step);
   }
+});
+
+test('Start: holding starts, a quick tap does not, a second tap does', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  const box = await page.locator('#start').boundingBox();
+  const touch = await page.context().newCDPSession(page);
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const down = () => touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  const up = () => touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+  await page.tap('#start');
+  assert.equal(await page.isVisible('#screen-focus'), false);
+  assert.equal(await text(page, '#start-time'), 'Keep holding, or tap once more.');
+  await page.tap('#start');
+  assert.equal(await page.isVisible('#screen-focus'), true);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#close-step-other'); await page.tap('#next-later');
+
+  await down(); await page.waitForTimeout(800);
+  assert.equal(await page.isVisible('#screen-focus'), true);
+  await up();
+  assert.equal(await page.isVisible('#screen-focus'), true);
+  return page;
+});
+
+test('Step chain: done gives the next step, keeps a mark, and can be undone', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.press('#start', 'Enter');
+  await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Do the very next small bit.');
+  assert.equal(await text(page, '#focus-note'), 'Sign in under Settings to get real next steps.');
+  assert.equal(await page.locator('#trail i').count(), 1);
+  await page.tap('#focus-undo button');
+  assert.equal(await text(page, '#focus-step'), 'Open the document and type the title.');
+  assert.equal(await page.locator('#trail i').count(), 0);
+  await page.tap('#step-done'); await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelectorAll('#trail i').length === 2);
+  await page.waitForTimeout(200);
+  await page.reload();                              // closing the app keeps the place
+  assert.equal(await text(page, '#focus-step'), 'Do one more tiny piece.');
+  assert.equal(await page.locator('#trail i').count(), 2);
+  await page.waitForTimeout(100);
+  const [task] = await stored(page, 'tasks');
+  assert.deepEqual(task.substeps.map((step) => [step.text, step.done]),
+    [['Open the document and type the title.', true], ['Do the very next small bit.', true]]);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
+  await page.tap('#close-step-other'); await page.tap('#next-later');
+  assert.equal(await text(page, '#card-step'), 'Do one more tiny piece.');
+  return page;
+});
+
+test('Step chain: a warm-up step leads to the real one, and your own steps come first', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#frozen'); await page.tap('#frozen-use');
+  await page.press('#start', 'Enter');
+  await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Open the document and type the title.');
+  await page.evaluate(async () => {
+    const store = await import('./js/store.js');
+    store.updateTask(store.currentTask(), { substeps: [{ text: 'Open the file', done: false }, { text: 'Type one line', done: false }] });
+  });
+  await page.reload();
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
+  await page.tap('#close-step-other'); await page.tap('#next-later');
+  await page.press('#start', 'Enter');
+  const first = await text(page, '#focus-step');
+  await page.tap('#step-done');
+  await page.waitForFunction((was) => document.querySelector('#focus-step').textContent !== was, first);
+  assert.equal(await text(page, '#focus-step'), 'Type one line');
+  return page;
 });
 
 test('Template steps follow the rules: 7 words or fewer', async () => {

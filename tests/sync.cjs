@@ -254,7 +254,7 @@ test('Tasks made before signing in reach the account and a second phone (14)', a
   await b.tap('[data-screen=tasks]');
   await b.waitForFunction(() => document.querySelectorAll('#open-list li').length === 2, null, { timeout: 10_000 });
   await a.getByRole('button', { name: 'Not this one' }).tap();
-  await a.tap('#start'); await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#next-later');
+  await a.press('#start', 'Enter'); await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#next-later');
   await b.waitForFunction(() => document.querySelectorAll('#open-list li').length === 1, null, { timeout: 10_000 });
 });
 
@@ -264,7 +264,7 @@ test('Offline work is kept and syncs later (3)', async () => {
   await a.offline(true);
   await add(a, 'Write the report');
   await a.waitForFunction(() => document.querySelector('#card-note').textContent.startsWith('Couldn’t save'));
-  await a.tap('#start');
+  await a.press('#start', 'Enter');
   for (const thought of ['one', 'two', 'three']) {
     await a.tap('#park-open'); await a.fill('#park-text', thought); await a.tap('#park-form button[type=submit]');
   }
@@ -311,7 +311,7 @@ test('A session running on one phone doesn’t take over the other', async () =>
   const [a, b] = [await phone(), await phone()];
   await signedIn(a, 'focus@test.dev', { create: true });
   await add(a, 'Write the report');
-  await a.tap('#start');
+  await a.press('#start', 'Enter');
   await signedIn(b, 'focus@test.dev');
   await within10s(b, '#card-title', 'Write the report');
   await b.reload();
@@ -445,8 +445,32 @@ test('AI: a suggestion is shown, saved, and only the task title is sent', async 
   assert.equal(ai.calls.length, 1);
   assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report');
   assert.equal(ai.calls[0].key, 'Bearer test-groq-key');
-  assert.equal(psql(`select first_step || '|' || size_estimate || '|' || cue from public.tasks where title = 'Write the report' and user_id = '${userId('ai@test.dev')}'`),
-    'Open the file and type one heading.|2|After coffee');
+  // The person never typed "after coffee", so the AI's made-up cue is dropped.
+  assert.equal(psql(`select first_step || '|' || size_estimate || '|' || coalesce(cue, '-') from public.tasks where title = 'Write the report' and user_id = '${userId('ai@test.dev')}'`),
+    'Open the file and type one heading.|2|-');
+});
+
+test('AI: the next step is asked for while this one is being done, with only this task\'s steps', async () => {
+  const a = await phone();
+  await signedIn(a, 'chain@test.dev', { create: true });
+  ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
+  await add(a, 'Private other task');
+  await capture(a, 'Write the report');
+  await offered(a, 'Open the file.');
+  await a.tap('#step-ai-use'); await a.tap('#plan-skip');
+  await a.tap('[data-screen=tasks]');
+  await a.locator('#open-list .row-main', { hasText: 'Write the report' }).tap();
+  ai.answer = () => ({ step: 'Type one heading.', minutes: 1 });
+  ai.calls.length = 0;
+  await a.press('#start', 'Enter');
+  await a.waitForTimeout(400);
+  assert.equal(ai.calls.length, 1);                  // ready before "Done" is tapped
+  assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report\nAlready done, in order:\n- Open the file.');
+  ai.answer = () => ({ step: 'Write one line.', minutes: 1 });
+  await a.tap('#step-done');
+  await a.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Type one heading.');
+  await a.tap('#step-done');
+  await a.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Write one line.');
 });
 
 test('AI: the Vercel setting sends to Vercel with its own key', async () => {
@@ -459,7 +483,7 @@ test('AI: the Vercel setting sends to Vercel with its own key', async () => {
   await offered(a, 'Open the file.');
   assert.equal(ai.calls[0].url, 'https://ai-gateway.vercel.sh/v1/chat/completions');
   assert.equal(ai.calls[0].key, 'Bearer test-gateway-key');
-  assert.equal(ai.calls[0].sent.model, 'openai/gpt-oss-20b');
+  assert.equal(ai.calls[0].sent.model, 'openai/gpt-oss-120b');
   delete ai.env.AI_PROVIDER;
 });
 

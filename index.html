@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
@@ -48,6 +48,7 @@
   <link rel="modulepreload" href="js/records.js">
   <link rel="modulepreload" href="js/week.js">
   <link rel="modulepreload" href="js/substeps.js">
+  <link rel="modulepreload" href="js/chain.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -93,7 +94,10 @@
     <p id="card-note" class="note" role="status"></p>
 
     <div class="actions">
-      <button id="start" class="primary accent" type="button">Start <small id="start-time"></small></button>
+      <button id="start" class="primary accent hold" type="button">Start
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="hold-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>
+      </button>
+      <p id="start-time" class="hint"></p>
       <button id="add-first" class="primary" type="button" hidden>Add a task</button>
       <div id="frozen-choice" class="pair" hidden>
         <button id="frozen-use" class="primary" type="button">Use this step</button>
@@ -110,26 +114,29 @@
 
 <!-- Focus -->
 <main id="screen-focus" class="screen focus" hidden>
+  <div id="water" class="water" aria-hidden="true">
+    <svg viewBox="0 0 680 22" preserveAspectRatio="none"><path d="M0 22V11Q85-6 170 11T340 11T510 11T680 11V22Z"/></svg>
+  </div>
   <div class="focus-text">
+    <p id="trail" class="trail"><span class="visually-hidden"></span></p>
     <p id="focus-title" class="focus-title"></p>
-    <div class="focus-box">
-      <p class="label">Next step</p>
-      <h1 id="focus-step" class="focus-step" tabindex="-1"></h1>
-    </div>
+    <p class="label">Next step</p>
+    <h1 id="focus-step" class="focus-step" tabindex="-1"></h1>
   </div>
-  <div class="focus-ring">
-    <svg viewBox="0 0 200 200" aria-hidden="true">
-      <circle class="ring-track" cx="100" cy="100" r="94"/>
-      <circle id="ring-fill" class="ring-fill" cx="100" cy="100" r="94" pathLength="1"/>
-    </svg>
-    <p id="focus-left" class="focus-left"></p>
-    <p id="focus-state" class="focus-left"></p>
-  </div>
+  <p id="focus-left" class="focus-left"></p>
+  <p id="focus-state" class="focus-left"></p>
   <p id="focus-want" class="focus-left" hidden></p>
   <p id="focus-note" class="note" role="status"></p>
-  <div class="spread focus-actions">
-    <button id="park-open" class="secondary" type="button">Save a thought</button>
-    <button id="done-for-now" class="secondary" type="button">Done for now</button>
+  <div id="focus-undo" class="undo" hidden>
+    <p class="undo-text" role="status"></p>
+    <button class="quiet" type="button">Undo</button>
+  </div>
+  <div class="focus-actions">
+    <button id="step-done" class="primary" type="button">Done, next step</button>
+    <div class="spread">
+      <button id="park-open" class="secondary" type="button">Save a thought</button>
+      <button id="done-for-now" class="secondary" type="button">Done for now</button>
+    </div>
   </div>
 </main>
 
@@ -259,7 +266,7 @@
       <h2 id="data-heading">Your data</h2>
       <p>What you type is saved on this phone.</p>
       <p>If you sign in, it’s also copied to your account on Supabase, a database service. The person who runs this app can see that database.</p>
-      <p>If you’re signed in and ask for a suggested step, the task’s title and any answer you give also go to an AI service, through Vercel.</p>
+      <p>If you’re signed in and ask for a suggested step, the task’s title, any answer you give and the steps you do on it also go to an AI service, through Vercel.</p>
       <p>Delete my data removes it all.</p>
       <div class="stack">
         <button id="export" class="secondary" type="button">Export my data</button>

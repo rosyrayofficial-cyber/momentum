@@ -15,9 +15,14 @@
   --n8: oklch(0.350 0.026 255);
   --n9: oklch(0.250 0.022 255);
 
-  /* One accent: the Start button and the timer ring, nothing else. */
-  --accent: oklch(0.510 0.170 255);
+  /* One accent, a deep cobalt: the Start button, and the water that fills the timer screen. */
+  --accent: oklch(0.450 0.220 264);
   --on-accent: oklch(0.985 0.004 255);
+
+  /* The timer screen: the accent floods it, and darker water drains as time passes. */
+  --sea: var(--accent);
+  --deep: oklch(0.330 0.170 264);
+  --on-sea: oklch(0.985 0.004 255);
 
   --scrim: oklch(0.250 0.022 255 / .45);
 
@@ -45,10 +50,12 @@
   --type-20: 1.25rem;
   --type-28: 1.75rem;
   --type-34: 2.125rem;
+  --type-48: min(3rem, 13vw);     /* the next step, the biggest thing there is */
   --type-bar: min(1rem, 20px);     /* header and bottom bar stop growing early */
 
   --regular: 400;
   --bold: 600;
+  --heavy: 800;
   --leading-body: 1.5;
   --leading-heading: 1.2;
 
@@ -58,6 +65,7 @@
   --edge: 2px;                     /* outlines of things you can tap */
   --tap: 48px;
   --tap-large: 56px;
+  --hold: 128px;                   /* the round Start button */
 }
 
 /* js/theme.js sets data-theme from the phone or from Settings. */
@@ -73,7 +81,9 @@
   --n8: oklch(0.870 0.012 255);
   --n9: oklch(0.945 0.008 255);
 
-  --accent: oklch(0.760 0.115 255);
+  --accent: oklch(0.760 0.120 264);
+  --sea: oklch(0.380 0.170 264);
+  --deep: oklch(0.270 0.120 264);
   --on-accent: oklch(0.220 0.030 255);
 
   --scrim: oklch(0.150 0.015 255 / .6);

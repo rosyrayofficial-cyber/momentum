@@ -40,6 +40,9 @@ Added with the add-on:
 
 Added with the design and the extras:
 
+- [ ] **Hold to start.** Hold the round button. A ring draws, then blue floods the screen. A quick tap does not start.
+- [ ] **Step chain.** Sign in, start, and tap "Done, next step" five times. Each step should make sense and appear almost at once.
+- [ ] **Water.** Leave a session running for a few minutes. The darker water sinks.
 - [ ] **New look.** Cobalt Start button. Text is comfortable to read outside, and in dark theme.
 - [ ] **Bottom bar.** Four buttons fit, and each is easy to hit with one thumb.
 - [ ] **Two minutes.** Leave the card on screen for ten minutes. A two-minute version is offered.

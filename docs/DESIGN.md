@@ -38,38 +38,25 @@ Start the thing your eye goes to first.
 The values live in [`css/tokens.css`](../css/tokens.css). To try another direction, only that
 file changes (the check then names the two or three colours copied elsewhere).
 
-## Now
+## Tide (chosen by the owner, 27 December 2026)
 
-```
-+------------------------------------+
-| Sunday 27 December          16 bold|
-| Saved on this phone         16     |
-| +------------------------------\   |
-| |                               \  |
-| | Task                        16 | |
-| | Write the biology report    20 | |  serif
-| | ------------------------------ | |  hairline
-| | Next step                   16 | |
-| | Open the document           28 | |  biggest thing on screen
-| | and type the title.            | |
-| | About 3 min                 16 | |
-| |                                | |
-| | [          Start           ]   | |  accent, bottom 40%
-| | [  I'm frozen ] [ Not this one]| |  outlined, quiet
-| +--------------------------------+ |
-|------------------------------------|
-| [ Now ]     [ Tasks ]   [Settings] |
-+------------------------------------+
-```
+The owner tried three working mock-ups and picked Tide. It replaces the cut card.
+
+- The next step is the biggest thing on screen, in Bricolage Grotesque at 48 pixels.
+- Start is round. Hold it for 0.6 seconds and the screen floods cobalt. A keyboard or screen
+  reader starts at once, and so does a second tap.
+- On the timer screen darker water sinks as the time passes. It replaces the ring.
+- "Done, next step" keeps the session going. Each step done leaves one short mark.
 
 ## Rules in use
 
 - Spacing: 4, 8, 12, 16, 24, 32, 48 pixels.
-- Type: 14, 16, 20, 28, 34, three sizes per screen at most. Serif for task titles, a plain
-  grotesque for the rest. Weights 400 and 600. Line height 1.5 for text, 1.2 for headings.
-- The accent is only on Start and the timer ring.
+- Type: 14, 16, 20, 28, 34 and 48, three sizes per screen at most. Weights 400, 600 and 800.
+  Line height 1.5 for text, 1.2 for headings.
+- The accent is only on Start, its hold ring and the timer screen.
 - No shadows or gradients. Surfaces have a hairline; things you can tap have a 2 pixel outline.
-- Square card and sheets, 12 pixel buttons. The card keeps its one cut corner.
+- Square card and sheets, 12 pixel buttons, round Start. With very large text Start turns into a
+  wide button.
 - Text grows with the phone's text size. The header and bottom bar stop early.
 
 `tests/design.cjs` checks contrast, that every value in `app.css` comes from the token file, where

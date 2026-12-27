@@ -46,7 +46,7 @@ export const PROVIDERS: Record<string, Provider> = {
   // Vercel AI Gateway: for where Groq can't be signed up to.
   vercel: {
     keyName: 'AI_GATEWAY_API_KEY',
-    model: 'openai/gpt-oss-20b',
+    model: 'openai/gpt-oss-120b',           // the 20b model got lost part-way through a task
     send: chat('https://ai-gateway.vercel.sh/v1/chat/completions', (model) => ({
       max_tokens: 1500,
       // Ask for the fastest host of this model first, with little "thinking": someone is waiting.

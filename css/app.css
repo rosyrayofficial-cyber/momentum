@@ -1,10 +1,10 @@
-/* Momentum: a single index card on a quiet desk.
+/* Momentum: one big next step, and a tide that drains while you work.
    Colours, spacing and type sizes come from tokens.css, which is loaded first. */
 
 @font-face {
-  font-family: "Besley";
-  src: url("../fonts/besley.woff2") format("woff2");
-  font-weight: 400 900;
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage.woff2") format("woff2");
+  font-weight: 500 800;
   font-display: swap;
 }
 @font-face {
@@ -45,7 +45,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 h1, h2, p, ul { margin: 0; padding: 0; }
-h1, h2 { text-wrap: balance; line-height: var(--leading-heading); font-weight: var(--bold); }
+h1, h2 { text-wrap: balance; line-height: var(--leading-heading); font-weight: var(--heavy); }
 [hidden] { display: none !important; }
 
 .visually-hidden {
@@ -183,7 +183,7 @@ p.switch-row { margin: 0; }
 }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s2) var(--s6); }
 .screen-title {
-  font-family: "Besley", Georgia, serif;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
   font-size: var(--type-28);
   font-weight: var(--regular);
   padding: var(--s4) 0 var(--s1);
@@ -206,28 +206,17 @@ p.switch-row { margin: 0; }
 
 /* ---------- The card ---------- */
 
-/* A sheet with one cut corner and a hairline edge. The outer shape is the hairline,
-   the ::before is the paper laid one pixel inside it. */
+/* One plain sheet. It fills the space there is, and grows past it with very large text,
+   so the screen scrolls. */
 .card {
-  --cut: var(--s8);
   position: relative;
-  isolation: isolate;
-  /* Fills the space there is, and grows past it with very large text, so the screen scrolls. */
   flex: 1 0 auto;
   min-height: 336px;
   display: flex;
   flex-direction: column;
   padding: var(--s6) var(--s4) var(--s2);
-  background: var(--line);
-  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
-}
-.card::before {
-  content: "";
-  position: absolute;
-  inset: var(--hair);
-  z-index: -1;
+  border: var(--hair) solid var(--line);
   background: var(--card);
-  clip-path: polygon(0 0, calc(100% - var(--cut) + .4px) 0, 100% calc(var(--cut) - .4px), 100% 100%, 0 100%);
 }
 .card-body {
   flex: 1 0 auto;
@@ -241,7 +230,7 @@ p.switch-row { margin: 0; }
 /* The next step is the biggest thing on the card. The task above it says what it is for.
    Sizes follow the phone's text size, held back a little on narrow screens. */
 .card-title {
-  font-family: "Besley", Georgia, serif;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
   font-size: var(--type-20);
   font-weight: var(--regular);
   line-height: var(--leading-heading);
@@ -251,8 +240,9 @@ p.switch-row { margin: 0; }
 .card-next { margin-top: var(--s4); padding-top: var(--s3); border-top: var(--hair) solid var(--line); }
 .card-step {
   margin-top: var(--s1);
-  font-size: var(--type-28);
-  font-weight: var(--bold);
+  font-size: var(--type-48);
+  font-weight: var(--heavy);
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
   line-height: var(--leading-heading);
   text-wrap: balance;
 }
@@ -261,14 +251,35 @@ p.switch-row { margin: 0; }
 .actions { flex: none; display: grid; gap: var(--s2); }
 /* With very large text the card scrolls, and the buttons stay in reach. */
 .card .actions { position: sticky; bottom: 0; background: var(--card); }
-#start small { display: block; font-size: var(--type-16); font-weight: var(--regular); line-height: var(--leading-heading); }
+/* The round Start button. Holding it draws a ring round it; then the screen floods. */
+.primary.hold {
+  position: relative;
+  justify-self: center;
+  width: var(--hold);
+  height: var(--hold);
+  border-radius: 50%;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.hold svg { position: absolute; inset: calc(0px - var(--s3)); width: calc(100% + var(--s6)); height: calc(100% + var(--s6)); transform: rotate(-90deg); pointer-events: none; }
+.hold-ring { fill: none; stroke: var(--accent); stroke-width: 4; stroke-dasharray: 1 2; stroke-dashoffset: 1.001; }
+.hold.holding .hold-ring { stroke-dashoffset: 0; transition: stroke-dashoffset .6s linear; }
+.primary.hold:active { transform: scale(.96); }
+#start[hidden] + .hint { display: none; }
+.hint { text-align: center; color: var(--ink-soft); }
+.actions > #start { margin-top: var(--s3); }
 /* At very large text sizes, tighten up so the next step isn't hidden behind the buttons. */
 .large-text .card-title { font-size: var(--type-14); }
 .large-text .card-step { font-size: var(--type-20); }
+.large-text .hint { display: none; }
+/* With very large text a circle would crowd out the step, so Start is a wide button. */
+.large-text .primary.hold { width: 100%; height: auto; border-radius: var(--radius); }
+.large-text .hold svg { display: none; }
+.large-text .hold.holding { filter: brightness(.75); }
 .large-text .card-next { margin-top: var(--s2); padding-top: var(--s2); }
 .large-text .card { padding-top: var(--s3); }
 .large-text .card-body::after, .large-text .card-body::before { content: none; }
-.large-text #start small, .large-text .size { display: none; }
+.large-text .size { display: none; }
 #frozen-choice:not([hidden]) + #card-quiet { border-top: var(--hair) solid var(--line); padding-top: var(--s2); }
 #add-first { margin-bottom: var(--s2); }
 #card-quiet .quiet { flex: 1 1 auto; padding-inline: var(--s2); font-size: var(--type-bar); }
@@ -305,58 +316,60 @@ p.switch-row { margin: 0; }
 
 /* ---------- Focus ---------- */
 
-.focus { padding-inline: var(--s6); padding-bottom: max(var(--s4), env(safe-area-inset-bottom)); }
-.focus-text { flex: 1 0 auto; padding-top: var(--s12); min-height: 30dvh; overflow-wrap: anywhere; }
-.focus-title {
-  font-family: "Besley", Georgia, serif;
-  color: var(--ink);
-  font-size: var(--type-20);
-  line-height: var(--leading-heading);
-}
-/* The same cut-corner card as on Now, so it doesn't read as a button. */
-.focus-box {
+/* The whole screen is the accent colour, and everything on it turns light. */
+.focus {
+  --ink: var(--on-sea);
+  --ink-soft: var(--on-sea);
+  --line: var(--on-sea);
+  --card: var(--sea);
+  --pressed: var(--deep);
   position: relative;
   isolation: isolate;
-  margin-top: var(--s3);
-  padding: var(--s4) var(--s4) var(--s6);
-  background: var(--line);
-  clip-path: polygon(0 0, calc(100% - var(--s8)) 0, 100% var(--s8), 100% 100%, 0 100%);
+  color: var(--ink);
+  background: var(--sea);
+  padding-inline: var(--s6);
+  padding-bottom: max(var(--s4), env(safe-area-inset-bottom));
 }
-.focus-box::before {
-  content: "";
-  position: absolute;
-  inset: var(--hair);
-  z-index: -1;
-  background: var(--card);
-  clip-path: polygon(0 0, calc(100% - var(--s8) + .4px) 0, 100% calc(var(--s8) - .4px), 100% 100%, 0 100%);
+/* Its top edge is how much time is left: the water sinks as the session goes. */
+.water { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; top: 20%; background: var(--deep); }
+.water svg { position: absolute; bottom: 100%; left: 0; width: 200%; height: var(--s6); fill: var(--deep); }
+.focus-text { flex: 1 0 auto; padding-top: var(--s8); overflow-wrap: anywhere; }
+.focus-title {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-size: var(--type-20);
+  line-height: var(--leading-heading);
+  margin-bottom: var(--s6);
 }
 .focus-step {
   margin-top: var(--s1);
-  font-size: var(--type-34);
-  font-weight: var(--bold);
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-size: var(--type-48);
+  font-weight: var(--heavy);
   line-height: var(--leading-heading);
 }
-.focus-ring {
-  flex: 2 0 auto;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: var(--s4);
-  padding-block: var(--s4);
-}
-.focus-ring svg { width: min(62vw, 32dvh, 18rem, 340px - 6rem); transform: rotate(-90deg); }
-.focus-ring circle { fill: none; }
-.ring-track { stroke: var(--hairline); stroke-width: 6; }
-.ring-fill { stroke: var(--accent); stroke-width: 6; stroke-dasharray: 1.001 2; }
-.focus-left { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* One mark for each step done in this session. */
+.trail { display: flex; flex-wrap: wrap; gap: var(--s2); min-height: var(--s2); margin-bottom: var(--s4); }
+.trail i { width: var(--s6); height: var(--s2); border-radius: var(--radius); background: var(--ink); }
+.focus-left { color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
 .focus .note { text-align: center; }
-/* If very large text makes the screen scroll, the two ways out stay in reach. */
+.focus .undo { flex: none; margin-bottom: var(--s2); }
+/* If very large text makes the screen scroll, the ways out stay in reach. */
+.focus-actions { flex: none; display: grid; gap: var(--s2); position: sticky; bottom: 0; }
+.focus-actions .spread > * { flex: 1 1 8rem; }
+.large-text .focus-actions { background: var(--sea); }
 .large-text .focus-step { font-size: var(--type-20); }
-.large-text .focus-title { font-size: var(--type-16); }
-.focus-actions { position: sticky; bottom: 0; background: var(--desk); }
-.focus-actions > * { flex: 1 1 8rem; }
-.large-text .focus-ring svg { display: none; }
-.large-text .focus-text { padding-top: var(--s4); min-height: 0; }
+.large-text .focus-title { font-size: var(--type-16); margin-bottom: var(--s2); }
+.large-text .water { display: none; }
+.large-text .focus-text { padding-top: var(--s4); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .focus.flood { animation: flood .7s cubic-bezier(.6, 0, .2, 1); }
+  @keyframes flood { from { clip-path: circle(0 at 50% 80%); } to { clip-path: circle(150% at 50% 80%); } }
+  .water svg { animation: swell 7s linear infinite; }
+  @keyframes swell { to { transform: translateX(-50%); } }
+  .focus-step.rise, .trail i:last-of-type { animation: rise .45s cubic-bezier(.2, .9, .2, 1); }
+  @keyframes rise { from { transform: translateY(var(--s8)); opacity: 0; } }
+}
 
 /* ---------- Lists ---------- */
 
@@ -375,7 +388,7 @@ p.switch-row { margin: 0; }
 }
 .row-title {
   display: block;
-  font-family: "Besley", Georgia, serif;
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
   font-size: var(--type-20);
   line-height: var(--leading-heading);
 }
@@ -431,7 +444,7 @@ p.switch-row { margin: 0; }
   padding-block: var(--s2);
   touch-action: none;
 }
-.sheet-top h2 { font-family: "Besley", Georgia, serif; font-size: var(--type-20); font-weight: var(--regular); }
+.sheet-top h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: var(--type-20); font-weight: var(--regular); }
 .sheet > p { margin-bottom: var(--s4); }
 .sheet form { display: grid; gap: var(--s2); }
 .sheet form > label:not(.switch-row) { color: var(--ink-soft); }
@@ -448,7 +461,7 @@ p.switch-row { margin: 0; }
 }
 .offer button { margin-top: var(--s2); }
 .offer-text { font-size: var(--type-20); font-weight: var(--bold); line-height: var(--leading-heading); }
-.next-title { font-family: "Besley", Georgia, serif; margin-bottom: var(--s2); }
+.next-title { font-family: "Bricolage Grotesque", system-ui, sans-serif; margin-bottom: var(--s2); }
 .next-step { font-size: var(--type-20); font-weight: var(--bold); line-height: var(--leading-heading); }
 
 @media (prefers-reduced-motion: no-preference) {

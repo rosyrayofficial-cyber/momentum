@@ -125,4 +125,4 @@ Plain HTML, CSS and JavaScript. No build step.
 
 More: [plan and design](docs/plan.md), [phone checklist](docs/phone-checklist.md).
 
-Fonts: Besley and Hanken Grotesk, both under the SIL Open Font License (see `fonts/`).
+Fonts: Bricolage Grotesque and Hanken Grotesk, both under the SIL Open Font License (see `fonts/`).

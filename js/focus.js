@@ -1,11 +1,14 @@
 // Focus: the step, the ring, and two ways out.
 
-import { $, announce, closeSheet, defineScreen, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
+import { $, announce, closeSheet, defineScreen, el, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
 import * as store from './store.js';
 import { SESSION_MINUTES, endsAt, fractionLeft, leftText, msLeft } from './timer.js';
 import { allowSleep, keepAwake } from './wakelock.js';
 import { openClose, timeRanOut } from './close.js';
 import { signalEnd, signalStart } from './feedback.js';
+import { following, prepare } from './chain.js';
+import { aiState } from './ai.js';
+import { offerUndo } from './undo.js';
 
 let session = null;
 let ticking = null;
@@ -14,6 +17,7 @@ let timeUp = false;
 export function startFocus(task, minutes = SESSION_MINUTES) {
   signalStart();          // first, while we're still inside the tap that allows sound
   resumeFocus(store.startSession(task, minutes));
+  $('screen-focus').classList.add('flood');
   announce(`Session started. ${minutes} minutes.`);
 }
 
@@ -21,8 +25,11 @@ export function startFocus(task, minutes = SESSION_MINUTES) {
 export function resumeFocus(running) {
   session = running;
   timeUp = false;
+  note('focus-note', '');
   show('focus');
   keepAwake();
+  const task = store.findTask(running.task_id);
+  if (task) prepare(task);
   clearInterval(ticking);
   ticking = setInterval(tick, 1000);
   tick();
@@ -36,7 +43,10 @@ export function leaveFocus() {
 
 function render() {
   if (!session) return;
-  const title = store.findTask(session.task_id)?.title ?? '';
+  const task = store.findTask(session.task_id);
+  const title = task?.title ?? '';
+  $('step-done').hidden = !task;
+  renderTrail();
   $('focus-step').textContent = session.step;
   $('focus-title').textContent = title === session.step ? '' : title;
   $('park-open').hidden = !store.prefs.get('thoughts', true);
@@ -46,12 +56,59 @@ function render() {
   $('focus-want').textContent = want ? `Yours for this one: ${want}` : '';
 }
 
+// The steps done in this session. Kept so reopening the app shows the same marks.
+function doneCount() {
+  const trail = store.prefs.get('trail');
+  return trail?.id === session.id ? trail.count : 0;
+}
+const setCount = (of, count) => store.prefs.set('trail', { id: of.id, count });
+
+function renderTrail() {
+  const count = doneCount();
+  const words = el('span', 'visually-hidden', count === 1 ? '1 step done' : count ? `${count} steps done` : '');
+  $('trail').replaceChildren(words, ...Array.from({ length: Math.min(count, 8) }, () => el('i')));
+}
+
+let finding = false;
+
+async function stepDone() {
+  const mine = session;
+  const task = store.findTask(mine?.task_id);
+  if (!task || finding) return;
+  finding = true;
+  const button = $('step-done');
+  const slow = setTimeout(() => { button.textContent = 'Finding the next step…'; }, 250);
+  const next = await following(task);
+  clearTimeout(slow);
+  button.textContent = 'Done, next step';
+  finding = false;
+  if (session !== mine || openSheetId()) return;       // the session ended while we waited
+
+  const [before, count] = [mine.step, doneCount()];
+  const undo = next.apply();
+  store.updateSession(mine, { step: store.stepOf(task) });
+  setCount(mine, count + 1);
+  render();
+  const heading = $('focus-step');
+  heading.classList.remove('rise');
+  void heading.offsetWidth;                            // starts the slide again
+  heading.classList.add('rise');
+  note('focus-note', next.spare && aiState() === 'signed_out' ? 'Sign in under Settings to get real next steps.' : '');
+  announce(`Next step: ${heading.textContent}`);
+  offerUndo('Step done.', 6, () => {
+    undo();
+    store.updateSession(mine, { step: before });
+    setCount(mine, count);
+  });
+  prepare(task);
+}
+
 // Redraws from the clock. Missing a thousand ticks makes no difference.
 function tick() {
   if (!session) return;
   const left = msLeft(session);
-  $('ring-fill').style.strokeDashoffset = 1 - fractionLeft(session);
-  $('ring-fill').style.opacity = left > 0 ? 1 : 0;
+  $('water').style.top = `${(100 - 80 * fractionLeft(session)).toFixed(2)}%`;
+  $('water').hidden = left <= 0;
   $('focus-state').textContent = left > 0 ? 'Timer running' : 'Timer ended';
   const text = leftText(left);
   if ($('focus-left').textContent !== text) $('focus-left').textContent = text;
@@ -78,6 +135,10 @@ export function setUpFocus() {
   whenBackDuringFocus(() => openSheet('sheet-end'));
 
   $('done-for-now').addEventListener('click', () => openClose(session));
+  $('step-done').addEventListener('click', stepDone);
+  $('screen-focus').addEventListener('animationend', (event) => {
+    if (event.animationName === 'flood') $('screen-focus').classList.remove('flood');
+  });
   $('end-no').addEventListener('click', closeSheet);
   $('end-yes').addEventListener('click', () => openClose(session));
 
