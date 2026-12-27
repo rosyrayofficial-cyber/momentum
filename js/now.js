@@ -1,6 +1,6 @@
 // Home: a greeting, the one next step, and under it today’s plan.
 
-import { $, announce, defineScreen, el, note, openSheetId, refresh, screenName, show } from './ui.js';
+import { $, announce, defineScreen, el, holdBack, note, openSheetId, refresh, screenName, show, whenBackOnHome } from './ui.js';
 import { SESSION_MINUTES } from './timer.js';
 import * as store from './store.js';
 import { asClause, frozenSteps } from './steps.js';
@@ -50,7 +50,7 @@ function renderPlan() {
     const words = el('span');
     words.append(
       el('span', 'plan-title', task.title),
-      el('span', 'plan-step', `${store.stepOf(task)} · about ${open.reduce((sum, step) => sum + step.minutes, 0)} min left`),
+      el('span', 'plan-step', `${store.stepOf(task).replace(/\.$/, '')} · about ${open.reduce((sum, step) => sum + step.minutes, 0)} min left`),
     );
     const arrow = el('span', 'plan-arrow', '›');
     arrow.setAttribute('aria-hidden', 'true');
@@ -72,6 +72,9 @@ function render() {
   renderPlan();
   $('card-filled').hidden = !task;
   $('card-empty').hidden = Boolean(task);
+  const aside = store.parkedTasks().at(-1);
+  $('resume-aside').hidden = !aside;
+  if (aside) $('resume-aside').textContent = `Resume “${aside.title}”`;
   $('add-first').hidden = Boolean(task);
   $('card-quiet').hidden = !task;
   $('frozen').hidden = !store.prefs.get('frozenButton', true);
@@ -86,8 +89,9 @@ function render() {
   if (!task) return;
 
   const length = store.prefs.get('minutes', SESSION_MINUTES);
-  $('start-time').textContent = `${length}-minute timer`;
+  $('start').textContent = `Start focusing · ${length} min`;
   $('start').setAttribute('aria-label', `Start focusing, ${length}-minute timer`);
+  if (!frozen && atSmallest(task)) $('frozen').textContent = 'Back to the full step';
   $('card-title').textContent = task.title;
   $('card-lead').textContent = 'Next step';
   $('card-next').hidden = false;
@@ -148,14 +152,22 @@ function start(minutes) {
   startFocus(store.currentTask(), minutes);
 }
 
+const atSmallest = (task) => Boolean(task.frozen_step) && task.frozen_step === frozenSteps(task.title, store.usualStep(task)).at(-1);
+
 function tapFrozen() {
   const task = store.currentTask();
   if (!frozen) {
+    if (atSmallest(task)) {                            // nothing is smaller: the button leads back
+      store.updateTask(task, { frozen_step: null });
+      render();
+      announce(`Back to: ${asClause(store.stepOf(task))}`);
+      return;
+    }
     // Already on a smaller step: carry on downwards from there.
-    const ladder = frozenSteps(task.title, store.usualStep(task));
-    const at = ladder.indexOf(task.frozen_step);
-    frozen = { taskId: task.id, index: at < 0 ? 0 : Math.min(at + 1, ladder.length - 1) };
+    const at = frozenSteps(task.title, store.usualStep(task)).indexOf(task.frozen_step);
+    frozen = { taskId: task.id, index: at < 0 ? 0 : at + 1 };
     store.updateTask(task, { frozen_count: task.frozen_count + 1 });
+    holdBack();
   } else {
     // After "That's the smallest one", another tap goes back to the usual step.
     if (++frozen.index > frozenSteps(task.title, store.usualStep(task)).length) frozen = null;
@@ -202,6 +214,17 @@ export function setUpNow() {
   $('two-minute').addEventListener('click', () => start(2));
   setInterval(look, LOOK_EVERY);
   $('add-first').addEventListener('click', () => openCapture());
+  $('resume-aside').addEventListener('click', () => {
+    store.makeCurrent(store.parkedTasks().at(-1));
+    render();
+    $('start').focus();
+  });
+  whenBackOnHome(() => {
+    if (!frozen) return false;
+    frozen = null;
+    render();
+    return true;
+  });
   $('frozen').addEventListener('click', tapFrozen);
   $('frozen-use').addEventListener('click', useFrozenStep);
   $('frozen-own').addEventListener('click', () => {

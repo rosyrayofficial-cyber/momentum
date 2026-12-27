@@ -1,10 +1,11 @@
 // Tasks: a plain list. Tapping a task puts it on the card.
 
-import { $, announce, defineScreen, el, refresh, show } from './ui.js';
+import { $, announce, closeSheet, defineScreen, el, openSheet, refresh, show } from './ui.js';
 import * as store from './store.js';
 import { openCapture } from './capture.js';
 import { offerUndo } from './undo.js';
 import { openSubsteps } from './substeps.js';
+import { openSteps } from './breakdown.js';
 
 function action(label, about, onClick) {
   const button = el('button', 'quiet', label);
@@ -51,10 +52,40 @@ function choose(task) {
   show('now');
 }
 
-const remove = (task) => action('Delete', task.title, () => {
+function deleteTask(task) {
   const undo = store.deleteTask(store.findTask(task.id));
   offerUndo('Deleted.', 10, undo, () => store.purge(task.id));
-});
+}
+
+const remove = (task) => action('Delete', task.title, () => deleteTask(task));
+
+// Everything else you can do with one task, behind its "More" button.
+let menu = null;                 // the task the sheet is about
+
+function openMenu(task) {
+  menu = task;
+  const steps = store.prefs.get('substeps', true);
+  const treat = store.prefs.get('bundle', false);
+  $('task-heading').textContent = task.title;
+  $('task-edit').hidden = !steps && !treat;
+  $('task-edit').textContent = steps && treat ? 'Edit steps and treat' : steps ? 'Edit the steps' : 'Add a treat';
+  for (const button of $('sheet-task').querySelectorAll('.rows button')) {
+    button.setAttribute('aria-label', `${button.textContent}: ${task.title}`);
+  }
+  openSheet('sheet-task');
+}
+
+// The row has moved or gone: land on the one that took its place.
+function leave(change, said) {
+  const rows = [...$('open-list').children];
+  const place = rows.findIndex((row) => row.dataset.task === menu.id);
+  closeSheet();
+  change(store.findTask(menu.id));
+  refresh();
+  const next = $('open-list').children[Math.min(Math.max(place, 0), $('open-list').children.length - 1)];
+  (next?.querySelector('button') ?? $('open-heading')).focus({ preventScroll: true });
+  announce(said);
+}
 
 function openRow(task, index) {
   const onCard = index === 0;
@@ -64,19 +95,13 @@ function openRow(task, index) {
   fillText(main, task.title, store.stepOf(task));
   main.addEventListener('click', () => choose(task));
 
-  const buttons = [action('Set aside', task.title, () => store.parkTask(store.findTask(task.id))), remove(task)];
-  const steps = store.prefs.get('substeps', true);
-  const treat = store.prefs.get('bundle', false);
-  if (steps || treat) {
-    const label = steps && treat ? 'Steps and treat' : steps ? 'Steps' : 'Treat';
-    buttons.unshift(action(label, task.title, () => openSubsteps(store.findTask(task.id))));
-  }
-  if (!onCard) {
-    const use = mainAction(action('Do this one', task.title, () => {}));
-    use.addEventListener('click', () => choose(task));
-    buttons.unshift(use);
-  }
-  return row(main, buttons, onCard ? 'current' : '');
+  const first = mainAction(action(onCard ? 'See the steps' : 'Do this one', task.title, () => {}));
+  first.addEventListener('click', () => (onCard ? openSteps(store.findTask(task.id)) : choose(task)));
+  const more = action('More', task.title, () => {});
+  more.addEventListener('click', () => openMenu(store.findTask(task.id)));
+  const item = row(main, [first, more], onCard ? 'current' : '');
+  item.dataset.task = task.id;
+  return item;
 }
 
 function resumeRow(task) {
@@ -117,4 +142,8 @@ export function setUpTasks() {
   defineScreen('tasks', render);
   for (const heading of document.querySelectorAll('#screen-tasks h2')) heading.tabIndex = -1;
   $('add-task').addEventListener('click', () => openCapture());
+  $('task-see').addEventListener('click', () => { closeSheet(); openSteps(store.findTask(menu.id)); });
+  $('task-edit').addEventListener('click', () => openSubsteps(store.findTask(menu.id)));
+  $('task-aside').addEventListener('click', () => leave((task) => store.parkTask(task), `Set aside: ${menu.title}`));
+  $('task-delete').addEventListener('click', () => leave(deleteTask, 'Deleted.'));
 }

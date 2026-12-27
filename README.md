@@ -5,12 +5,16 @@ A phone app for people who want to do the task but can't start it. It shows one 
 Five tabs:
 
 - **Home:** a greeting, today's ring, one next step with **Start focusing**, today's plan and a way to the coach.
-- **Tasks:** everything you've added, parked thoughts and tasks you set aside.
+- **Tasks:** everything you've added, parked thoughts and tasks you set aside. **More** holds the steps, set aside and delete.
 - **Focus:** pick 5, 10 or 25 minutes and start.
-- **Insights:** focus minutes, sessions, finished tasks, days in a row, badges and what seems to work for you.
+- **Insights:** this week's focus minutes, sessions, finished tasks, your day streak, badges and what seems to work for you.
 - **Profile:** sign in to sync, theme, sounds, export, delete.
 
 Adding a task breaks it into small steps. It works fully on the phone, syncs between phones when you sign in, and uses AI for steps and coaching once that is set up.
+
+If someone types words about wanting to die or hurting themselves (English, Dutch or Chinese), the app
+makes no task and sends nothing. It shows helpline numbers instead. It can miss things; it is not a
+safety tool.
 
 ## Put it on your iPhone
 
@@ -118,6 +122,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `css/tokens.css` | Every colour, spacing step and type size ([why](docs/DESIGN.md)) |
 | `js/core.js` | The rules: which task is next, step checks, feedback and status wording |
 | `js/undo.js`, `js/plan.js`, `js/stepcheck.js` | Undo, the if-then plan, checking a typed step |
+| `js/care.js` | Words that may mean someone is in danger, and where to send them |
 | `js/steps.js` | The stored first steps and the "I'm frozen" steps |
 | `js/timer.js` | Time, always worked out from timestamps |
 | `js/store.js`, `js/db.js` | Tasks and sessions, saved on the phone |

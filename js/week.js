@@ -36,7 +36,7 @@ function chart(days, minutes, example) {
 }
 
 function render() {
-  const sessions = store.doneSessions();
+  const sessions = store.endedSessions();
   const example = sessions.length === 0;
   const week = lastSevenDays(sessions).map((day, back) => ({ ...day, back }));
   const inWeek = new Set(week.map((day) => dayKey(day.date)));
@@ -49,17 +49,30 @@ function render() {
   const asking = store.prefs.get('weekly', true) && new Date().getDay() === store.prefs.get('weeklyDay', 1);
   $('weekly').hidden = !asking;
 
-  $('screen-week').classList.toggle('is-example', example);
   $('example-note').hidden = !example;
   const run = example ? EXAMPLE.run : streakOf(daysWithSessions(sessions));
   const active = week.filter((day) => day.count).length;
-  const finished = new Set(sessions.filter((session) => session.outcome === 'finished').map((session) => session.task_id));
-  $('stat-minutes').textContent = minutes.reduce((a, b) => a + b, 0);
-  $('stat-sessions').textContent = example ? EXAMPLE.sessions : recent.length;
-  $('stat-done').textContent = example ? EXAMPLE.finished : finished.size;
+  const finished = new Set(recent.filter((session) => session.outcome === 'finished').map((session) => session.task_id));
+  // A week with nothing in it isn't drawn as a row of zeros.
+  const quiet = !example && !recent.length;
+  $('week-summary').hidden = quiet;
+  $('days-section').hidden = quiet || example;              // an example has no days of its own
+  $('quiet-week').hidden = !quiet;
+  const total = minutes.reduce((a, b) => a + b, 0);
+  $('stat-minutes').textContent = total || '';
+  $('stat-minutes-label').textContent = !total ? 'You’ve started this week.'
+    : total === 1 ? 'minute of focus this week' : 'minutes of focus this week';
+  const number = (id, count, one, many) => {
+    $(id).textContent = count;
+    $(`${id}-label`).textContent = count === 1 ? one : many;
+  };
+  number('stat-sessions', example ? EXAMPLE.sessions : recent.length, 'session', 'sessions');
+  number('stat-done', example ? EXAMPLE.finished : finished.size, 'task finished', 'tasks finished');
+  $('stat-done').parentElement.hidden = !example && !finished.size;     // a zero is never counted out loud
   // A run is shown once there is one. A broken run is never mentioned.
-  $('stat-days').textContent = run > 1 ? run : active;
-  $('stat-days-label').textContent = run > 1 ? 'days in a row' : active === 1 ? 'active day this week' : 'active days this week';
+  if (run > 1) number('stat-days', run, 'day streak', 'day streak');          // one rest day a week is free
+  else number('stat-days', active, 'active day', 'active days');
+  $('chart').toggleAttribute('hidden', !total);                // no bars, no empty frame
   chart(oldestFirst, minutes, example);
 
   // Only today and the days with something in them: a column of empty days reads as failure.
@@ -74,11 +87,11 @@ function render() {
   $('badge-list').replaceChildren(...badges.map((badge) => el('li', 'badge', badge.name)));
 
   $('review-section').hidden = !store.prefs.get('review', true);
-  const lines = whatWorks(sessions);
+  const lines = whatWorks(store.doneSessions());
   $('review-list').replaceChildren(...lines.map((line) => el('li', 'finding', line)));
   $('review-note').textContent = lines.length
     ? 'This is only your own record, and some of it may be chance.'
-    : sessions.length < ENOUGH
+    : store.doneSessions().length < ENOUGH
       ? `There isn’t enough to compare yet. It takes ${ENOUGH} sessions.`
       : 'Nothing stands out so far.';
 }

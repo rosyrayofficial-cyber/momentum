@@ -62,7 +62,7 @@ const longGone = () => Date.now() - endsAt(session) > 60 * 60_000;
 function sessionLine() {
   if (longGone()) return 'Session done.';
   const minutes = minutesSpent(session, end);
-  return `${minutes < 1 ? 'Session stopped.' : 'Session done.'} ${spentText(minutes)}`;
+  return minutes < 1 ? 'Session stopped.' : `Session done. ${spentText(minutes)}`;
 }
 
 function showPart(id, heading, line = '', extra = '') {
@@ -114,11 +114,11 @@ function chooseOutcome(outcome) {
   saveOutcome(outcome);
   if (outcome === 'finished') {
     if (task) finishTask();
-    showNext('You did it. Next up:');
+    showNext('You did it. Next up');
   } else if (outcome === 'progressed') {
     // Working through ticked steps, the only question is whether this one is done.
     if (task && store.openSubstep(task)?.text === session.step) showPart('close-tick', 'Is that step done?', session.step);
-    else showNext('Next up:');        // the step on screen stays; no typing needed
+    else showNext('Next up');        // the step on screen stays; no typing needed
   } else {
     showPart('close-reason', 'What got in the way?');
   }
@@ -130,7 +130,7 @@ function chooseReason(reason) {
   // With nothing else to do, setting it aside would only make it seem lost.
   if (task && store.openTasks().length < 2) {
     if (session.step !== store.usualStep(task)) store.updateTask(task, { frozen_step: session.step });
-    showNext('Saved. It’s still here:');
+    showNext('Saved. It’s still here');
     return;
   }
   if (task) {
@@ -138,7 +138,7 @@ function chooseReason(reason) {
     const step = session.step === store.usualStep(task) ? null : session.step;
     store.updateTask(task, { status: 'parked', frozen_step: step });
   }
-  showNext('Next up:', task ? 'This one is under Resume in Tasks.' : '');
+  showNext('Next up', task ? 'This one is under Resume in Tasks.' : '');
 }
 
 function finishTask() {
@@ -164,7 +164,7 @@ function askForNextStep() {
   $('close-step-other').textContent = 'Keep same step';
   mainChoice('close-step-other');        // the usual answer is one tap, with no typing
   submitStep = (step) => saveOwnStep(step);
-  otherStep = () => showNext('Next up:');
+  otherStep = () => showNext('Next up');
   showPart('close-step', "What’s the next small step?");
   growField($('close-step-input'));
 }
@@ -182,7 +182,7 @@ function askWhatIsLeft() {
   $('close-step-other').textContent = 'Skip';
   mainChoice('close-step-save');
   submitStep = (step) => saveOwnStep(step);
-  otherStep = () => showNext('Next up:');
+  otherStep = () => showNext('Next up');
   showPart('close-step', 'What’s left to do?');
   growField($('close-step-input'));
   $('close-step-input').focus();
@@ -199,7 +199,7 @@ function offerSmallerStep(reason) {
   submitStep = (step) => {
     if (step === suggestion) {
       store.updateTask(task, { frozen_step: step });
-      showNext('Next up:');
+      showNext('Next up');
     } else {
       saveOwnStep(step);
     }
@@ -214,13 +214,15 @@ function offerSmallerStep(reason) {
 
 function tickStep() {
   const current = store.openSubstep(task);
-  store.updateTask(task, { substeps: task.substeps.map((step) => (step === current ? { ...step, done: true } : step)) });
-  showNext('Next up:');
+  const minutes = current?.minutes ?? task.size_estimate;
+  store.updateTask(task, { substeps: task.substeps.map((step) => (step === current ? { ...step, done: true, ...(minutes ? { minutes } : {}) } : step)) });
+  store.afterTicking(task);
+  showNext('Next up');
 }
 
 function saveOwnStep(step) {
   store.setStep(task, step);
-  showNext('Next up:');
+  showNext('Next up');
 }
 
 // ---------- Next up ----------
@@ -237,14 +239,14 @@ function showNext(heading, extra = '') {
   $('next-add').hidden = Boolean(next);
   const line = store.prefs.get('feedback', true) ? feedbackLine(spent, outcomeSaved) : '';
   const won = outcomeSaved === 'finished';
-  $('close-lotus').hidden = !won;
+  $('close-lotus').hidden = !won && outcomeSaved !== 'progressed';
   $('keep-going').hidden = true;
   const [later, start] = [$('next-later'), $('next-start')];
   later.textContent = won ? 'Done' : 'Not now';
-  later.className = won ? 'primary accent' : 'quiet';
+  later.className = won && next ? 'primary accent' : 'quiet';        // with nothing next, "Add a task" leads
   start.textContent = won ? 'Start the next one' : 'Start';
   start.className = won ? 'secondary' : 'primary accent';
-  if (won) later.parentElement.prepend(later);
+  if (won && next) later.parentElement.prepend(later);
   else later.parentElement.append(later);
   showThoughts();
   showPart('close-next', next ? heading : outcomeSaved === 'finished' ? 'You did it.' : 'Saved.', line, extra || streakLine());
@@ -330,7 +332,7 @@ export function setUpClose() {
   });
   $('close-step-other').addEventListener('click', () => otherStep());
   $('tick-yes').addEventListener('click', tickStep);
-  $('tick-no').addEventListener('click', () => showNext('Next up:'));
+  $('tick-no').addEventListener('click', () => showNext('Next up'));
   $('next-start').addEventListener('click', () => {
     closeSheet();
     startFocus(store.currentTask());

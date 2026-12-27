@@ -12,14 +12,9 @@ the code, not reproduced. Nothing here is fixed yet.
 6. Time worked is lost if the outcome is chosen over an hour after the planned end (js/close.js:48,81).
 
 ## First-use problems
-- "Do my tax return" gets "Put the item by the door." (the "return" pattern in js/steps.js).
-- "About 2 min" sits above "25-minute timer", which makes starting look expensive.
 - Two sheets stand between a new user and Start.
 - The install notice pushes the card down.
-- "I'm frozen" shows four buttons and no Start; a tiny frozen step still gets 25 minutes.
-- "You worked for under a minute and then got stuck" reads as blame (js/core.js feedbackLine).
-- Week shows "No sessions" for every empty day.
-- Task rows have too many buttons.
+- A tiny frozen step still gets a full-length timer.
 
 ## Phone and accessibility
 - Larger system text makes the next step smaller (css/app.css:267,354). Measured.
@@ -28,7 +23,7 @@ the code, not reproduced. Nothing here is fixed yet.
 - Keep screen awake may not work in home screen apps before iOS 18.4.
 - Android Back may skip "End this session?" after reopening mid-session.
 - A new version only loads when the app is backgrounded on Now.
-- Week's "Add it" button sits high on the screen.
+- Week's "Add a task" button sits high on the screen.
 
 ## AI step quality (applied with the step chain)
 The stricter instructions and checks are in. Still seen: the AI sometimes guesses details, such as
@@ -45,7 +40,11 @@ a US tax form for "Do my taxes".
 ## From the version 18 critics, not fixed yet
 
 - No "later" or "tomorrow" for a task (see docs/ideas.md, idea 2).
-- Tasks > Steps is blank until you add your own; it doesn't list the built-in chain.
-- "Add it" opens a second screen; the box could sit on the first one.
+- "Add my own task" opens a second screen; the box could sit on the first one.
 - "Save a thought" is off by default; two testers wanted it on.
 - Schoolwork steps don't ask which subject or topic (the AI can, when signed in).
+
+## Asked of the owner, waiting (from the version 20 testers)
+
+- There is no way to finish a task without starting the timer. A "Done" choice under "More" would do
+  it, but it would be a new feature, so it waits for your yes.

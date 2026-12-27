@@ -9,7 +9,7 @@ import { daysWithSessions, streakOf } from './records.js';
 // Shown after a session. A broken streak is never mentioned.
 export function streakLine(now = new Date()) {
   if (!store.prefs.get('streak', false)) return '';
-  const days = daysWithSessions(store.doneSessions());
+  const days = daysWithSessions(store.endedSessions());
   if (!days.has(dayKey(now))) return '';
   const count = streakOf(days, now);
   if (count > 1) return `Streak: ${count} days.`;

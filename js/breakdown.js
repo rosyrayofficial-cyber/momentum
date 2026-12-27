@@ -22,20 +22,22 @@ export function stepsOf(task) {
   const done = (task.substeps ?? []).filter((step) => step.done);
   const minutesOf = (step) => step.minutes ?? (step.text === task.first_step ? task.size_estimate : null) ?? 2;
   let open;
+  const current = store.usualStep(task);
   if (store.openSubstep(task)) {
     open = task.substeps.filter((step) => !step.done);
+  } else if (current === store.FINISH_STEP) {
+    open = [{ text: current }];
+  } else if (current === task.title && done.length) {
+    open = [{ text: 'Whatever is left' }];                  // the title is not a step
   } else {
-    const current = store.usualStep(task);
     const chain = chainFor(task.title);
     const used = new Set([...done.map((step) => step.text), current]);
     const rest = chain.slice(Math.max(chain.indexOf(current), 0) + 1).filter((step) => !used.has(step));
     open = [current, ...rest].map((text) => ({ text }));
   }
-  if (task.frozen_step) open = [{ text: task.frozen_step, minutes: 1 }, ...open];
-  return {
-    done: done.map((step) => ({ text: step.text, minutes: minutesOf(step) })),
-    open: open.map((step) => ({ text: step.text, minutes: minutesOf(step) })),
-  };
+  const left = open.map((step) => ({ text: step.text, minutes: minutesOf(step) }));
+  if (task.frozen_step && left.length) left[0].warmUp = task.frozen_step;      // a way into this step, not another one
+  return { done: done.map((step) => ({ text: step.text, minutes: minutesOf(step) })), open: left };
 }
 
 // Signed in, the AI writes the rest of the steps once. They're kept on the task, so they sync.
@@ -61,7 +63,7 @@ function askForPlan(task) {
   });
 }
 
-const levelOf = (count) => (count <= 4 ? 'Gentle' : count <= 7 ? 'Steady' : 'A longer one');
+const levelOf = (count) => (count <= 4 ? 'Easy' : count <= 7 ? 'Medium' : 'Longer');
 
 function render() {
   const task = store.findTask(taskId);
@@ -82,6 +84,7 @@ function render() {
     const row = el('li', state);
     row.dataset.mark = state === 'done' ? '✓' : String(index + 1);
     const words = el('span', 'step-text', step.text);
+    if (step.warmUp) words.append(el('span', 'warm-up', `Warm up first: ${step.warmUp}`));
     if (state === 'done') words.prepend(el('span', 'visually-hidden', 'Done: '));
     row.append(words, el('span', 'minutes', `${step.minutes} min`));
     return row;

@@ -167,6 +167,13 @@ export const openSubstep = (task) => (prefs.get('substeps', true) ? task.substep
 export const usualStep = (task) => openSubstep(task)?.text ?? task.first_step ?? task.title;
 export const stepOf = (task) => task.frozen_step ?? usualStep(task);
 
+// Once every step is ticked, what's left is to look it over. Never back to step one.
+export const FINISH_STEP = 'Check that it’s finished.';
+export function afterTicking(task) {
+  const steps = task.substeps ?? [];
+  if (steps.length && steps.every((step) => step.done)) change('tasks', task, { first_step: FINISH_STEP, size_estimate: 1, frozen_step: null });
+}
+
 // Puts new words on the step that's showing.
 export function setStep(task, text) {
   const current = openSubstep(task);
@@ -203,7 +210,8 @@ export function startSession(task, minutes) {
   });
 }
 export const updateSession = (session, fields) => change('sessions', session, fields);
-export const doneSessions = () => tables.sessions.filter((session) => session.ended_at && session.outcome);
+export const endedSessions = () => tables.sessions.filter((session) => session.ended_at);
+export const doneSessions = () => endedSessions().filter((session) => session.outcome);      // and answered
 export const startedOn = (day) => tables.sessions.some((session) => dayKey(new Date(session.started_at)) === day);
 export const startsOn = (day) => tables.sessions.filter((session) => dayKey(new Date(session.started_at)) === day).length;
 

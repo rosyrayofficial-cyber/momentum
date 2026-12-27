@@ -14,6 +14,9 @@ function render() {
   $('ready-empty').hidden = Boolean(task);
   $('ready-start').hidden = !task;
   $('ready-add').hidden = Boolean(task);
+  const aside = store.parkedTasks().at(-1);
+  $('ready-aside').hidden = !aside;
+  if (aside) $('ready-aside').textContent = `Resume “${aside.title}”`;
   if (!task) return;
   const step = store.stepOf(task);
   $('ready-title').textContent = step === task.title ? '' : task.title;
@@ -29,4 +32,5 @@ export function setUpReady() {
   }
   $('ready-start').addEventListener('click', () => startFocus(store.currentTask()));
   $('ready-add').addEventListener('click', () => openCapture());
+  $('ready-aside').addEventListener('click', () => { store.makeCurrent(store.parkedTasks().at(-1)); render(); });
 }

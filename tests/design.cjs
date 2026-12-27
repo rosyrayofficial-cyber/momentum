@@ -39,7 +39,7 @@ const test = (name, run) => tests.push({ name, run });
 
 const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => ['--desk', '--card', '--ivory', '--beige', '--pressed'].map((paper) => [ink, paper])), ['--on-gold', '--gold']];
 // Outlines of things you can tap, progress rings and focus rings.
-const SHAPES = [...['--edge-gold', '--ink'].flatMap((line) => ['--desk', '--card', '--ivory'].map((paper) => [line, paper]))];
+const SHAPES = [...['--edge-gold', '--line', '--ink'].flatMap((line) => ['--desk', '--card', '--ivory'].map((paper) => [line, paper]))];
 
 for (const theme of ['light', 'dark']) {
   test(`Contrast in the ${theme} theme: text 4.5 to 1, outlines, rings and icons 3 to 1 (11)`, () => {

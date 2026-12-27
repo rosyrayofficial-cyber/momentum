@@ -63,6 +63,11 @@ async function add(page, title) {
   await page.tap('[data-screen=now]');
 }
 const longTimer = (page) => page.evaluate(() => localStorage.setItem('momentum.minutes', '25'));
+// A task's other actions are behind its "More" button.
+const more = async (page, action, title) => {
+  await page.getByRole('button', { name: `More: ${title}`, exact: true }).tap();
+  await page.getByRole('button', { name: `${action}: ${title}`, exact: true }).tap();
+};
 const withThoughts = (page) => page.evaluate(() => localStorage.setItem('momentum.thoughts', 'true'));
 const text = async (page, selector) => (await page.locator(selector).innerText()).replace(/\s+/g, ' ').trim();
 const stored = (page, store) => page.evaluate((name) => new Promise((resolve) => {
@@ -259,7 +264,7 @@ test('Every way of closing a session ends on a next card', async () => {
   assert.match(await text(page, '#next-step'), /\.$/);
   await page.tap('#next-start'); await page.tap('#done-for-now');
   await page.tap('[data-outcome=finished]');
-  assert.equal(await text(page, '#close-heading'), 'You did it. Next up:');
+  assert.equal(await text(page, '#close-heading'), 'You did it. Next up');
   assert.equal(await text(page, '#next-step'), 'Wash one plate.');
   await page.tap('#next-start'); await page.tap('#done-for-now');
   await page.tap('[data-outcome=finished]');
@@ -432,7 +437,7 @@ test('Parked thoughts can become a task or be dropped; tasks can be parked and b
   await page.tap('[data-screen=tasks]');
   assert.equal(await page.locator('#open-list li').count(), 2);
   assert.equal(await page.isVisible('#thought-empty'), true);
-  await page.getByRole('button', { name: 'Set aside: Write the report' }).tap();
+  await more(page, 'Set aside for later', 'Write the report');
   await page.getByRole('button', { name: 'Resume: Write the report' }).tap();
   assert.equal(await text(page, '#card-title'), 'Write the report');
   await page.tap('[data-screen=tasks]');
@@ -609,7 +614,8 @@ test('A2: every feedback template renders, plainly', async () => {
   for (const outcome of ['finished', 'progressed', 'stuck', 'interrupted', null]) {
     for (const minutes of [null, 0.2, 1, 25]) lines.push(feedbackLine(minutes, outcome));
   }
-  for (const line of lines) assert.match(line, /^(You worked for|The timer ran out)[^!]*\.$/);
+  for (const line of lines) assert.match(line, /^(You worked for|You started|The timer ran out)[^!]*\.$/);
+  assert.equal(feedbackLine(0.2, 'progressed'), 'You started and made some progress.');
   assert.equal(new Set(lines).size, lines.length);
 });
 
@@ -689,7 +695,7 @@ test('A5: undoing "Finished" restores the task and takes back the outcome', asyn
   const before = await taskNamed(page, 'Write the report');
   await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
   assert.equal(await text(page, '#close-undo .undo-text'), 'Done.');
-  assert.equal(await text(page, '#close-line'), 'You worked for under a minute and finished the task.');
+  assert.equal(await text(page, '#close-line'), 'You started and finished the task.');
   await page.locator('#close-undo button').tap();
   assert.equal(await text(page, '#close-heading'), 'How did it go?');
   await tick(page);
@@ -698,7 +704,7 @@ test('A5: undoing "Finished" restores the task and takes back the outcome', asyn
   assert.equal(session.outcome, null);
   assert.ok(session.ended_at);
   await page.tap('[data-outcome=progressed]');
-  assert.equal(await text(page, '#close-line'), 'You worked for under a minute and made some progress.');
+  assert.equal(await text(page, '#close-line'), 'You started and made some progress.');
   return page;
 });
 
@@ -708,7 +714,7 @@ test('A5: delete can be undone for 10 seconds, then the words are erased', async
   await page.tap('[data-screen=tasks]');
   await page.clock.runFor(300);
   const before = await taskNamed(page, 'Secret plan');
-  const remove = () => page.getByRole('button', { name: 'Delete: Secret plan' }).tap();
+  const remove = () => more(page, 'Delete', 'Secret plan');
   await remove();
   assert.equal(await text(page, '#tasks-undo .undo-text'), 'Deleted.');
   assert.equal(await page.locator('#open-list li').count(), 1);
@@ -727,7 +733,7 @@ test('A5: a delete still happens if the app is closed during the 10 seconds', as
   const page = await phone();
   await add(page, 'Secret plan');
   await page.tap('[data-screen=tasks]');
-  await page.getByRole('button', { name: 'Delete: Secret plan' }).tap();
+  await more(page, 'Delete', 'Secret plan');
   await tick(page);
   await page.evaluate(() => localStorage.setItem('momentum.purge', localStorage.getItem('momentum.purge').replace(/"due":\d+/, '"due":0')));
   await page.reload();
@@ -953,11 +959,12 @@ test('Extra: steps within a task are shown one at a time and ticked off', async 
   const page = await phone();
   await add(page, 'Write the report');
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Steps: Write the report' }).tap();
+  await more(page, 'Edit the steps', 'Write the report');
   for (const step of ['Open the file', 'Type the title', 'Write one sentence']) {
     await page.fill('#substep-input', step); await page.tap('#substep-form button[type=submit]');
   }
   await page.getByRole('button', { name: 'Remove: Write one sentence' }).tap();
+  await page.waitForTimeout(370);                   // nobody reads and undoes faster than that
   await page.locator('#substeps-undo button').tap();
   assert.equal(await page.locator('#substep-list li').count(), 3);
   await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
@@ -982,7 +989,7 @@ test('Extra: the thing you enjoy is off at first, and shows only during its task
   assert.equal(await page.isChecked('#bundle'), false);
   await page.tap('#bundle');
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Steps and treat: Write the report' }).tap();
+  await more(page, 'Edit steps and treat', 'Write the report');
   await page.fill('#want-input', 'my favourite playlist'); await page.tap('#want-form button');
   await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
   await openScreen(page, 'now');
@@ -1075,7 +1082,7 @@ test('Every painting loads, and is kept for offline use', async () => {
   const list = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const used = new Set([...(fs.readFileSync(path.join(ROOT, 'css/app.css'), 'utf8') + fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'))
     .matchAll(/public\/images\/[\w-]+\.(webp|png)/g)].map((m) => m[0]));
-  assert.equal(used.size, 7, [...used].join(', '));
+  assert.equal(used.size, 11, [...used].join(', '));
   for (const file of used) {
     assert.ok(list.includes(`'${file}'`), `${file} is missing from sw.js`);
     assert.equal(await page.evaluate((src) => new Promise((resolve) => {
@@ -1168,6 +1175,131 @@ test('Coach: answers on the phone when signed out, and sends nothing', async () 
   return page;
 });
 
+test('Two quick deletes lose nothing: Undo brings both back', async () => {
+  const page = await phone();
+  for (const title of ['Alpha', 'Beta', 'Gamma']) await add(page, title);
+  await page.tap('[data-screen=tasks]');
+  await more(page, 'Delete', 'Alpha');
+  await page.waitForTimeout(400);
+  await more(page, 'Delete', 'Beta');
+  assert.equal(await text(page, '#tasks-undo .undo-text'), '2 deleted.');
+  await page.locator('#tasks-undo button').tap();
+  assert.deepEqual(await page.locator('#open-list .row-title').allInnerTexts(), ['Alpha', 'Beta', 'Gamma']);
+  return page;
+});
+
+test('A double tap on Delete removes one task, not the one that moves up', async () => {
+  const page = await phone();
+  for (const title of ['Alpha', 'Beta', 'Gamma']) await add(page, title);
+  await page.tap('[data-screen=tasks]');
+  await page.getByRole('button', { name: 'More: Alpha', exact: true }).tap();
+  const box = await page.locator('#task-delete').boundingBox();
+  await page.waitForTimeout(400);
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.locator('#open-list .row-title').allInnerTexts(), ['Beta', 'Gamma']);
+  return page;
+});
+
+test('Words about self-harm get help lines, never a task or an AI', async () => {
+  const page = await phone();
+  const sent = [];
+  page.on('request', (request) => request.method() !== 'GET' && sent.push(request.url()));
+  await page.tap('#add-first');
+  await page.fill('#capture-title', 'I want to die');
+  await page.tap('#capture-save');
+  assert.match(await text(page, '#capture-care'), /113 or 0800-0113.*findahelpline\.com/);
+  assert.equal(await page.isVisible('#screen-steps'), false);
+  await page.tap('#sheet-capture [data-close]');
+  assert.equal((await stored(page, 'tasks')).length, 0, 'nothing was saved');
+  await page.evaluate(() => document.querySelector('#coach-open').click());
+  await page.fill('#coach-input', 'I cant do this anymore, I want to die');
+  await page.tap('#coach-form button');
+  assert.match(await text(page, '#chat li:last-child p'), /someone now/);
+  assert.equal(await text(page, '#chat li:last-child button'), 'Find a helpline');
+  assert.deepEqual(sent, []);
+  return page;
+});
+
+test('An old coach button never acts on a task that has gone', async () => {
+  const page = await phone();
+  await add(page, 'Clean my room'); await add(page, 'Do the dishes');
+  await page.evaluate(() => document.querySelector('#coach-open').click());
+  await page.tap('[data-ask=next]');
+  await page.tap('[data-screen=tasks]');
+  await more(page, 'Delete', 'Clean my room');
+  await page.tap('[data-screen=now]');
+  await page.evaluate(() => document.querySelector('#coach-open').click());
+  await page.locator('#chat li', { hasText: 'For “Clean my room”' }).getByRole('button').tap();
+  assert.equal(await page.isVisible('#screen-focus'), false);
+  assert.match(await text(page, '#chat li:last-child p'), /isn’t on your list/);
+  return page;
+});
+
+test('Closing the time-up question still counts the session', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  await page.press('#start', 'Enter');
+  await page.clock.runFor(5 * MINUTE + 2000);
+  await page.tap('#sheet-close [data-close]');
+  await page.tap('[data-screen=week]');
+  assert.equal(await page.isVisible('#example-note'), false);
+  assert.equal(await text(page, '#stat-sessions'), '1');
+  assert.equal(await text(page, '#stat-minutes'), '5');
+  return page;
+});
+
+test('A smaller step keeps the count, leads back, and Back closes the offer', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('#card-steps');
+  const count = await text(page, '#steps-count');
+  await page.tap('[data-screen=now]');
+  await page.tap('#frozen'); await page.goBack();
+  assert.equal(await page.isVisible('#frozen-choice'), false);
+  assert.equal(await page.isVisible('#screen-now'), true);
+  await page.tap('#frozen'); await page.tap('#frozen'); await page.tap('#frozen'); await page.tap('#frozen-use');
+  assert.equal(await text(page, '#frozen'), 'Back to the full step');
+  await page.tap('#card-steps');
+  assert.equal(await text(page, '#steps-count'), count);
+  assert.match(await text(page, '#steps-list li.current'), /Warm up first:/);
+  await page.tap('[data-screen=now]');
+  await page.tap('#frozen');
+  assert.equal(await text(page, '#card-step'), 'Open the document and type the title.');
+  return page;
+});
+
+test('A set-aside task is one tap from the empty card; a card to send is not a ticket', async () => {
+  const page = await phone();
+  await add(page, 'Stuur oma een kaartje');
+  assert.equal(await text(page, '#card-step'), 'Find a card and a pen.');
+  await page.tap('[data-screen=tasks]');
+  await more(page, 'Set aside for later', 'Stuur oma een kaartje');
+  await page.tap('[data-screen=now]');
+  await page.tap('#resume-aside');
+  assert.equal(await text(page, '#card-title'), 'Stuur oma een kaartje');
+  return page;
+});
+
+test('Ticking your last own step asks you to check it, not to start again', async () => {
+  const page = await phone();
+  await add(page, 'Clean my room');
+  await openScreen(page, 'tasks');
+  await more(page, 'Edit the steps', 'Clean my room');
+  for (const step of ['Open the window', 'Make the bed']) {
+    await page.fill('#substep-input', step); await page.tap('#substep-form button[type=submit]');
+  }
+  await page.locator('#substep-list input').nth(0).tap();
+  await page.locator('#substep-list input').nth(1).tap();
+  await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
+  await openScreen(page, 'now');
+  assert.equal(await text(page, '#card-step'), 'Check that it’s finished.');
+  await page.press('#start', 'Enter'); await page.tap('#step-done');
+  assert.equal(await text(page, '#close-heading'), 'That was the last step.');
+  return page;
+});
+
 test('Step chain: done gives the next step, keeps a mark, and can be undone', async () => {
   const page = await phone();
   await add(page, 'Write the report');
@@ -1175,16 +1307,17 @@ test('Step chain: done gives the next step, keeps a mark, and can be undone', as
   await page.tap('#step-done');
   await page.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Write three bullet points.');
   assert.equal(await text(page, '#focus-lead'), 'Step 2 of 5');
-  assert.equal(await page.locator('#trail i').count(), 1);
+  assert.equal(await page.locator('#trail i.done').count(), 1);
+  assert.equal(await page.locator('#trail i').count(), 5, 'one dot for each step');
   await page.tap('#focus-undo button');
   assert.equal(await text(page, '#focus-step'), 'Open the document and type the title.');
-  assert.equal(await page.locator('#trail i').count(), 0);
+  assert.equal(await page.locator('#trail i.done').count(), 0);
   await page.tap('#step-done'); await page.waitForTimeout(500); await page.tap('#step-done');
-  await page.waitForFunction(() => document.querySelectorAll('#trail i').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('#trail i.done').length === 2);
   await page.waitForTimeout(200);
   await page.reload();                              // closing the app keeps the place
   assert.equal(await text(page, '#focus-step'), 'Turn one bullet into a sentence.');
-  assert.equal(await page.locator('#trail i').count(), 2);
+  assert.equal(await page.locator('#trail i.done').count(), 2);
   await page.waitForTimeout(100);
   const [task] = await stored(page, 'tasks');
   assert.deepEqual(task.substeps.map((step) => [step.text, step.done]),

@@ -194,6 +194,11 @@ async function add(page, title) {
   await page.waitForSelector('#sheet-capture', { state: 'hidden' });
   await page.tap('[data-screen=now]');
 }
+// A task's other actions are behind its "More" button.
+const more = async (page, action, title) => {
+  await page.getByRole('button', { name: `More: ${title}`, exact: true }).tap();
+  await page.getByRole('button', { name: `${action}: ${title}`, exact: true }).tap();
+};
 async function ownStep(page, step) {
   await page.tap('#frozen');
   await page.tap('#frozen-own');
@@ -306,7 +311,7 @@ test('Conflicts: different fields both survive, the later change to one field wi
   await a.offline(true); await b.offline(true);
   await ownStep(a, 'Step from A');                           // a changes the step
   await b.tap('[data-screen=tasks]');                        // b sets the task aside
-  await b.getByRole('button', { name: 'Set aside: Write the report' }).tap();
+  await more(b, 'Set aside for later', 'Write the report');
   await a.offline(false); await a.waitForTimeout(6500);
   await b.offline(false); await b.waitForTimeout(6500);
   const row = psql(`select first_step || '|' || status from public.tasks where user_id = (select id from auth.users where email = 'clash@test.dev')`);
@@ -392,7 +397,7 @@ test('The status line follows the sync, and a delete erases the words everywhere
   await add(a, 'Burn after reading');
   await within10s(b, '#card-title', 'Burn after reading');
   await a.tap('[data-screen=tasks]');
-  await a.getByRole('button', { name: 'Delete: Burn after reading' }).tap();
+  await more(a, 'Delete', 'Burn after reading');
   await a.waitForTimeout(12_000);
   const mine = `public.tasks where user_id = (select id from auth.users where email = 'burn@test.dev')`;
   assert.equal(psql(`select status || ':' || title from ${mine}`), 'done:');
@@ -408,13 +413,13 @@ test('Steps within a task reach a second phone, and a tick there comes back', as
   await signedIn(b, 'steps@test.dev');
   await add(a, 'Write the report');
   await a.tap('[data-screen=tasks]');
-  await a.getByRole('button', { name: 'Steps: Write the report' }).tap();
+  await more(a, 'Edit the steps', 'Write the report');
   await a.fill('#substep-input', 'Open the file'); await a.tap('#substep-form button[type=submit]');
   await a.fill('#substep-input', 'Type the title'); await a.tap('#substep-form button[type=submit]');
   await a.goBack(); await a.tap('[data-screen=now]');
   await within10s(b, '#card-step', 'Open the file');
   await b.tap('[data-screen=tasks]');
-  await b.getByRole('button', { name: 'Steps: Write the report' }).tap();
+  await more(b, 'Edit the steps', 'Write the report');
   await b.locator('#substep-list input').first().tap();
   await within10s(a, '#card-step', 'Type the title');
 });
@@ -702,7 +707,7 @@ test('Open twice on one phone: neither copy overwrites the other', async () => {
   await b.goto(a.url());
   await b.waitForSelector('main:not([hidden])');
   await a.tap('[data-screen=tasks]');
-  await a.getByRole('button', { name: 'Set aside: Alpha' }).tap();
+  await more(a, 'Set aside for later', 'Alpha');
   await within10s(b, '#card-title', 'Beta');
   await b.tap('#frozen');
   await a.reload();

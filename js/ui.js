@@ -46,7 +46,7 @@ const screens = {};
 let currentScreen = null;
 
 // Screens without their own tab light up the tab they came from.
-const PARENT = { steps: 'tasks', coach: 'now' };
+const PARENT = { steps: 'now', coach: 'now' };
 
 export function defineScreen(name, render) { screens[name] = render; }
 export const screenName = () => currentScreen;
@@ -133,12 +133,19 @@ function setUpSheet(dialog) {
 // While there is something to go back from, one extra history entry catches the back action.
 let guarded = false;
 let onFocusBack = () => {};
+let onHomeBack = () => false;          // closes something open on Home; false if nothing was
 export function whenBackDuringFocus(callback) { onFocusBack = callback; }
+export function whenBackOnHome(callback) { onHomeBack = callback; }
 
-function guardBack() {
-  if (guarded || (!sheet && currentScreen === 'now')) return;
+export function holdBack() {
+  if (guarded) return;
   history.pushState({ guard: true }, '');
   guarded = true;
+}
+
+function guardBack() {
+  if (!sheet && currentScreen === 'now') return;
+  holdBack();
 }
 
 function goBack() {
@@ -146,7 +153,7 @@ function goBack() {
   if (sheet) dismissSheet();
   else if (currentScreen === 'focus') onFocusBack();
   else if (currentScreen !== 'now') show('now');
-  else { history.back(); return; }      // nothing left to close: really go back
+  else if (!onHomeBack()) { history.back(); return; }      // nothing left to close: really go back
   guardBack();
 }
 
@@ -178,16 +185,19 @@ function capTextSize() {
 }
 
 // A double tap must not also press whatever appears under the finger.
+const ONCE = '#step-done, #done-for-now, #park-open, #steps-start, #not-this, #sheet-close button';
 let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader
   const near = lastTap && event.timeStamp - lastTap.at < 350 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30;
-  if (near && (lastTap.inSheet || event.target.closest('#step-done, #done-for-now, #park-open, #steps-start, #sheet-close button'))) {
+  const button = event.target.closest('button');
+  const moved = button && lastTap?.button && button !== lastTap.button;       // another button is there now
+  if (near && (moved || lastTap.inSheet || event.target.closest(ONCE))) {
     event.stopPropagation();
     event.preventDefault();
     return;
   }
-  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, inSheet: Boolean(event.target.closest('#sheet-close')) };
+  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, button, inSheet: Boolean(event.target.closest('#sheet-close')) };
 }
 
 export function setUpUi() {

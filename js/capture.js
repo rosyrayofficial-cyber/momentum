@@ -8,6 +8,7 @@ import { askForStep } from './stepsheet.js';
 import { aiState, suggest } from './ai.js';
 import { askPlan } from './plan.js';
 import { openSteps } from './breakdown.js';
+import { inCrisis, showCare } from './care.js';
 
 let fromThought = null;     // set when a parked thought is becoming a task
 
@@ -26,6 +27,7 @@ export function openCapture({ thought = null, title = '' } = {}) {
   fromThought = thought;
   $('capture-title').value = (thought?.text ?? title).slice(0, 120);
   $('capture-shrink').checked = true;
+  $('capture-care').hidden = true;
   privacyLine();
   openSheet('sheet-capture', { focus: $('capture-title') });
 }
@@ -35,6 +37,7 @@ async function save(event) {
   if (busy) return;
   const title = $('capture-title').value.trim();
   if (!title) { $('capture-title').focus(); return; }
+  if (inCrisis(title)) { showCare($('capture-care')); return; }       // never a task, never sent
 
   const task = store.addTask(title);
   if (fromThought) store.resolveThought(fromThought, 'task');
@@ -111,5 +114,6 @@ function propose(task, standard, notes = '', first = null) {
 
 export function setUpCapture() {
   $('capture-form').addEventListener('submit', save);
+  $('capture-title').addEventListener('input', () => { $('capture-care').hidden = true; });
   $('capture-shrink').addEventListener('change', privacyLine);
 }

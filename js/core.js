@@ -51,8 +51,9 @@ export function feedbackLine(minutes, outcome) {
   const [after, alone] = RESULT[outcome] ?? ['.', ''];
   if (minutes === null) return `The timer ran out.${alone}`;
   const whole = Math.round(minutes);
-  const spent = whole < 1 ? 'under a minute' : whole === 1 ? '1 minute' : `${whole} minutes`;
-  return `You worked for ${spent}${after}`;
+  // A few seconds is still a start. Don't count them out loud.
+  if (whole < 1) return `You started${after}`;
+  return `You worked for ${whole === 1 ? '1 minute' : `${whole} minutes`}${after}`;
 }
 
 // ---------- The status line ----------

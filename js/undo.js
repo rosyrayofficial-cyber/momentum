@@ -3,7 +3,7 @@
 
 import { $, refresh } from './ui.js';
 
-let offer = null;       // { restore, expire, timer }
+let offer = null;       // { restore, expire, timer, deleted }
 
 function paint(label) {
   for (const bar of document.querySelectorAll('.undo')) {
@@ -22,8 +22,21 @@ function end(use) {
 }
 
 export function offerUndo(label, seconds, restore, expire = () => {}) {
+  let next = { restore, expire, deleted: label === 'Deleted.' ? 1 : 0 };
+  if (next.deleted && offer?.deleted) {
+    // A second delete must never make the first one final: Undo brings all of them back.
+    const before = offer;
+    clearTimeout(before.timer);
+    next = {
+      restore: () => { restore(); before.restore(); },          // newest first
+      expire: () => { before.expire(); expire(); },
+      deleted: before.deleted + 1,
+    };
+    offer = null;
+    label = `${next.deleted} deleted.`;
+  }
   end('expire');
-  offer = { restore, expire, timer: setTimeout(() => end('expire'), seconds * 1000) };
+  offer = { ...next, timer: setTimeout(() => end('expire'), seconds * 1000) };
   paint(label);
 }
 

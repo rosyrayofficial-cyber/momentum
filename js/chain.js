@@ -13,6 +13,7 @@ let ready = null;                // { key, answer } for the step after the one o
 
 const finished = (task) => (task.substeps ?? []).filter((step) => step.done);
 const keyOf = (task) => `${task.id}|${store.stepOf(task)}`;
+const timed = (minutes) => (minutes ? { minutes } : {});
 
 // The next step the person has already written themselves, if there is one.
 function planned(task) {
@@ -29,7 +30,7 @@ function lastOfOwn(task) {
 
 // Asks for the following step while this one is being done, so there's no wait.
 export function prepare(task) {
-  if (planned(task) || lastOfOwn(task) || aiState() !== 'ready' || ready?.key === keyOf(task)) return;
+  if (planned(task) || lastOfOwn(task) || store.stepOf(task) === store.FINISH_STEP || aiState() !== 'ready' || ready?.key === keyOf(task)) return;
   const done = [...finished(task).map((step) => step.text), store.stepOf(task)].slice(-10);
   ready = { key: keyOf(task), answer: suggest(task.title, '', done).then((data) => (data.step ? data : null)) };
 }
@@ -55,7 +56,7 @@ export function position(task) {
 // Gives the step that follows, or { end: true } after the last one.
 // Nothing is changed until the returned apply() is called.
 export async function following(task) {
-  if (lastOfOwn(task)) return { end: true };
+  if (lastOfOwn(task) || store.stepOf(task) === store.FINISH_STEP) return { end: true };
   const known = planned(task);
   let next = known ? { step: known } : null;
   if (!next) {
@@ -79,11 +80,11 @@ export async function following(task) {
     if (task.frozen_step && known) {
       changes = { frozen_step: null };                   // a warm-up step; the real one is still to do
     } else if (current && !task.frozen_step) {
-      steps = steps.map((step) => (step === current ? { ...step, done: true } : step));
+      steps = steps.map((step) => (step === current ? { ...step, done: true, ...timed(step.minutes ?? task.size_estimate) } : step));
       changes = { substeps: steps };
       if (!known) Object.assign(changes, { first_step: next.step, size_estimate: next.minutes ?? null });
     } else {
-      const done = [...steps.filter((step) => step.done), { text: store.stepOf(task), done: true }].slice(-KEEP);
+      const done = [...steps.filter((step) => step.done), { text: store.stepOf(task), done: true, ...timed(task.frozen_step ? 1 : task.size_estimate) }].slice(-KEEP);
       changes = {
         substeps: [...done, ...steps.filter((step) => !step.done)],
         frozen_step: null,

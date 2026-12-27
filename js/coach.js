@@ -9,6 +9,7 @@ import { aiState, ask } from './ai.js';
 import { startFocus } from './focus.js';
 import { openSteps } from './breakdown.js';
 import { openCapture } from './capture.js';
+import { CARE, inCrisis, openHelplines } from './care.js';
 
 const HELLO = 'Hello. Tell me what’s in the way, or tap one of these.';
 const messages = [{ text: HELLO }];
@@ -18,7 +19,7 @@ const KINDS = [
   ['behind', /behind|too late|missed|too much|achter/i],
   ['big', /too big|huge|overwhelm|so much|te groot|teveel/i],
   ['next', /what now|what next|what should|which one|wat nu/i],
-  ['start', /start|stuck|can.?t|motivat|procrastinat|tired|lazy|beginnen|vast/i],
+  ['start', /\bstart|\bstuck|\bcan[’']?t\b|motivat|procrastinat|\btired|\blazy|\bbeginnen|\bvast\b|geen zin|\bhelp\b/i],
 ];
 
 function say(text, action, mine = false) {
@@ -43,6 +44,16 @@ function draw() {
   $('chat-scroll').scrollTop = $('chat-scroll').scrollHeight;
 }
 
+// A button in an old message must not act on a task that has since gone.
+function ifStillOpen(task, use) {
+  return () => {
+    const fresh = store.openTasks().find((other) => other.id === task.id);
+    if (fresh) use(fresh);
+    else say('That one isn’t on your list anymore.', ['What now?', () => reply('next')]);
+  };
+}
+const startCurrent = () => (store.currentTask() ? startFocus(store.currentTask()) : openCapture());
+
 // The open task that takes the least to begin.
 const easiest = () => [...store.openTasks()].sort((a, b) => (a.size_estimate ?? 3) - (b.size_estimate ?? 3))[0];
 
@@ -54,23 +65,23 @@ function reply(kind) {
     // A step with no smaller version of its own is cut down by time instead.
     const own = !tiny.startsWith('Do just');
     const text = own ? `Let’s make it smaller. Only this: ${asClause(tiny)}`
-      : `Let’s make it smaller. Only ten seconds of this: “${store.stepOf(task)}” Then you may stop.`;
-    return say(text, ['Start 2 minutes', () => {
-      if (own) store.updateTask(task, { frozen_step: tiny });
-      startFocus(task, 2);
-    }]);
+      : `Let’s make it smaller. Just two minutes of this: “${store.stepOf(task)}” Then you may stop.`;
+    return say(text, ['Start 2 minutes', ifStillOpen(task, (fresh) => {
+      if (own) store.updateTask(fresh, { frozen_step: tiny });
+      startFocus(fresh, 2);
+    })]);
   }
   if (kind === 'next') {
-    return say(`For “${task.title}”, the next thing is to ${asClause(store.stepOf(task))}`, ['Start focusing', () => startFocus(task)]);
+    return say(`For “${task.title}”, the next thing is to ${asClause(store.stepOf(task))}`, ['Start focusing', ifStillOpen(task, (fresh) => startFocus(fresh))]);
   }
   if (kind === 'big') {
-    return say('A big thing is only small steps in a row. Here it is, piece by piece.', ['See the steps', () => openSteps(task)]);
+    return say('A big thing is only small steps in a row. Here it is, piece by piece.', ['See the steps', ifStillOpen(task, openSteps)]);
   }
   const one = easiest();
-  return say(`That happens, and nothing is lost. For today, “${one.title}” is enough. The rest can wait.`, ['Make that the one', () => {
-    store.makeCurrent(one);
+  return say(`That happens, and nothing is lost. For today, “${one.title}” is enough. The rest can wait.`, ['Make that the one', ifStillOpen(one, (fresh) => {
+    store.makeCurrent(fresh);
     show('now');
-  }]);
+  })]);
 }
 
 async function send(event) {
@@ -79,6 +90,7 @@ async function send(event) {
   if (!text) { $('coach-input').focus(); return; }
   $('coach-input').value = '';
   say(text, null, true);
+  if (inCrisis(text)) { say(CARE, ['Find a helpline', openHelplines]); return; }      // never sent
   const kind = KINDS.find(([, words]) => words.test(text))?.[0];
 
   if (aiState() === 'ready' && navigator.onLine) {
@@ -87,7 +99,7 @@ async function send(event) {
     const answer = await ask(text, task?.title ?? '');
     messages.splice(messages.indexOf(waiting), 1);
     if (answer) {
-      say(answer, task ? ['Start focusing', () => startFocus(store.currentTask())] : ['Add a task', () => openCapture()]);
+      say(answer, task ? ['Start focusing', startCurrent] : ['Add a task', () => openCapture()]);
       return;
     }
   }

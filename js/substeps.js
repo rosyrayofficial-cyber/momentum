@@ -5,11 +5,17 @@ import { $, announce, el, growField, openSheet, refresh } from './ui.js';
 import * as store from './store.js';
 import { offerUndo } from './undo.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
+import { shrink } from './steps.js';
 
 const MOST = 30;          // steps for one task
 let task = null;
 
-const save = (steps) => store.updateTask(task, { substeps: steps.length ? steps : null });
+function save(steps) {
+  store.updateTask(task, { substeps: steps.length ? steps : null });
+  if (steps.length || task.first_step !== store.FINISH_STEP) { store.afterTicking(task); return; }
+  const standard = shrink(task.title);                    // no steps left at all: start over
+  store.updateTask(task, { first_step: standard.step, size_estimate: standard.minutes });
+}
 
 function row(step, index) {
   const item = el('li');

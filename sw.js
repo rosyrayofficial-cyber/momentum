@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-20';
+const VERSION = 'momentum-21';
 
 const SHELL = [
   './',
@@ -14,13 +14,18 @@ const SHELL = [
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
   'public/images/celestial-panorama.webp',
+  'public/images/celestial-panorama-night.webp',
   'public/images/cloud-texture.webp',
   'public/images/flowing-cloud.png',
   'public/images/lotus.png',
   'public/images/onboarding.webp',
+  'public/images/onboarding-night.webp',
   'public/images/pagoda-mist.webp',
+  'public/images/pagoda-mist-night.webp',
   'public/images/sunrise.webp',
+  'public/images/sunrise-night.webp',
   'js/breakdown.js',
+  'js/care.js',
   'js/coach.js',
   'js/ready.js',
   'js/account.js',

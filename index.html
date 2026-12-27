@@ -50,6 +50,7 @@
   <link rel="modulepreload" href="js/substeps.js">
   <link rel="modulepreload" href="js/chain.js">
   <link rel="modulepreload" href="js/breakdown.js">
+  <link rel="modulepreload" href="js/care.js">
   <link rel="modulepreload" href="js/ready.js">
   <link rel="modulepreload" href="js/coach.js">
   <script type="module" src="js/app.js"></script>
@@ -79,7 +80,6 @@
         <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="50"/><circle id="today-fill" class="ring-fill" cx="60" cy="60" r="50" pathLength="1"/></svg>
         <span id="today-text"></span>
       </button>
-      <p id="sync-line" class="status"></p>
       <p id="reminder" class="status" hidden>Reminder: one small step today.</p>
     </header>
 
@@ -105,6 +105,7 @@
           <button type="button" data-example>Clean my room</button>
           <button type="button" data-example>Reply to an email</button>
         </div>
+        <button id="resume-aside" class="quiet" type="button" hidden>Resume your task</button>
       </div>
 
       <p id="card-note" class="note" role="status"></p>
@@ -115,8 +116,7 @@
           <button class="quiet" type="button">Undo</button>
         </div>
         <button id="start" class="primary" type="button">Start focusing</button>
-        <p id="start-time" class="hint"></p>
-        <button id="add-first" class="primary" type="button" hidden>Add it</button>
+        <button id="add-first" class="primary" type="button" hidden>Add my own task</button>
         <div id="frozen-choice" class="pair" hidden>
           <button id="frozen-use" class="primary" type="button">Use this step</button>
           <button id="frozen-own" class="secondary" type="button">Write my own</button>
@@ -128,6 +128,7 @@
         </div>
       </div>
     </article>
+    <p id="sync-line" class="status"></p>
   </div>
 
   <section id="today-plan" class="home-section" aria-labelledby="today-plan-heading">
@@ -153,16 +154,12 @@
 </main>
 
 <!-- One task, broken into small steps -->
-<main id="screen-steps" class="screen" hidden>
+<main id="screen-steps" class="screen steps" hidden>
   <div class="scroll">
     <button id="steps-back" class="back" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Home</button>
     <p class="label">Your goal</p>
     <h1 id="steps-title" class="screen-title" tabindex="-1"></h1>
-    <ul class="facts">
-      <li id="steps-count"></li>
-      <li id="steps-time"></li>
-      <li id="steps-level"></li>
-    </ul>
+    <p class="facts label"><span id="steps-count"></span><span id="steps-time"></span><span id="steps-level"></span></p>
     <div class="bar" aria-hidden="true"><span id="steps-bar"></span></div>
     <p id="steps-progress" class="label"></p>
     <p id="steps-status" class="muted" role="status"></p>
@@ -195,6 +192,7 @@
     <div id="ready-empty" class="empty" hidden>
       <img class="lotus" src="public/images/lotus.png" alt="" width="240" height="180">
       <p>Nothing is waiting. Add one thing when you’re ready.</p>
+      <button id="ready-aside" class="secondary" type="button" hidden>Resume your task</button>
     </div>
   </div>
   <div class="actions pinned">
@@ -222,11 +220,12 @@
   <p id="focus-cheer" class="focus-cheer"></p>
   <p id="focus-want" class="focus-cheer" hidden></p>
   <p id="focus-note" class="note" role="status"></p>
-  <div id="focus-undo" class="undo" hidden>
-    <p class="undo-text" role="status"></p>
-    <button class="quiet" type="button">Undo</button>
-  </div>
+  <div class="focus-art" aria-hidden="true"></div>
   <div class="focus-actions">
+    <div id="focus-undo" class="undo" hidden>
+      <p class="undo-text" role="status"></p>
+      <button class="quiet" type="button">Undo</button>
+    </div>
     <button id="step-done" class="primary" type="button">Done, next step</button>
     <div class="spread">
       <button id="park-open" class="secondary" type="button">Save a thought</button>
@@ -271,22 +270,23 @@
     <h1 class="screen-title" tabindex="-1">Insights</h1>
     <div id="weekly" class="offer" hidden>
       <p class="offer-text">What’s next week’s first step?</p>
-      <button id="weekly-add" class="secondary" type="button">Add it</button>
+      <button id="weekly-add" class="secondary" type="button">Add a task</button>
     </div>
     <p id="example-note" class="example-note" hidden>This is an example week. Yours appears after your first session.</p>
-    <ul id="stats" class="stats">
-      <li><span id="stat-minutes" class="stat-number"></span><span class="label">focus minutes this week</span></li>
-      <li><span id="stat-sessions" class="stat-number"></span><span class="label">sessions this week</span></li>
-      <li><span id="stat-done" class="stat-number"></span><span class="label">tasks finished</span></li>
-      <li><span id="stat-days" class="stat-number"></span><span id="stat-days-label" class="label"></span></li>
-    </ul>
-    <section id="chart-section" aria-labelledby="chart-heading">
-      <h2 id="chart-heading">Weekly focus</h2>
-      <figure class="panel">
-        <svg id="chart" class="chart" viewBox="0 0 280 120" role="img"></svg>
-      </figure>
-    </section>
-    <section aria-labelledby="days-heading">
+    <div id="week-summary">
+      <p class="headline"><span id="stat-minutes"></span> <span id="stat-minutes-label"></span></p>
+      <ul id="stats" class="stats">
+        <li><span id="stat-sessions" class="stat-number"></span><span id="stat-sessions-label" class="label"></span></li>
+        <li><span id="stat-done" class="stat-number"></span><span id="stat-done-label" class="label"></span></li>
+        <li><span id="stat-days" class="stat-number"></span><span id="stat-days-label" class="label"></span></li>
+      </ul>
+      <svg id="chart" class="chart" viewBox="0 0 280 120" role="img"></svg>
+    </div>
+    <div id="quiet-week" class="empty" hidden>
+      <img class="lotus" src="public/images/lotus.png" alt="" width="240" height="180">
+      <p>A quiet week so far. One small session is enough to begin.</p>
+    </div>
+    <section id="days-section" aria-labelledby="days-heading">
       <h2 id="days-heading">Last seven days</h2>
       <ul id="day-list" class="days"></ul>
     </section>
@@ -440,6 +440,7 @@
       <input id="capture-shrink" type="checkbox" role="switch" checked>
     </label>
     <p id="capture-ai" class="muted small" hidden></p>
+    <div id="capture-care" class="offer" role="alert" hidden></div>
     <button id="capture-save" class="primary" type="submit">Show my first step</button>
   </form>
 </dialog>
@@ -484,6 +485,19 @@
   <div class="stack"><button id="plan-skip" class="quiet" type="button">Skip</button></div>
 </dialog>
 
+<dialog id="sheet-task" class="sheet" aria-labelledby="task-heading">
+  <div class="sheet-top">
+    <h2 id="task-heading"></h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="rows">
+    <button id="task-see" type="button">See the steps</button>
+    <button id="task-edit" type="button">Edit the steps</button>
+    <button id="task-aside" type="button">Set aside for later</button>
+    <button id="task-delete" type="button">Delete</button>
+  </div>
+</dialog>
+
 <dialog id="sheet-substeps" class="sheet" aria-labelledby="substeps-heading">
   <div class="sheet-top">
     <h2 id="substeps-heading"></h2>
@@ -518,6 +532,7 @@
     <label for="park-text">What popped into your head? Write it down, then keep working.</label>
     <input id="park-text" type="text" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
     <p id="park-status" class="note" role="status"></p>
+    <div id="park-care" class="offer" role="alert" hidden></div>
     <button class="primary" type="submit">Save for later</button>
   </form>
 </dialog>

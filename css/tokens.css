@@ -11,14 +11,15 @@
   --beige: #EDE5D8;
   --gold: #C9A979;          /* fills. Too faint to write with. */
   --gold-soft: #E8DCC4;     /* the thin edge of a card */
-  --edge-gold: #8C6F40;     /* the outline of anything you can tap, and progress */
+  --edge-gold: #8C6F40;     /* progress, the current thing, and fields */
+  --line: #A48655;          /* the outline of anything else you can tap */
   --taupe: #A99A86;         /* decoration only */
   --sage: #AAB7A0;          /* decoration only */
   --ink: #39352F;
   --ink-soft: #6B6356;      /* the brand's #948A7C, darkened until small text is readable */
   --on-gold: #2B261E;
   --pressed: #EDE5D8;
-  --scrim: #39352F66;
+  --scrim: #5C4A2C59;
   --veil: #FFFFFFE6;        /* a card laid over artwork */
   --shadow: 0 8px 24px #6B52221A;
 
@@ -26,10 +27,9 @@
   --fade-down: linear-gradient(#000 55%, transparent);
   --fade-up: linear-gradient(transparent, #000 45%);
   --fade-both: linear-gradient(transparent, #000 18%, #000 62%, transparent);
+  --fade-foot: linear-gradient(#000 calc(100% - 32px), transparent);   /* "there is more below" */
   --art-top: 72px;          /* how far the painting on Home sits below the top */
-  --art-opacity: 1;
-  --art-filter: none;
-  --art-blend: normal;
+  --cloud-opacity: 1;
 
   /* Spacing */
   --s1: 4px;
@@ -65,6 +65,7 @@
   --hair: 1px;
   --edge: 1px;
   --thick: 3px;
+  --mark: 2px;              /* the edge of the current thing */
   --tap: 48px;
   --tap-large: 56px;
   --dial: min(60vw, 232px);
@@ -79,15 +80,14 @@
   --beige: #3B372F;
   --gold-soft: #4B4333;
   --edge-gold: #C9A979;
+  --line: #9A835C;
   --taupe: #8D816F;
   --sage: #7F8C76;
   --ink: #F4EFE4;
   --ink-soft: #C6BDAC;
   --pressed: #3B372F;
-  --scrim: #0F0E0C99;
+  --scrim: #0F0C0899;
   --veil: #302D28E6;
   --shadow: 0 8px 24px #00000033;
-  --art-opacity: .3;
-  --art-filter: invert(1) hue-rotate(180deg) saturate(.6);
-  --art-blend: screen;
+  --cloud-opacity: .035;
 }

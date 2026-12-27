@@ -7,6 +7,7 @@ import { allowSleep, keepAwake } from './wakelock.js';
 import { openClose, openFinish, timeRanOut } from './close.js';
 import { signalEnd, signalStart } from './feedback.js';
 import { following, position, prepare } from './chain.js';
+import { inCrisis, showCare } from './care.js';
 import { dropUndo, offerUndo } from './undo.js';
 
 // Said under the ring. A new one for each step.
@@ -49,7 +50,7 @@ function render() {
   const task = store.findTask(session.task_id);
   const title = task?.title ?? '';
   $('step-done').hidden = !task;
-  renderTrail();
+  renderTrail(task);
   $('focus-cheer').textContent = CHEERS[doneCount() % CHEERS.length];
   $('focus-step').textContent = session.step;
   $('focus-lead').textContent = (task && position(task)) || 'Next step';
@@ -65,17 +66,21 @@ function render() {
   $('focus-want').textContent = want ? `Yours for this one: ${want}` : '';
 }
 
-// The steps done in this session. Kept so reopening the app shows the same marks.
+// The steps done in this session. Kept so reopening the app shows the same count.
 function doneCount() {
   const trail = store.prefs.get('trail');
   return trail?.id === session.id ? trail.count : 0;
 }
 const setCount = (of, count) => store.prefs.set('trail', { id: of.id, count });
 
-function renderTrail() {
+// Dots: filled for done, ringed for this one. One for each step when the number is known.
+function renderTrail(task) {
   const count = doneCount();
   const words = el('span', 'visually-hidden', count === 1 ? '1 step done' : count ? `${count} steps done` : '');
-  $('trail').replaceChildren(words, ...Array.from({ length: Math.min(count, 8) }, () => el('i')));
+  const known = /^Step (\d+) of (\d+)$/.exec((task && position(task)) || '');
+  const [at, total] = known ? [Number(known[1]) - 1, Number(known[2])] : [count, count];
+  const dots = total > 1 && total <= 12 ? total : Math.min(count, 8);
+  $('trail').replaceChildren(words, ...Array.from({ length: dots }, (_, i) => el('i', i < at || dots !== total ? 'done' : i === at ? 'now' : '')));
 }
 
 let finding = false;
@@ -161,12 +166,14 @@ export function setUpFocus() {
   $('park-open').addEventListener('click', () => {
     $('park-text').value = '';
     $('park-status').textContent = '';
+    $('park-care').hidden = true;
     openSheet('sheet-park', { focus: $('park-text') });
   });
   $('park-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const text = $('park-text').value.trim();
     if (!text) { $('park-text').focus(); return; }
+    if (inCrisis(text)) { showCare($('park-care')); return; }
     store.parkThought(text, session);
     closeSheet();
     note('focus-note', 'Saved. Back to the task.');
