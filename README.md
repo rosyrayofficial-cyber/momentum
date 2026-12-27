@@ -8,7 +8,10 @@ Five tabs:
 - **Tasks:** everything you've added, parked thoughts and tasks you set aside. **More** holds the steps, set aside and delete.
 - **Focus:** pick 5, 10 or 25 minutes and start.
 - **Insights:** this week's focus minutes, sessions, finished tasks, your day streak, badges and what seems to work for you.
-- **Profile:** sign in to sync, sounds, export, delete.
+- **Profile:** sign in to sync, sound and motion, export, delete.
+
+Each finished step moves a golden ribbon further up a painted mountain, with a small chime. Finishing a
+whole task is celebrated at the temple on top. Both can be switched off.
 
 Adding a task breaks it into small steps. It works fully on the phone, syncs between phones when you sign in, and uses AI for steps and coaching once that is set up.
 
@@ -103,9 +106,9 @@ If you change any file yourself, also raise the number in `sw.js` and `js/versio
 
 ## What the evidence says
 
-- **Strong:** “When X, I will do Y in place Z” plans. A meta-analysis of 94 studies found a medium-to-large effect on reaching goals. The app asks for one when you add a task.
+- **Strong:** “When X, I will do Y in place Z” plans. A meta-analysis of 94 studies found a medium-to-large effect on reaching goals. The app can ask for one when you add a task (**Profile** → **Ask when I’ll do a new task**).
 - **Moderate:** writing down an intrusive thought with a specific plan reduces its pull. "Save a thought" is based on this, but it only saves the thought, so expect less.
-- **Thin:** sounds, colours, badges and streaks. Sounds and streaks start switched off. Insights shows what has gone with progress in your own record, which is not proof.
+- **Thin:** sounds, colours, animations, badges and streaks. Sound effects start on (one switch turns them off); background music and streaks start off. Insights shows what has gone with progress in your own record, which is not proof.
 
 ## The code
 
@@ -118,7 +121,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `js/substeps.js` | Steps within a task, and the thing you enjoy that goes with it |
 | `js/week.js`, `js/records.js` | The Insights screen, the streak and the badges, counted from your sessions |
 | `js/breakdown.js`, `js/ready.js`, `js/coach.js` | The steps of a task, the Focus tab and the coach |
-| `public/images/`, `tools/` | The paintings and icons, and the scripts that draw them ([artwork](docs/artwork.md)) |
+| `public/images/`, `public/sounds/`, `tools/` | The paintings, icons and sounds, and the scripts that make them ([artwork](docs/artwork.md)) |
 | `css/tokens.css` | Every colour, spacing step and type size ([why](docs/DESIGN.md)) |
 | `js/core.js` | The rules: which task is next, step checks, feedback and status wording |
 | `js/undo.js`, `js/plan.js`, `js/stepcheck.js` | Undo, the if-then plan, checking a typed step |
@@ -131,7 +134,9 @@ Plain HTML, CSS and JavaScript. No build step.
 | `supabase/schema.sql` | The database tables and privacy rules |
 | `js/ai.js`, `supabase/functions/shrink/` | AI first steps, plans and coach. `provider.ts` picks the AI company |
 | `js/ui.js` | Screens, sheets, back button, keyboard |
-| `js/feedback.js`, `js/habits.js` | Sound and vibration, streak and reminder |
+| `js/sound.js`, `js/habits.js` | Sounds and vibration, streak and reminder |
+| `js/mountain.js`, `js/ribbon.js`, `js/route.js` | The mountain and the ribbon that climbs it |
+| `js/completion.js`, `js/celebration.js`, `js/particles.js` | A finished step, a finished task, the sparks |
 | `js/now.js`, `focus.js`, `close.js`, `capture.js`, `stepsheet.js`, `tasks.js`, `settings.js`, `install.js` | One part of the app each |
 | `sw.js` | Makes the app open with no signal |
 | `tests/acceptance.cjs` | Browser tests: `npm install`, then `npm test` |

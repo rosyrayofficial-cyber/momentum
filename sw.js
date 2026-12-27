@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-22';
+const VERSION = 'momentum-23';
 
 const SHELL = [
   './',
@@ -13,13 +13,23 @@ const SHELL = [
   'fonts/hanken-grotesk.woff2',
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
-  'public/images/celestial-panorama.webp',
+  'public/images/bridge.webp',
   'public/images/cloud-texture.webp',
   'public/images/flowing-cloud.png',
-  'public/images/lotus.png',
-  'public/images/onboarding.webp',
-  'public/images/pagoda-mist.webp',
-  'public/images/sunrise.webp',
+  'public/images/lotus.webp',
+  'public/images/sky.webp',
+  'public/images/summit-birds.webp',
+  'public/images/summit-cloud.webp',
+  'public/images/summit-far.webp',
+  'public/images/summit-halo.webp',
+  'public/images/summit-light.webp',
+  'public/images/summit-peak.webp',
+  'public/sounds/ambient.mp3',
+  'public/sounds/focus_complete.mp3',
+  'public/sounds/focus_start.mp3',
+  'public/sounds/goal_complete.mp3',
+  'public/sounds/milestone.mp3',
+  'public/sounds/task_complete.mp3',
   'js/breakdown.js',
   'js/care.js',
   'js/coach.js',
@@ -35,7 +45,13 @@ const SHELL = [
   'js/core.js',
   'js/days.js',
   'js/db.js',
-  'js/feedback.js',
+  'js/completion.js',
+  'js/celebration.js',
+  'js/mountain.js',
+  'js/particles.js',
+  'js/ribbon.js',
+  'js/route.js',
+  'js/sound.js',
   'js/focus.js',
   'js/habits.js',
   'js/install.js',

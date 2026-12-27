@@ -8,7 +8,9 @@ import { setUpClose } from './close.js';
 import { setUpCapture } from './capture.js';
 import { setUpStepSheet } from './stepsheet.js';
 import { setUpTasks } from './tasks.js';
-import { setUpSettings } from './settings.js';
+import { applyMotion, setUpSettings } from './settings.js';
+import { setUpSound } from './sound.js';
+import { setUpCelebration } from './celebration.js';
 import { setUpInstall } from './install.js';
 import { startSync } from './sync.js';
 import { startReminders } from './habits.js';
@@ -23,6 +25,9 @@ import { setUpCoach } from './coach.js';
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
 setUpUi();
+applyMotion();
+setUpSound();
+setUpCelebration();
 setUpInstall();
 setUpNow();
 setUpFocus();
@@ -60,6 +65,8 @@ store.purgeWaiting();
 const running = store.runningSession();
 if (running) resumeFocus(running);
 else show('now', { moveFocus: false });
+// The mountain is painted first. The distance and the clouds follow it.
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('loaded')));
 
 store.whenOtherTabChanges(refresh);
 

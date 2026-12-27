@@ -6,6 +6,8 @@ import * as store from './store.js';
 import { offerUndo } from './undo.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
 import { shrink } from './steps.js';
+import { progressOf } from './chain.js';
+import { celebrateStep, snapshot } from './completion.js';
 
 const MOST = 30;          // steps for one task
 let task = null;
@@ -24,10 +26,12 @@ function row(step, index) {
   box.type = 'checkbox';
   box.checked = step.done;
   box.addEventListener('change', () => {
+    const [was, ghost] = [progressOf(task).done, box.checked ? snapshot(item) : null];
     save(task.substeps.map((other, at) => (at === index ? { ...other, done: box.checked } : other)));
     refresh();
     list();
     $('substep-list').querySelectorAll('input')[index]?.focus();
+    if (box.checked) celebrateStep({ ...progressOf(task), was, ghost });
   });
   label.append(box, el('span', step.done ? 'ticked' : '', step.text));
   const remove = el('button', 'quiet', 'Remove');

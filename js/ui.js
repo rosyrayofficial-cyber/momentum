@@ -1,6 +1,11 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
+import * as store from './store.js';
+
 export const $ = (id) => document.getElementById(id);
+
+// Less movement: asked for in Profile, or set on the phone itself.
+export const calm = () => store.prefs.get('calm', false) || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -53,6 +58,8 @@ export const screenName = () => currentScreen;
 
 export function show(name, { moveFocus = true } = {}) {
   const moved = currentScreen !== name;
+  // Later screens fade in. The first one is simply there, so it shows sooner.
+  if (moved && currentScreen) document.documentElement.classList.add('moved');
   currentScreen = name;
   for (const key of Object.keys(screens)) $(`screen-${key}`).hidden = key !== name;
   $('tabs').hidden = name === 'focus';
@@ -185,7 +192,7 @@ function capTextSize() {
 }
 
 // A double tap must not also press whatever appears under the finger.
-const ONCE = '#step-done, #done-for-now, #park-open, #steps-start, #not-this, #sheet-close button';
+const ONCE = '#step-done, #done-for-now, #park-open, #steps-start, #not-this, #sheet-close button, #celebrate button';
 let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader
@@ -197,7 +204,7 @@ function ignoreSecondTap(event) {
     event.preventDefault();
     return;
   }
-  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, button, inSheet: Boolean(event.target.closest('#sheet-close')) };
+  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, button, inSheet: Boolean(event.target.closest('#sheet-close, #celebrate')) };
 }
 
 export function setUpUi() {

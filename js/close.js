@@ -7,12 +7,14 @@ import { shrink, smallerStep } from './steps.js';
 import { leaveFocus, resumeFocus, startFocus } from './focus.js';
 import { openCapture } from './capture.js';
 import { sessionFinished } from './install.js';
-import { signalEnd, unlockSound } from './feedback.js';
+import { pulse, signalEnd, unlockSound } from './sound.js';
+import { celebrateStep } from './completion.js';
+import { celebrateGoal } from './celebration.js';
 import { streakLine } from './habits.js';
 import { feedbackLine } from './core.js';
 import { dropUndo, offerUndo } from './undo.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
-import { addOneMore } from './chain.js';
+import { addOneMore, position, progressOf } from './chain.js';
 
 let session = null;
 let task = null;
@@ -100,21 +102,34 @@ function saveOutcome(outcome, reason = null) {
   if (ended) return;
   ended = true;
   dropUndo();
-  // If the clock ran out, the end was already signalled.
+  // If the clock ran out, the end was already signalled. A finished task has its own sound.
   if (!timeUp) {
     unlockSound();
-    signalEnd();
+    if (outcome === 'finished') pulse();
+    else signalEnd();
   }
   leaveFocus();
   if (task?.frozen_step) store.updateTask(task, { frozen_step: null });
   if (outcome) sessionFinished();
 }
 
+// The task is done: celebrate it, then come back with what's next.
+function finishGoal() {
+  if (!task) { showNext('You did it. Next up'); return; }
+  const { done, total } = progressOf(task);
+  const goal = { id: task.id, title: task.title, total, from: total ? done / total : 0 };
+  const offer = finishTask();
+  celebrateGoal(goal, () => {
+    if (openSheetId() !== 'sheet-close') openSheet('sheet-close', { onDismiss: dismissed });
+    offer();
+    showNext('You did it. Next up');
+  });
+}
+
 function chooseOutcome(outcome) {
   saveOutcome(outcome);
   if (outcome === 'finished') {
-    if (task) finishTask();
-    showNext('You did it. Next up');
+    finishGoal();
   } else if (outcome === 'progressed') {
     // Working through ticked steps, the only question is whether this one is done.
     if (task && store.openSubstep(task)?.text === session.step) showPart('close-tick', 'Is that step done?', session.step);
@@ -145,14 +160,17 @@ function finishTask() {
   const [done, its] = [session, task];
   const before = { status: its.status, frozen_step: frozenBefore };
   store.updateTask(its, { status: 'done' });
-  offerUndo('Done.', 10, () => {
-    store.updateSession(done, { outcome: null, stuck_reason: null });
-    store.updateTask(its, before);
-    // Still in the sheet for that session: ask again.
-    if (session === done && openSheetId() === 'sheet-close') showPart('close-outcome', 'How did it go?', sessionLine());
-    else refresh();
-  });
-  announce('Done.');
+  // The task is saved as done at once. Undo is offered once the celebration is over.
+  return () => {
+    offerUndo('Done.', 10, () => {
+      store.updateSession(done, { outcome: null, stuck_reason: null });
+      store.updateTask(its, before);
+      // Still in the sheet for that session: ask again.
+      if (session === done && openSheetId() === 'sheet-close') showPart('close-outcome', 'How did it go?', sessionLine());
+      else refresh();
+    });
+    announce('Done.');
+  };
 }
 
 // ---------- Agreeing on the next step ----------
@@ -215,9 +233,11 @@ function offerSmallerStep(reason) {
 function tickStep() {
   const current = store.openSubstep(task);
   const minutes = current?.minutes ?? task.size_estimate;
+  const was = progressOf(task).done;
   store.updateTask(task, { substeps: task.substeps.map((step) => (step === current ? { ...step, done: true, ...(minutes ? { minutes } : {}) } : step)) });
   store.afterTicking(task);
   showNext('Next up');
+  celebrateStep({ ...progressOf(task), was, counted: Boolean(position(task)) || !store.openSubstep(task) });
 }
 
 function saveOwnStep(step) {

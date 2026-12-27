@@ -37,7 +37,8 @@ function themes() {
 const tests = [];
 const test = (name, run) => tests.push({ name, run });
 
-const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => ['--desk', '--card', '--ivory', '--beige', '--pressed'].map((paper) => [ink, paper])), ['--on-gold', '--gold']];
+const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => ['--desk', '--card', '--ivory', '--beige', '--pressed'].map((paper) => [ink, paper])), ['--on-gold', '--gold'],
+  ['--title', '--desk'], ['--title', '--card'], ['--on-gold', '--pill-top'], ['--on-gold', '--pill-foot']];
 // Outlines of things you can tap, progress rings and focus rings.
 const SHAPES = [...['--edge-gold', '--line', '--ink'].flatMap((line) => ['--desk', '--card', '--ivory'].map((paper) => [line, paper]))];
 

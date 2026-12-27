@@ -1,16 +1,20 @@
 // Settings. Everything optional starts switched off, except keeping the screen awake.
 
-import { $, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js';
+import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js';
 import * as store from './store.js';
 import * as cloud from './cloud.js';
 import { deleteEverything, startOver } from './sync.js';
 import { renderAccount, setUpAccount } from './account.js';
-import { canVibrate, chime, feedbackSettings, pulse, unlockSound } from './feedback.js';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js';
 import { canNotify } from './habits.js';
 import { VERSION } from './version.js';
 import { SESSION_MINUTES } from './timer.js';
 
-const SWITCHES = { 'start-sound': 'startSound', 'end-sound': 'endSound', vibrate: 'vibrate', streak: 'streak', bundle: 'bundle' };
+const SWITCHES = { effects: 'effects', music: 'music', vibrate: 'vibrate', streak: 'streak', bundle: 'bundle' };
+const OFF_AT_FIRST = ['askPlan', 'thoughts', 'calm'];
+
+// The phone's own setting is honoured by the styles; this class adds the choice made here.
+export const applyMotion = () => document.documentElement.classList.toggle('calm', calm());
 
 function renderReminder() {
   const time = store.prefs.get('reminder');
@@ -30,12 +34,14 @@ function render() {
   renderAccount();
   $('version').textContent = `Version ${VERSION}`;
   for (const [id, key] of Object.entries(SWITCHES)) $(id).checked = store.prefs.get(key, false);
-  $('volume').value = Math.round(feedbackSettings().volume * 100);
+  $('effects').checked = soundSettings().effects;
+  $('volume').value = Math.round(soundSettings().volume * 100);
   $('vibrate-row').hidden = !canVibrate;
   $('vibrate-none-row').hidden = canVibrate;
   $('vibrate-none').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Not available on iPhone' : 'Not available on this device';
   renderReminder();
-  for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, !['askPlan', 'thoughts'].includes(input.dataset.pref));
+  for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, !OFF_AT_FIRST.includes(input.dataset.pref));
+  applyMotion();
   $('badge-choices').hidden = !store.prefs.get('badges', true);
   $('weekly-day-row').hidden = !store.prefs.get('weekly', true);
   $('weekly-day').value = String(store.prefs.get('weeklyDay', 1));
@@ -108,11 +114,12 @@ function setUpOptions() {
   for (const [id, key] of Object.entries(SWITCHES)) {
     $(id).addEventListener('change', (event) => {
       store.prefs.set(key, event.target.checked);
+      if (key === 'music') updateMusic();
       if (!event.target.checked) return;
       // Turning one on plays it once, so you know what you chose.
-      if (key === 'startSound' || key === 'endSound') {
+      if (key === 'effects') {
         unlockSound();
-        chime(key === 'startSound' ? 'start' : 'end');
+        play('task_complete');
       }
       if (key === 'vibrate') pulse();
     });
@@ -120,9 +127,10 @@ function setUpOptions() {
   $('volume').addEventListener('change', (event) => {
     store.prefs.set('volume', Number(event.target.value) / 100);
     unlockSound();
-    chime('start');
+    updateMusic();
+    play('focus_start');
   });
-  // The extras. All start on; streak, reminder and the sounds above start off.
+  // The extras. Most start on; streak, reminder, music and reduced motion start off.
   for (const input of document.querySelectorAll('[data-pref]')) {
     input.addEventListener('change', () => { store.prefs.set(input.dataset.pref, input.checked); render(); });
   }

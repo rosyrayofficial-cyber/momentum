@@ -2,42 +2,20 @@
 
 import { $, defineScreen, el, screenName, show } from './ui.js';
 import * as store from './store.js';
-import { chainFor } from './steps.js';
+import { stepsOf } from './chain.js';
 import { aiState, plan } from './ai.js';
 import { startFocus } from './focus.js';
+import { createMountain } from './mountain.js';
 
 let taskId = null;
 let waitingFor = null;          // the task whose steps the AI is writing
+let mountain = null;
 const asked = new Set();
 
 export function openSteps(task) {
   taskId = task.id;
   show('steps');
   askForPlan(task);
-}
-
-// Everything known about the road through a task: your own steps if it has them,
-// otherwise the stored chain for this kind of task.
-export function stepsOf(task) {
-  const done = (task.substeps ?? []).filter((step) => step.done);
-  const minutesOf = (step) => step.minutes ?? (step.text === task.first_step ? task.size_estimate : null) ?? 2;
-  let open;
-  const current = store.usualStep(task);
-  if (store.openSubstep(task)) {
-    open = task.substeps.filter((step) => !step.done);
-  } else if (current === store.FINISH_STEP) {
-    open = [{ text: current }];
-  } else if (current === task.title && done.length) {
-    open = [{ text: 'Whatever is left' }];                  // the title is not a step
-  } else {
-    const chain = chainFor(task.title);
-    const used = new Set([...done.map((step) => step.text), current]);
-    const rest = chain.slice(Math.max(chain.indexOf(current), 0) + 1).filter((step) => !used.has(step));
-    open = [current, ...rest].map((text) => ({ text }));
-  }
-  const left = open.map((step) => ({ text: step.text, minutes: minutesOf(step) }));
-  if (task.frozen_step && left.length) left[0].warmUp = task.frozen_step;      // a way into this step, not another one
-  return { done: done.map((step) => ({ text: step.text, minutes: minutesOf(step) })), open: left };
 }
 
 // Signed in, the AI writes the rest of the steps once. They're kept on the task, so they sync.
@@ -79,6 +57,7 @@ function render() {
   $('steps-bar').style.width = `${Math.round(100 * done.length / total)}%`;
   $('steps-progress').textContent = `${done.length} of ${total} done`;
   $('steps-status').textContent = writing ? 'Writing the rest of your steps…' : '';
+  mountain.show({ id: task.id, done: done.length, total });
 
   const item = (step, index, state) => {
     const row = el('li', state);
@@ -97,6 +76,7 @@ function render() {
 }
 
 export function setUpBreakdown() {
+  mountain = createMountain($('steps-mountain'), 'full');
   defineScreen('steps', render);
   $('steps-back').addEventListener('click', () => show('now'));
   $('steps-start').addEventListener('click', () => {

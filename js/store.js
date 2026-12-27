@@ -201,7 +201,7 @@ export function startSession(task, minutes) {
     stuck_reason: null,
     parked_count: 0,
     cue_used: task.if_then_plan,
-    sound_on: prefs.get('startSound', false) || prefs.get('endSound', false),
+    sound_on: prefs.get('effects', !(prefs.get('startSound') === false && prefs.get('endSound') === false)) || prefs.get('music', false),
     vibration_on: prefs.get('vibrate', false) && /Android/.test(navigator.userAgent),
     streak_setting: prefs.get('streak', false),
     theme: 'light',

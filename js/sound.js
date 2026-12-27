@@ -1,0 +1,132 @@
+// Sound and vibration. Everything they signal is also shown on screen, so nothing is lost
+// without them. The sounds are the app's own, made by tools/sounds.py.
+
+import { prefs } from './store.js';
+
+export const soundSettings = () => ({
+  // On unless someone had already switched the old start and end sounds off.
+  effects: prefs.get('effects', !(prefs.get('startSound') === false && prefs.get('endSound') === false)),
+  music: prefs.get('music', false),
+  volume: prefs.get('volume', 0.6),
+  vibrate: prefs.get('vibrate', false),
+});
+
+export const canVibrate = /Android/.test(navigator.userAgent) && 'vibrate' in navigator;
+
+const EFFECTS = ['task_complete', 'focus_start', 'focus_complete', 'milestone', 'goal_complete'];
+const LOOP = 32;                       // seconds: the length of the ambient loop inside its file
+
+let context = null;
+let music = null;                      // 'loading', or the playing loop
+const loaded = new Map();
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms, null));
+
+function load(name) {
+  if (!loaded.has(name)) {
+    loaded.set(name, fetch(`public/sounds/${name}.mp3`)
+      .then((answer) => answer.arrayBuffer())
+      .then((data) => context.decodeAudioData(data))
+      .catch(() => { loaded.delete(name); return null; }));
+  }
+  return loaded.get(name);
+}
+
+// Phones only allow sound after a tap, so call this from inside one.
+export function unlockSound() {
+  const { effects, music: wanted } = soundSettings();
+  const Context = window.AudioContext ?? window.webkitAudioContext;
+  if ((!effects && !wanted) || !Context) return;
+  try {
+    // Mix with the user's own music, and stay quiet when the phone is on silent.
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+    context ??= new Context();
+    context.resume().catch(() => {});
+    if (effects) EFFECTS.forEach(load);
+    if (wanted) startMusic();
+  } catch { /* no sound on this phone */ }
+}
+
+export async function play(name, level = 1) {
+  const { effects, volume } = soundSettings();
+  if (!context || !effects || volume <= 0) return;
+  try {
+    // A locked phone would hold the sound and play it at a random later moment, so skip it.
+    await Promise.race([context.resume(), wait(300)]);
+    if (context.state !== 'running') return;
+    const buffer = await Promise.race([load(name), wait(900)]);
+    if (!buffer) return;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    gain.gain.value = volume * level;
+    source.connect(gain).connect(context.destination);
+    source.start();
+  } catch { /* never let a sound break anything */ }
+}
+
+// The quiet loop of wind and chimes behind the app, when asked for.
+function startMusic() {
+  if (music || !context) return;
+  music = 'loading';
+  load('ambient').then((buffer) => {
+    if (music !== 'loading') return;
+    if (!buffer || !soundSettings().music) { music = null; return; }
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    // The file holds a second of the loop either side, so the join can't be heard.
+    source.loopStart = 1;
+    source.loopEnd = 1 + LOOP;
+    gain.gain.setValueAtTime(0, context.currentTime);
+    gain.gain.linearRampToValueAtTime(soundSettings().volume * 0.7, context.currentTime + 4);
+    source.connect(gain).connect(context.destination);
+    source.start(0, 1);
+    music = { source, gain };
+  });
+}
+
+function stopMusic() {
+  const playing = music;
+  music = null;
+  if (!playing?.source) return;
+  playing.gain.gain.cancelScheduledValues(context.currentTime);
+  playing.gain.gain.setValueAtTime(playing.gain.gain.value, context.currentTime);
+  playing.gain.gain.linearRampToValueAtTime(0, context.currentTime + 0.6);
+  playing.source.stop(context.currentTime + 0.7);
+}
+
+// Call after the music switch or the volume changes.
+export function updateMusic() {
+  const { music: wanted, volume } = soundSettings();
+  if (!wanted) { stopMusic(); return; }
+  unlockSound();
+  if (music?.gain) music.gain.gain.setTargetAtTime(volume * 0.7, context.currentTime, 0.2);
+}
+
+// The first tap unlocks sound, whatever it was for, and starts the music if that is on. So a
+// session picked up again after closing the app still chimes.
+export function setUpSound() {
+  document.addEventListener('pointerup', unlockSound, { once: true, capture: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!context || !music) return;
+    if (document.visibilityState === 'hidden') context.suspend().catch(() => {});
+    else context.resume().catch(() => {});
+  });
+}
+
+export function pulse() {
+  if (canVibrate && soundSettings().vibrate) navigator.vibrate(40);
+}
+
+export function signalStart() {
+  unlockSound();
+  play('focus_start');
+  pulse();
+}
+
+export function signalEnd() {
+  play('focus_complete');
+  pulse();
+}

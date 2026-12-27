@@ -4,31 +4,39 @@
 :root {
   color-scheme: light;      /* one look, on every phone */
 
-  /* "Celestial": ivory paper, white cards, champagne gold. */
-  --desk: #FAF8F3;          /* the page */
-  --card: #FFFFFF;
-  --ivory: #F5F1E9;
-  --beige: #EDE5D8;
+  /* "Celestial": warm ivory, soft clouds, champagne gold. */
+  --desk: #FAF5EE;          /* the page, and the paper the pictures are painted on */
+  --card: #FFFDF9;
+  --ivory: #F5EEE3;
+  --beige: #EEE4D4;
   --gold: #C9A979;          /* fills. Too faint to write with. */
-  --gold-soft: #E8DCC4;     /* the thin edge of a card */
+  --gold-soft: #EBDFC8;     /* the thin edge of a card */
   --edge-gold: #8C6F40;     /* progress, the current thing, and fields */
-  --line: #A48655;          /* the outline of anything else you can tap */
-  --taupe: #A99A86;         /* decoration only */
-  --sage: #AAB7A0;          /* decoration only */
-  --ink: #39352F;
+  --line: #9C7E4E;          /* the outline of anything else you can tap */
+  --ink: #3B342A;
   --ink-soft: #6B6356;      /* the brand's #948A7C, darkened until small text is readable */
-  --on-gold: #2B261E;
-  --pressed: #EDE5D8;
+  --title: #6E5D43;         /* serif headings */
+  --on-gold: #2E2417;
+  --pill-top: #E4CDA4;
+  --pill-foot: #C9A676;
+  --glow: #FFE6B0;          /* light on the ribbon and from the summit */
+  --pressed: #EEE4D4;
   --scrim: #5C4A2C59;
-  --veil: #FFFFFFE6;        /* a card laid over artwork */
-  --shadow: 0 8px 24px #6B52221A;
+  --dusk: #4A3A2233;        /* the sky before a goal is celebrated */
+  --veil: #FFFDF9E6;        /* a card laid over artwork */
+  --wash: #FAF5EEF2;        /* behind the moment a step is done */
+  --shadow: 0 10px 28px #7A5A2A1C;
+
+  /* Painted light. app.css may not make gradients of its own. */
+  --pill: linear-gradient(180deg, var(--pill-top), var(--pill-foot));
+  --halo: radial-gradient(closest-side, #FFF0CBE6, #FBE4B666 55%, transparent);
+  --spark: radial-gradient(closest-side, #FFFDF5 20%, #E6C27C 60%, transparent);
+  --sunlight: radial-gradient(70% 45% at 55% 25%, #FFE9B8CC, transparent 70%);
 
   /* Masks that melt the artwork into the page. */
   --fade-down: linear-gradient(#000 55%, transparent);
-  --fade-up: linear-gradient(transparent, #000 45%);
-  --fade-both: linear-gradient(transparent, #000 18%, #000 62%, transparent);
   --fade-foot: linear-gradient(#000 calc(100% - 32px), transparent);   /* "there is more below" */
-  --art-top: 72px;          /* how far the painting on Home sits below the top */
+  --fade-window: linear-gradient(transparent, #000 16%, #000 80%, transparent);
 
   /* Spacing */
   --s1: 4px;

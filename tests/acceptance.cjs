@@ -10,7 +10,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 
 const ROOT = path.join(__dirname, '..');
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', webmanifest: 'application/manifest+json', mp3: 'audio/mpeg' };
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const MINUTE = 60_000;
 
@@ -40,7 +40,7 @@ async function phone(options = {}) {
   // People don't tap twice within a third of a second; neither does the test.
   const tap = page.tap.bind(page);
   page.tap = async (selector, options) => {
-    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|steps-start|keep-going|done-for-now|data-screen|add-|frozen|not-this|park-/.test(selector)) await page.waitForTimeout(370);
+    if (/close|celebrate|next-|finish|tick-|data-outcome|data-reason|step-done|steps-start|keep-going|done-for-now|data-screen|add-|frozen|not-this|park-/.test(selector)) await page.waitForTimeout(370);
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
@@ -53,6 +53,9 @@ async function phone(options = {}) {
   page.reload = async (opts) => { await reload(opts); await page.waitForSelector('main:not([hidden])'); };
   return page;
 }
+
+// Finishing a task is celebrated; Continue leads on to what's next.
+const finish = async (page, how = '[data-outcome=finished]') => { await page.tap(how); await page.tap('#celebrate [data-close]'); };
 
 async function add(page, title) {
   const first = await page.isVisible('#add-first');
@@ -173,7 +176,7 @@ test('Offline: open, park three thoughts, freeze, finish (3)', async () => {
     assert.equal(await text(page, '#focus-note'), 'Saved. Back to the task.');
   }
   await page.tap('#done-for-now');
-  await page.tap('[data-outcome=finished]');
+  await finish(page);
   await page.tap('#next-later');
   await page.waitForTimeout(100);
   const [session] = await stored(page, 'sessions');
@@ -263,11 +266,11 @@ test('Every way of closing a session ends on a next card', async () => {
   }
   assert.match(await text(page, '#next-step'), /\.$/);
   await page.tap('#next-start'); await page.tap('#done-for-now');
-  await page.tap('[data-outcome=finished]');
+  await finish(page);
   assert.equal(await text(page, '#close-heading'), 'You did it. Next up');
   assert.equal(await text(page, '#next-step'), 'Wash one plate.');
   await page.tap('#next-start'); await page.tap('#done-for-now');
-  await page.tap('[data-outcome=finished]');
+  await finish(page);
   assert.equal(await text(page, '#next-step'), 'Nothing else on the card.');
   await page.tap('#next-add');
   assert.equal(await page.isVisible('#sheet-capture'), true);
@@ -348,7 +351,8 @@ test('Text at 200%: nothing overflows sideways or overlaps (8)', async () => {
     n.scrollIntoView({ block: 'nearest' });       // very large text may need a scroll
     const r = n.getBoundingClientRect();
     const on = (x, y) => n.contains(document.elementFromPoint(x, y));
-    return on(r.left + 6, r.top + 6) && on(r.right - 6, r.bottom - 6);       // inside the rounded corners
+    const round = Math.min(r.height, r.width) / 2;                           // buttons have rounded ends
+    return on(r.left + round, r.top + 6) && on(r.right - round, r.bottom - 6) && on(r.left + 6, r.top + r.height / 2) && on(r.right - 6, r.top + r.height / 2);
   });
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/large-now.png` });
   await check('now');
@@ -400,7 +404,7 @@ test('Back during focus asks first; back closes sheets, then screens (13)', asyn
   assert.equal(await text(page, '#close-heading'), 'How did it go?');
   await page.tap('#sheet-close [data-close]');               // changed their mind
   assert.equal(await page.isVisible('#screen-focus'), true);
-  await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
+  await page.tap('#done-for-now'); await finish(page); await page.tap('#next-later');
   await page.tap('[data-screen=tasks]'); await page.tap('#add-task');
   await page.goBack(); await page.waitForTimeout(50);
   assert.equal(await page.isVisible('#sheet-capture'), false);
@@ -466,7 +470,7 @@ test('Android install prompt waits for a finished session (15)', async () => {
   await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })));
   await add(page, 'Write the report');
   assert.equal(await page.isVisible('#install'), false);
-  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await finish(page); await page.tap('#next-later');
   assert.equal(await page.isVisible('#install-yes'), true);
   return page;
 });
@@ -475,40 +479,82 @@ const openSettings = (page) => page.tap('#open-settings');
 
 test('Optional features start off; a phone in dark mode gets the same light look', async () => {
   const page = await phone({ colorScheme: 'dark' });
-  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(250, 248, 243)');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(250, 245, 238)');
   await openSettings(page);
-  for (const id of ['#start-sound', '#end-sound', '#streak', '#reminder-on']) assert.equal(await page.isChecked(id), false, id);
+  for (const id of ['#music', '#calm', '#streak', '#reminder-on']) assert.equal(await page.isChecked(id), false, id);
+  for (const id of ['#effects', '#celebrate-on']) assert.equal(await page.isChecked(id), true, id);
   assert.equal(await page.locator('input[name=theme]').count(), 0);
   return page;
 });
 
-test('Sound plays only when switched on: one note at start, two at the end', async () => {
-  const fake = () => {
-    window.notes = [];
-    window.AudioContext = class {
-      state = 'running'; currentTime = 0; destination = {};
-      resume() { return Promise.resolve(); }
-      createOscillator() { const o = { frequency: {}, connect: (n) => n, start: () => window.notes.push(o.frequency.value), stop() {} }; return o; }
-      createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (n) => n }; }
-    };
+// Stands in for the phone's sound system and notes which recording was played.
+const fakeAudio = () => {
+  window.played = [];
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, options) => {
+    const answer = await realFetch(url, options);
+    const name = /sounds\/(\w+)\.mp3/.exec(String(url))?.[1];
+    if (!name) return answer;
+    return { arrayBuffer: async () => Object.assign(new ArrayBuffer(8), { name, bytes: (await answer.arrayBuffer()).byteLength }) };
   };
-  const page = await phone({ clock: true, init: fake });
-  await longTimer(page);
-  await add(page, 'Write the report');
-  const notes = async () => { await page.clock.runFor(500); return page.evaluate(() => window.notes.splice(0)); };
-  await page.press('#start', 'Enter'); await page.clock.fastForward(26 * MINUTE);
-  assert.deepEqual(await notes(), [], 'silent by default');
-  await page.tap('[data-outcome=progressed]'); await page.tap('#next-later');
-  await openSettings(page); await page.tap('#start-sound'); await page.tap('#end-sound');
-  await notes();
+  const gain = () => ({ gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} }, connect: (node) => node });
+  window.AudioContext = class {
+    state = 'running'; currentTime = 0; destination = {};
+    resume() { return Promise.resolve(); }
+    suspend() { return Promise.resolve(); }
+    decodeAudioData(data) { return data.bytes > 1000 ? Promise.resolve({ name: data.name }) : Promise.reject(new Error('empty')); }
+    createGain() { return gain(); }
+    createBufferSource() {
+      const source = { connect: (node) => node, start: () => window.played.push(source.buffer.name), stop: () => window.played.push(`stop ${source.buffer.name}`) };
+      return source;
+    }
+  };
+};
+const heard = async (page) => { await page.waitForTimeout(300); return page.evaluate(() => window.played.splice(0)); };
+
+test('Sounds: effects on and music off at first, and each switch works on its own', async () => {
+  const page = await phone({ init: fakeAudio });
+  await add(page, 'Study for my final exams');
+  await heard(page);
+  await page.press('#start', 'Enter');
+  assert.deepEqual(await heard(page), ['focus_start']);
+  await page.tap('#step-done');
+  assert.deepEqual(await heard(page), ['task_complete']);
+  await page.waitForTimeout(1700);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
+  assert.deepEqual(await heard(page), ['focus_complete']);
+  await page.tap('#next-later');
+
+  await openSettings(page); await page.tap('#effects'); await page.tap('#music');
+  assert.deepEqual(await heard(page), ['ambient'], 'music starts when switched on');
   await page.tap('[data-screen=now]'); await page.press('#start', 'Enter');
-  assert.deepEqual(await notes(), [660]);
-  await page.clock.fastForward(25 * MINUTE);
-  assert.deepEqual(await notes(), [660, 880]);
-  await page.tap('[data-outcome=finished]');
-  assert.deepEqual(await notes(), [], 'no second end chime');
-  await page.clock.runFor(100);
-  assert.deepEqual((await stored(page, 'sessions')).map((s) => s.sound_on).sort(), [false, true]);
+  assert.deepEqual(await heard(page), [], 'no effects when they are off');
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#next-later');
+  await heard(page);
+  await openSettings(page); await page.tap('#music');
+  assert.deepEqual(await heard(page), ['stop ambient']);
+  await page.tap('#effects');
+  assert.deepEqual(await heard(page), ['task_complete'], 'turning them on plays one, so you know what you chose');
+  await page.tap('[data-screen=now]'); await page.press('#start', 'Enter');
+  assert.deepEqual(await heard(page), ['focus_start']);
+  assert.deepEqual((await stored(page, 'sessions')).map((s) => s.sound_on), [true, true, true]);
+  return page;
+});
+
+test('Sounds: a session picked up after reopening still chimes', async () => {
+  const page = await phone({ init: fakeAudio });
+  await page.tap('[data-example]'); await page.tap('#capture-save'); await page.tap('#steps-start');
+  await page.reload();
+  await heard(page);
+  await page.tap('#step-done');
+  assert.deepEqual(await heard(page), ['task_complete']);
+  return page;
+});
+
+test('Sounds: someone who had both old sounds off stays silent', async () => {
+  const page = await phone({ init: () => { localStorage.setItem('momentum.startSound', 'false'); localStorage.setItem('momentum.endSound', 'false'); } });
+  await openSettings(page);
+  assert.equal(await page.isChecked('#effects'), false);
   return page;
 });
 
@@ -516,7 +562,7 @@ test('Vibration: one pulse at start and end on Android, and a plain line on iPho
   const android = await phone({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile', init: () => { window.buzz = []; navigator.vibrate = (ms) => { window.buzz.push(ms); return true; }; } });
   await add(android, 'Write the report');
   await openSettings(android); await android.tap('#vibrate'); await android.evaluate(() => window.buzz.splice(0));
-  await android.tap('[data-screen=now]'); await android.press('#start', 'Enter'); await android.tap('#done-for-now'); await android.tap('[data-outcome=finished]');
+  await android.tap('[data-screen=now]'); await android.press('#start', 'Enter'); await android.tap('#done-for-now'); await finish(android);
   assert.deepEqual(await android.evaluate(() => window.buzz), [40, 40]);
   await android.context().close();
   const iphone = await phone({ userAgent: IPHONE });
@@ -685,7 +731,7 @@ test('A5: undoing "Finished" restores the task and takes back the outcome', asyn
   await add(page, 'Write the report');
   await page.tap('#frozen'); await page.tap('#frozen-use'); await tick(page);
   const before = await taskNamed(page, 'Write the report');
-  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await finish(page);
   assert.equal(await text(page, '#close-undo .undo-text'), 'Done.');
   assert.equal(await text(page, '#close-line'), 'You started and finished the task.');
   await page.locator('#close-undo button').tap();
@@ -805,7 +851,8 @@ test('Design: every screen uses at most three type sizes, all from the scale', a
   await page.tap('[data-screen=settings]'); await check('Settings');
   await page.tap('[data-screen=now]'); await page.press('#start', 'Enter'); await check('Focus');
   await page.tap('#done-for-now'); await check('How did it go');
-  await page.tap('[data-outcome=finished]'); await check('Next up');
+  await page.tap('[data-outcome=finished]'); await check('Celebration');
+  await page.tap('#celebrate [data-close]'); await check('Next up');
   return page;
 });
 
@@ -988,7 +1035,7 @@ test('Extra: the thing you enjoy is off at first, and shows only during its task
   assert.doesNotMatch(await page.locator('#screen-now').innerText(), /playlist/);
   await page.press('#start', 'Enter');
   assert.equal(await text(page, '#focus-want'), 'Yours for this one: my favourite playlist');
-  await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-start');
+  await page.tap('#done-for-now'); await finish(page); await page.tap('#next-start');
   assert.equal(await page.isVisible('#focus-want'), false);
   return page;
 });
@@ -1109,6 +1156,97 @@ test('An example to tap, its steps, and “Let’s begin” starts the focus', a
   return page;
 });
 
+// How far along the ribbon is drawn, from 0 to 1, on the mountain in `box`.
+const climbed = (page, box) => page.$eval(`${box} .r-silk`, (path) => (path.style.visibility === 'hidden' ? 0 : Math.round(1000 - parseFloat(path.style.strokeDashoffset)) / 1000));
+
+test('The ribbon stands exactly as far up the mountain as the steps done', async () => {
+  const page = await phone();
+  await page.tap('[data-example]'); await page.tap('#capture-save');
+  assert.equal(await climbed(page, '#steps-mountain'), 0);
+  await page.tap('#steps-start');
+  await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelector('#focus-lead').textContent === 'Step 2 of 5');
+  assert.equal(await climbed(page, '#focus-art'), 0.2);
+  await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelector('#focus-lead').textContent === 'Step 3 of 5');
+  assert.equal(await climbed(page, '#focus-art'), 0.4);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#next-later');
+  assert.equal(await climbed(page, '#home-mountain'), 0.4);
+  await page.tap('#card-steps');
+  assert.equal(await climbed(page, '#steps-mountain'), 0.4);
+  await page.tap('#steps-start'); await page.tap('#done-for-now');
+  await page.tap('[data-outcome=finished]');
+  assert.equal(await climbed(page, '#celebrate-scene'), 1);
+  return page;
+});
+
+test('A step done: the gold ring says how far, then gets out of the way', async () => {
+  const page = await phone();
+  await page.tap('[data-example]'); await page.tap('#capture-save'); await page.tap('#steps-start');
+  await page.tap('#step-done');
+  assert.equal(await text(page, '.completion-title'), 'Beautifully done.');
+  assert.equal(await text(page, '.completion-count'), '1 of 5 steps');
+  // It never blocks: the buttons under it still work while it shows.
+  await page.tap('#done-for-now');
+  assert.equal(await page.locator('#sheet-close[open]').count(), 1);
+  await page.waitForTimeout(1700);
+  assert.equal(await page.locator('.completion').count(), 0);
+  return page;
+});
+
+test('A finished task is celebrated, and Continue brings back what’s next', async () => {
+  const page = await phone();
+  await add(page, 'Write the report'); await add(page, 'Do the dishes');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
+  assert.equal(await text(page, '#celebrate-heading'), 'You made it.');
+  assert.equal(await text(page, '#celebrate-line'), 'Every small step brought you here.');
+  assert.equal(await text(page, '#celebrate-goal'), 'Write the report');
+  assert.equal((await taskNamed(page, 'Write the report')).status, 'done', 'saved before anyone presses Continue');
+  await page.tap('#celebrate [data-close]');
+  assert.equal(await text(page, '#close-heading'), 'You did it. Next up');
+  assert.equal(await text(page, '#close-undo .undo-text'), 'Done.');
+  // The back button closes a celebration the same way.
+  await page.tap('#next-start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
+  await page.goBack();
+  assert.equal(await page.locator('#celebrate[open]').count(), 0);
+  assert.equal(await text(page, '#next-step'), 'Nothing else on the card.');
+  return page;
+});
+
+test('Celebrations can be switched off', async () => {
+  const page = await phone();
+  await openSettings(page); await page.tap('#celebrate-on'); await page.tap('[data-screen=now]');
+  await page.tap('[data-example]'); await page.tap('#capture-save'); await page.tap('#steps-start');
+  await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelector('#focus-lead').textContent === 'Step 2 of 5');
+  assert.equal(await page.locator('.completion').count(), 0);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
+  assert.equal(await page.locator('#celebrate[open]').count(), 0);
+  assert.equal(await text(page, '#close-heading'), 'You did it.');
+  assert.equal(await text(page, '#close-undo .undo-text'), 'Done.');
+  return page;
+});
+
+test('Reduce motion holds everything still; without it the mountain moves', async () => {
+  const page = await phone({ reducedMotion: 'no-preference' });
+  const moving = () => page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length);
+  await page.tap('[data-example]'); await page.tap('#capture-save');
+  await page.waitForTimeout(600);
+  assert.ok(await moving() > 5, 'clouds and light drift');
+  await page.tap('#steps-back'); await openSettings(page); await page.tap('#calm'); await page.tap('[data-screen=now]');
+  await page.tap('#card-steps');
+  await page.waitForTimeout(300);
+  assert.equal(await moving(), 0);
+  await page.tap('#steps-start'); await page.tap('#step-done');
+  assert.equal(await text(page, '.completion-title'), 'Beautifully done.');
+  assert.equal(await moving(), 0);
+  await page.waitForTimeout(400);
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
+  assert.equal(await page.locator('#celebrate.arrived').count(), 1, 'the end of the scene, at once');
+  assert.equal(await moving(), 0);
+  return page;
+});
+
 test('Home: today’s plan lists up to three tasks, and the ring counts today', async () => {
   const page = await phone();
   assert.equal(await page.isVisible('#today-plan'), false);
@@ -1142,7 +1280,7 @@ test('Insights: an example week, clearly marked, until there is a real one', asy
   assert.equal(await page.isVisible('#example-note'), true);
   assert.match(await page.getAttribute('#chart', 'aria-label'), /^Example\./);
   await add(page, 'Write the report');
-  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-later');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await finish(page); await page.tap('#next-later');
   await page.tap('[data-screen=week]');
   assert.equal(await page.isVisible('#example-note'), false);
   assert.equal(await text(page, '#stat-sessions'), '1');
@@ -1359,7 +1497,7 @@ test('The gym chain reaches a real end, without any account', async () => {
   await page.tap('#step-done');
   assert.equal(await text(page, '#close-heading'), 'That was the last step.');
   assert.equal(await page.locator('#finish-steps li').count(), 7);
-  await page.tap('#finish-yes');
+  await finish(page, '#finish-yes');
   assert.equal(await text(page, '#close-heading'), 'You did it.');
   assert.equal((await stored(page, 'tasks'))[0].status, 'done');
   return page;

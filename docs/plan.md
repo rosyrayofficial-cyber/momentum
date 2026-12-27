@@ -166,3 +166,17 @@ switch in Settings. Choices made along the way:
 | "Which conditions go with finished sessions" | Time of day, plan or no plan, sound. Counts only, from 10 sessions on |
 
 Sub-steps and the enjoyable pairing came last, with two new columns (`substeps`, `want`). Both are set from a task's row in Tasks.
+
+## The reward system (27 December 2026)
+
+The owner asked for it ([their words](reward-system.md)). Choices made along the way, not yet
+approved:
+
+| Open point | Choice |
+| --- | --- |
+| The add-on says no ceremonies | The newer request wins; **Profile → Celebrations** turns them off |
+| What is a "goal"? | A task you added; its "tasks" are the steps of it |
+| Sounds on or off at first? | Effects on (the request's chime), background music off. Anyone who had turned both old sounds off stays silent |
+| "Every completed task advances" | Each finished step moves the ribbon by its share of the steps |
+| Framer Motion, Lottie, Rive | None: the app has no framework, so CSS and SVG animations |
+

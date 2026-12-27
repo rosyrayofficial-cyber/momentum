@@ -1,12 +1,14 @@
 // Focus: one step, a ring that empties as the time passes, and two ways out.
 
 import { $, announce, closeSheet, defineScreen, el, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
+import { createMountain } from './mountain.js';
+import { celebrateStep, snapshot } from './completion.js';
 import * as store from './store.js';
 import { SESSION_MINUTES, endsAt, fractionLeft, leftText, msLeft } from './timer.js';
 import { allowSleep, keepAwake } from './wakelock.js';
 import { openClose, openFinish, timeRanOut } from './close.js';
-import { signalEnd, signalStart } from './feedback.js';
-import { following, position, prepare } from './chain.js';
+import { signalEnd, signalStart } from './sound.js';
+import { following, position, prepare, progressOf } from './chain.js';
 import { inCrisis, showCare } from './care.js';
 import { dropUndo, offerUndo } from './undo.js';
 
@@ -16,6 +18,8 @@ const CHEERS = ['Just this one. The rest can wait.', 'Small is enough.', 'No rus
 let session = null;
 let ticking = null;
 let timeUp = false;
+let mountain = null;
+let climbDelay = 0;          // while the completion veil is up, the ribbon waits
 
 export function startFocus(task, minutes = store.prefs.get('minutes', SESSION_MINUTES)) {
   signalStart();          // first, while we're still inside the tap that allows sound
@@ -64,6 +68,7 @@ function render() {
   const want = store.prefs.get('bundle', false) ? store.findTask(session.task_id)?.want : null;
   $('focus-want').hidden = !want;
   $('focus-want').textContent = want ? `Yours for this one: ${want}` : '';
+  if (task) mountain.show({ id: task.id, ...progressOf(task), delay: climbDelay, trail: true });
 }
 
 // The steps done in this session. Kept so reopening the app shows the same count.
@@ -100,10 +105,14 @@ async function stepDone() {
   if (next.end) { openFinish(mine); return; }
 
   const [before, count] = [mine.step, doneCount()];
+  const [was, ghost] = [progressOf(task).done, snapshot(document.querySelector('.focus-text'))];
   const undo = next.apply();
   store.updateSession(mine, { step: store.stepOf(task) });
   setCount(mine, count + 1);
+  climbDelay = 1000;
   render();
+  climbDelay = 0;
+  celebrateStep({ ...progressOf(task), was, ghost, at: document.querySelector('.focus-dial'), counted: Boolean(position(task)) });
   const heading = $('focus-step');
   heading.classList.remove('rise');
   void heading.offsetWidth;                            // starts the slide again
@@ -152,6 +161,7 @@ function tick() {
 }
 
 export function setUpFocus() {
+  mountain = createMountain($('focus-art'), 'focus');
   defineScreen('focus', render);
   whenBackDuringFocus(() => openSheet('sheet-end'));
 

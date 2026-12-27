@@ -13,10 +13,13 @@ import { syncInfo } from './sync.js';
 import { syncStatus } from './core.js';
 import { offerUndo } from './undo.js';
 import { dayKey } from './days.js';
-import { openSteps, stepsOf } from './breakdown.js';
+import { openSteps } from './breakdown.js';
+import { progressOf, stepsOf } from './chain.js';
+import { createMountain } from './mountain.js';
 
 // Which "I'm frozen" step is showing. null means the normal card.
 let frozen = null;      // { taskId, index }
+let mountain = null;
 
 const minutesText = (minutes) => `About ${minutes} min`;
 
@@ -36,6 +39,8 @@ function renderHeader(task) {
   $('today-text').textContent = count ? `${wins} of ${SMALL_WINS} small wins today` : 'Your first small win is waiting';
   $('today-fill').style.strokeDashoffset = 1 - wins / SMALL_WINS;
   $('today-fill').style.opacity = wins ? 1 : 0;
+  $('today-count').textContent = wins ? `${wins}/${SMALL_WINS}` : '';
+  $('today').classList.toggle('none-yet', !wins);
 }
 
 // The first few tasks in order, each with its next step. Tapping one shows all its steps.
@@ -70,6 +75,7 @@ function render() {
 
   renderHeader(task);
   renderPlan();
+  mountain.show(task ? { id: task.id, ...progressOf(task) } : { done: 0, total: 0 });
   $('card-filled').hidden = !task;
   $('card-empty').hidden = Boolean(task);
   const aside = store.parkedTasks().at(-1);
@@ -203,6 +209,7 @@ export function renderStatus() {
 }
 
 export function setUpNow() {
+  mountain = createMountain($('home-mountain'), 'hero');
   defineScreen('now', render);
   $('start').addEventListener('click', () => start());
   $('card-steps').addEventListener('click', () => openSteps(store.currentTask()));

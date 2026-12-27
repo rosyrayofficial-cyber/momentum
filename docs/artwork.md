@@ -1,29 +1,33 @@
 # Artwork
 
-Seven pictures live in `public/images/`. **The ones there now are drawn by our own code
-(`tools/paint.cjs`), not made by an AI image generator.** They hold the places, so the app
-works and looks complete.
+**Everything in `public/images/` is drawn by our own code (`tools/art.py` and `tools/paint.cjs`),
+not made by an AI image generator.** The sounds are made by code too (`tools/sounds.py`).
+
+| File | What it is | Size |
+| --- | --- | --- |
+| `summit-peak.webp` | The mountain with its stairway and temple | 900×1200, transparent |
+| `summit-far.webp` | Distant peaks and floating islands | 720×960, transparent |
+| `summit-halo.webp` | The sun's halo behind the temple | 720×960, transparent |
+| `summit-light.webp` | Warm light that appears as you climb | 720×960, transparent |
+| `summit-cloud.webp` | One cloud bank, used left and right and moving | 720×288, transparent |
+| `summit-birds.webp` | Cranes | 720×512, transparent |
+| `lotus.webp` | A lotus on a cloud (Focus tab, empty screens) | 600×420, transparent |
+| `bridge.webp` | Bridge and pagoda at the foot of Insights | 780×364, transparent |
+| `sky.webp` | The top of Tasks and Insights | 780×451, transparent |
+| `cloud-texture.webp` | Very faint clouds behind the Focus tab and Profile | 480×480, tileable |
+| `flowing-cloud.png` | A gold cloud line on the coach button | 720×240, transparent |
 
 ## Replacing them with generated art
 
-Make them in any image tool, attach them to the chat, and they get cropped, shrunk and put in
-under the same file names. Nothing else in the app has to change.
+Make the pictures in any image tool that lets you use them in a public app, attach them to the chat,
+and they get cropped, shrunk and put in under the same names.
 
 Start every prompt with this, so the set looks like one hand painted it:
 
-> Delicate traditional Chinese landscape painting on silk, very high key: almost entirely white
-> and very light beige, champagne gold highlights, pale taupe ink washes, a hint of muted sage.
-> Soft atmospheric light. Ethereal, peaceful, luxurious, finely detailed. No text, no
-> calligraphy, no seals, no watermark, no border, no saturated colours, no dark areas.
+> Delicate traditional Chinese landscape painting on silk, very high key: almost entirely warm
+> ivory and light beige, champagne gold highlights, pale taupe ink washes. Soft atmospheric light.
+> Ethereal, peaceful, luxurious, finely detailed. No text, no calligraphy, no seals, no watermark,
+> no border, no saturated colours, no dark areas, plain pure white background.
 
-| File | Shape | Then add |
-| --- | --- | --- |
-| `celestial-panorama.webp` | wide, 3:2 | Tall misty peaks, floating islands carrying small temple pavilions, a soft white sea of clouds, warm sunlight from the upper right. Empty mist along the bottom third. |
-| `cloud-texture.webp` | square | A seamless, tileable background of soft white clouds. Extremely faint, no horizon, no objects. |
-| `pagoda-mist.webp` | wide, 2:1 | One many-storeyed pagoda on a floating peak, right of centre, small islands left, mist along the bottom, on a transparent (or plain white) background. |
-| `lotus.png` | square | One lotus flower with two leaves, on a plain pure white background, nothing else. |
-| `sunrise.webp` | wide, 3:2 | A pale golden sun rising behind layered distant mountains. |
-| `flowing-cloud.png` | wide, 3:1 | One stylised auspicious cloud in fine champagne gold line, on a plain pure white background. |
-| `onboarding.webp` | tall, 4:5 | A peaceful heavenly mountain landscape: a stone path climbing into clouds toward a small temple. Calm sky in the top third. |
-
-For the two PNGs and `pagoda-mist`, ask for a plain white background. The white is removed here.
+One thing to know: the ribbon and its way points follow the path in `js/route.js`, drawn to match
+the stairway on `summit-peak`. A new mountain picture needs that path redrawn to fit it.

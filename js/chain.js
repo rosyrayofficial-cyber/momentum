@@ -43,6 +43,36 @@ function stored(task) {
   return chain.slice(from).find((step) => !used.has(step)) ?? null;
 }
 
+// Everything known about the road through a task: your own steps if it has them,
+// otherwise the stored chain for this kind of task.
+export function stepsOf(task) {
+  const done = (task.substeps ?? []).filter((step) => step.done);
+  const minutesOf = (step) => step.minutes ?? (step.text === task.first_step ? task.size_estimate : null) ?? 2;
+  let open;
+  const current = store.usualStep(task);
+  if (store.openSubstep(task)) {
+    open = task.substeps.filter((step) => !step.done);
+  } else if (current === store.FINISH_STEP) {
+    open = [{ text: current }];
+  } else if (current === task.title && done.length) {
+    open = [{ text: 'Whatever is left' }];                  // the title is not a step
+  } else {
+    const chain = chainFor(task.title);
+    const used = new Set([...done.map((step) => step.text), current]);
+    const rest = chain.slice(Math.max(chain.indexOf(current), 0) + 1).filter((step) => !used.has(step));
+    open = [current, ...rest].map((text) => ({ text }));
+  }
+  const left = open.map((step) => ({ text: step.text, minutes: minutesOf(step) }));
+  if (task.frozen_step && left.length) left[0].warmUp = task.frozen_step;      // a way into this step, not another one
+  return { done: done.map((step) => ({ text: step.text, minutes: minutesOf(step) })), open: left };
+}
+
+// The same road, counted: how many steps are behind you, out of how many.
+export function progressOf(task) {
+  const { done, open } = stepsOf(task);
+  return { done: done.length, total: done.length + open.length };
+}
+
 // "Step 2 of 7", when the whole chain is known.
 export function position(task) {
   if (task.frozen_step) return '';

@@ -159,7 +159,7 @@ async function phone() {
   // People don't tap twice within a third of a second; neither does the test.
   const tap = page.tap.bind(page);
   page.tap = async (selector, options) => {
-    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|steps-start|keep-going|done-for-now|data-screen|add-|frozen|not-this|park-/.test(selector)) await page.waitForTimeout(370);
+    if (/close|celebrate|next-|finish|tick-|data-outcome|data-reason|step-done|steps-start|keep-going|done-for-now|data-screen|add-|frozen|not-this|park-/.test(selector)) await page.waitForTimeout(370);
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
@@ -266,7 +266,7 @@ test('Tasks made before signing in reach the account and a second phone (14)', a
   await b.tap('[data-screen=tasks]');
   await b.waitForFunction(() => document.querySelectorAll('#open-list li').length === 2, null, { timeout: 10_000 });
   await a.getByRole('button', { name: 'Not this one' }).tap();
-  await a.press('#start', 'Enter'); await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#next-later');
+  await a.press('#start', 'Enter'); await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#celebrate [data-close]'); await a.tap('#next-later');
   await b.waitForFunction(() => document.querySelectorAll('#open-list li').length === 1, null, { timeout: 10_000 });
 });
 
@@ -281,7 +281,7 @@ test('Offline work is kept and syncs later (3)', async () => {
   for (const thought of ['one', 'two', 'three']) {
     await a.tap('#park-open'); await a.fill('#park-text', thought); await a.tap('#park-form button[type=submit]');
   }
-  await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#next-later');
+  await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#celebrate [data-close]'); await a.tap('#next-later');
   await a.reload();                               // closed and reopened while still offline
   await a.offline(false);
   await a.waitForTimeout(6500);
@@ -450,7 +450,7 @@ test('Start over clears the account\'s tasks, keeps you signed in, and touches n
   await add(other, 'Not mine to clear');
   await signedIn(a, 'fresh@test.dev', { create: true });
   await add(a, 'Write the report');
-  await a.press('#start', 'Enter'); await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#next-later');
+  await a.press('#start', 'Enter'); await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#celebrate [data-close]'); await a.tap('#next-later');
   await settled(a); await settled(other);
   const id = userId('fresh@test.dev');
   await a.tap('[data-screen=settings]'); await a.tap('#over-open');

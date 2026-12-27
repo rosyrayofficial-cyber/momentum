@@ -1,51 +1,50 @@
 # Check on a real phone
 
-None of these have been run on a real phone yet. The browser tests cover most of the logic, but not how iOS behaves. Tick what works and write down what doesn't.
+None of these have been run on a real phone. The browser tests cover most of the logic, but not how
+iOS behaves. Tick what works and write down what doesn't.
 
-- [ ] **1. Cold start.** Open from the home-screen icon. The card appears within 1.5 seconds.
-- [ ] **2. One hand.** Reach Add, Start, "I'm frozen", "Not this one", Save a thought and Done for now with your thumb.
-- [ ] **3. No signal.** Airplane mode on. Open the app, start, save three thoughts, finish. All three are under Tasks. Turn airplane mode off: they reach the other phone.
-- [ ] **4. Lock screen.** Start, lock at some point, unlock at minute 12. It says 13 minutes left.
-- [ ] **5. Phone call** during a session. The time is still right after it.
-- [ ] **6. "I'm frozen" four times.** Three steps, then "That's the smallest one. Try it now."
-- [ ] **7. Keyboard.** Tap Add. The keyboard opens by itself and Save stays above it.
-- [ ] **8. Largest text.** Settings > Accessibility > Display & Text Size > Larger Text. Open the app again. Nothing overlaps.
-- [ ] **9. VoiceOver** reads the step before Start.
-- [ ] **10. Reduce Motion** on. Sheets appear without sliding.
-- [ ] **12. Low Power Mode.** The timer is right after five minutes.
-- [ ] **13. Swipe back from the left edge** during a session. It asks "End this session?"
-- [ ] **15. Install guide.** Shows in Safari the first time, and not in the installed app.
-- [ ] **Screen stays on** for a few minutes during a session without touching it.
-- [ ] **Sounds**, switched on in Settings: one note at Start, two at the end. Try with silent mode on too.
-- [ ] **Reminder.** Set it a minute ahead, then reopen the app: it shows on the card.
+**First, get the new version:** open the app, wait about ten seconds, switch to another app and back.
+**Profile** should say **Version 23** at the bottom. The home-screen icon stays the old one. Removing
+and adding the app again would show the new icon, but it deletes the tasks saved on the phone, so
+export or sign in first.
+
+## The new look
+
+- [ ] **Home.** The mountain sits behind the greeting; everything is easy to read, also outdoors.
+- [ ] **Start a task** with "Study for my final exams". The temple and ribbon show on its steps.
+- [ ] **A step done.** Tap "Done, next step": ring, sparks, chime, "Beautifully done.", then the
+      ribbon moves up the little mountain. It should feel smooth, not stuttery.
+- [ ] **A task finished.** The ribbon climbs to the temple, the clouds part, "You made it." and
+      Continue. Tap the picture halfway: it jumps to the end.
+- [ ] **Sounds.** With the silent switch off you hear chimes. With it on you hear nothing.
+- [ ] **Music.** Profile → Background music. It plays softly and loops without a click. It stops when
+      you switch away.
+- [ ] **Reduce motion.** Profile → Reduce motion (or iOS Settings → Accessibility → Motion). Nothing
+      moves.
+- [ ] **Celebrations off.** Profile → Celebrations. Steps and tasks finish quietly.
+- [ ] **Battery.** After ten minutes on Home the phone isn't warm.
+
+## Basics
+
+- [ ] **Cold start.** Open from the home-screen icon. The card appears within 1.5 seconds.
+- [ ] **One hand.** Reach Add, Start focusing, Make it smaller, Not this one, Done, next step and Stop
+      with your thumb.
+- [ ] **No signal.** Airplane mode on. Open the app, start, finish. Turn airplane mode off: changes
+      reach the other phone.
+- [ ] **Lock screen.** Start, lock, unlock at minute 3 of 5. It says 2 minutes left.
+- [ ] **Phone call** during a session. The time is still right after it.
+- [ ] **Make it smaller** a few times: smaller steps, then the last line.
+- [ ] **Keyboard.** Add a task: the keyboard opens by itself and the save button stays above it.
+- [ ] **Largest text.** iOS Settings → Accessibility → Larger Text. Open the app again: nothing
+      overlaps.
+- [ ] **VoiceOver** reads the step before Start.
+- [ ] **Swipe back from the left edge** during a session. It asks "End this session?"
+- [ ] **Screen stays on** during a session without touching it.
+- [ ] **Undo.** "Not this one", finishing a task and Delete can each be undone in time.
 - [ ] **Vibration** (Android only): one short buzz at start and end.
 
-After sync is set up:
+## With an account
 
-- [ ] **14. Two phones**, signed in to one account. Change something on one. It shows on the other within 10 seconds.
+- [ ] **Two phones**, one account. A change on one shows on the other within 10 seconds.
+- [ ] **AI steps.** Add "Clean the kitchen" while signed in: an AI suggestion appears.
 - [ ] **Sign in.** The keyboard doesn't cover the Sign in button.
-- [ ] **Clear enough?** You can tell at a glance what is a button, what is the task and what is the step.
-
-Added with the add-on:
-
-- [ ] **One card.** With lots of tasks, Now still shows one card.
-- [ ] **Undo.** "Not this one", "Finished the whole task" and Delete can each be undone, and you have time to reach Undo.
-- [ ] **Plan.** After adding a task, pick when you'll do it. It shows on the card. Skip also works.
-- [ ] **Keyboard on the plan.** Save plan stays above the keyboard.
-- [ ] **Resume.** End a session as "Got stuck", "Something interrupted me". The task is under Tasks, Resume.
-- [ ] **Vague step.** Type "Work on it" as a step. It asks before keeping it.
-- [ ] **Status line.** Airplane mode on: it says Offline (when signed in).
-
-Added with the design and the extras:
-
-- [ ] **Hold to start.** Hold the round button. A ring draws, then blue floods the screen. A quick tap does not start.
-- [ ] **Step chain.** Sign in, start, and tap "Done, next step" five times. Each step should make sense and appear almost at once.
-- [ ] **Water.** Leave a session running for a few minutes. The darker water sinks.
-- [ ] **New look.** Cobalt Start button. Text is comfortable to read outside.
-- [ ] **Bottom bar.** Four buttons fit, and each is easy to hit with one thumb.
-- [ ] **Two minutes.** Leave the card on screen for ten minutes. A two-minute version is offered.
-- [ ] **Saved thoughts.** Save one while focusing. After the session, make it a task or drop it.
-- [ ] **Week.** Today's session is counted.
-- [ ] **Switches.** Turn one extra off in Settings. It disappears.
-- [ ] **Steps.** In Tasks, press Steps, add two, and check the card shows them one at a time.
-- [ ] **Treat.** Switch it on in Settings. It shows only while working on that task.

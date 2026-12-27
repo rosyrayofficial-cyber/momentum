@@ -1,46 +1,31 @@
-# Finish animation and sound: your kit
+# Make it yours
 
-Nothing in the app has changed for this yet.
+The finish animation, the celebration and the sounds are built. These are the easy ways to change
+them.
 
-## 1. Paste this into the other AI
+## Your own sounds
 
-> I have a phone web app called Momentum. It helps someone who is procrastinating start one tiny
-> physical step, and then the next one. Its look is a calm Chinese celestial landscape: almost white
-> ivory, champagne gold, misty floating mountains and a pagoda, an elegant serif, and a gold ring as
-> the timer. I want a brilliant, satisfying moment when a step or task is finished, with sound.
->
-> Please give me:
-> 1. **Finish video:** a prompt I can paste into an AI video tool. It must be vertical 9:16,
->    2 to 3 seconds, with no words, people or known characters, and it should end on a plain colour.
-> 2. **Sound:** a short description, or a prompt for an AI sound tool, for a 1-second finish sound.
-> 3. **One idea** that would make me want to come back tomorrow, without points or guilt.
->
-> Keep it short and concrete.
+Attach MP3 files to the chat with these names. Only use sounds whose terms let you put them in a
+public app.
 
-## 2. Make the files
-
-| What | Format | Keep it |
+| File | Plays when | Keep it |
 | --- | --- | --- |
-| Video | MP4 (H.264), vertical | 2 to 3 seconds, under 2 MB |
-| Sound | MP3 | about 1 second, under 100 KB |
+| `task_complete.mp3` | A step is done | about 1 second |
+| `focus_start.mp3` | The timer starts | about 1 second |
+| `focus_complete.mp3` | The session ends | 2 seconds |
+| `milestone.mp3` | A task is half done | 2 seconds |
+| `goal_complete.mp3` | A whole task is finished | up to 6 seconds |
+| `ambient.mp3` | Background music, on a loop | about 30 seconds, loops cleanly |
 
-Only use a tool whose terms let you put the result in a public app.
+A prompt for an AI sound tool: *"Calm Chinese-inspired wind chimes and soft glass bells, a warm
+singing bowl, a little bamboo flute, airy and peaceful, no drums, no voices."*
 
-## 3. Bring it back
+## Your own pictures
 
-- **Video and sound:** attach the files in the chat, named `done.mp4` and `done.mp3`.
+See [artwork.md](artwork.md).
 
-I then add the files so they also work offline, and add a switch in
-Profile to turn the video and sound off.
-
-## If you want to change colours yourself
+## Colours
 
 All colours are in one file, `css/tokens.css`. On GitHub, open it, press the pencil, change a value,
 and press **Commit changes**. The app picks it up only after its version number goes up, so tell me
 afterwards and I'll publish it.
-
-## Good to know
-
-- On iPhone, the silent switch can mute the sound, so the video has to work without it.
-- Your earlier rules said no celebration moments. You've changed your mind, so I'll drop that rule
-  when we build this.

@@ -19,6 +19,9 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - Look: "Celestial" (`docs/design-direction.md`, rules in `docs/DESIGN.md`), newer than the brief and
   add-on on looks and features. The owner wants a wow effect.
 - The step chain ("Done, next step") was approved as an addition to the brief.
+- The reward system (`docs/reward-system.md`): a mountain that fills as steps are done, a small
+  moment per step, a celebration per task, and sounds. It wins over the add-on's "no ceremonies".
+- One look only. No dark theme.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 
 ## Working here

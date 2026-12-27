@@ -1,4 +1,4 @@
-/* Momentum, "Celestial": ivory paper, ink, champagne gold, and a painted sky kept in the background.
+/* Momentum, "Celestial": warm ivory, soft clouds, champagne gold, and a painted mountain you climb.
    Colours, spacing and type sizes come from tokens.css, which is loaded first. */
 
 @font-face {
@@ -71,10 +71,17 @@ ul, ol { list-style: none; }
 .sheet-top .icon-button svg { fill: none; }
 .logo-sun { fill: var(--gold); }
 .logo-halo { fill: none; stroke: var(--gold); stroke-width: 1; }
-.logo-mountain { fill: var(--card); stroke: var(--edge-gold); stroke-width: 1.6; stroke-linejoin: round; }
+.logo-mountain { fill: var(--beige); stroke: var(--edge-gold); stroke-width: 1.2; stroke-linejoin: round; }
+.logo-shade { fill: var(--gold); }
+.logo-snow { fill: var(--card); }
 .logo-line { fill: none; stroke: var(--edge-gold); stroke-width: 1.8; stroke-linecap: round; }
 .logo-small { width: 32px; height: 32px; flex: none; }
 .logo-large { width: 96px; height: 96px; }
+
+/* The gold that rings, bars and the ribbon are drawn with (the gradients are in index.html). */
+.gilt-deep, .bar-deep { stop-color: var(--edge-gold); }
+.gilt-light { stop-color: var(--line); }
+.bar-light { stop-color: var(--gold); }
 
 /* ---------- Controls ---------- */
 
@@ -100,24 +107,25 @@ button:disabled { opacity: .5; }
 .primary {
   width: 100%;
   min-height: var(--tap-large);
-  border-color: var(--edge-gold);
-  background: var(--gold);
+  border-color: var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--pill);
   color: var(--on-gold);
   font-weight: var(--bold);
   box-shadow: var(--shadow);
 }
-.secondary { min-height: var(--tap-large); font-weight: var(--medium); }
-.quiet { font-weight: var(--medium); }
+.secondary { min-height: var(--tap-large); border-radius: var(--radius-pill); font-weight: var(--medium); }
+.quiet { border-radius: var(--radius-pill); font-weight: var(--medium); }
 .icon-button { display: grid; place-items: center; flex: none; padding: 0; border-radius: var(--radius-pill); }
 .back { display: inline-flex; align-items: center; gap: var(--s1); margin-top: var(--s3); padding-inline: var(--s2) var(--s4); border-radius: var(--radius-pill); }
 .chip { display: inline-flex; align-items: center; gap: var(--s1); flex: none; padding-inline: var(--s3) var(--s2); border-radius: var(--radius-pill); font-weight: var(--medium); }
 
 @media (hover: hover) {
   button:hover:not(:disabled) { background: var(--ivory); }
-  .primary:hover:not(:disabled) { background: var(--gold); filter: brightness(1.04); }
+  .primary:hover:not(:disabled) { background: var(--pill); filter: brightness(1.03); }
 }
 button:active:not(:disabled) { background: var(--pressed); transform: scale(.985); }
-.primary:active:not(:disabled) { background: var(--gold); filter: brightness(.93); }
+.primary:active:not(:disabled) { background: var(--pill); filter: brightness(.94); }
 
 .spread { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2); }
 .pair { display: flex; flex-wrap: wrap; gap: var(--s2); }
@@ -202,28 +210,25 @@ p.switch-row { margin: 0; }
 }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(0px - var(--s4)); padding: 0 var(--s4) var(--s6); }
 
-/* A painting behind a screen. It never takes a touch, and it melts into the page. */
-.home-first::before, .ready::before, .insights::before, .steps::before, .focus-art::before, .profile::before, .coach::before {
+/* A painted sky behind a screen's title. It never takes a touch, and it melts into the page. */
+.ready::before, .insights::before, #screen-tasks::before, .profile::before, .coach::before {
   content: "";
   position: absolute;
   z-index: -1;
-  left: 0; right: 0;
+  left: 0; right: 0; top: 0;
   pointer-events: none;
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center top;
 }
-.ready::before, .insights::before, .steps::before {
-  top: 0;
-  aspect-ratio: 3 / 2;
-  background-image: url("../public/images/sunrise.webp");
+.insights::before, #screen-tasks::before {
+  aspect-ratio: 780 / 451;
+  background-image: url("../public/images/sky.webp");
   -webkit-mask-image: var(--fade-down);
   mask-image: var(--fade-down);
 }
-.insights::before { aspect-ratio: 5 / 2; }
-.steps::before { aspect-ratio: 3 / 1; }
-.profile::before, .coach::before {
-  top: 0; bottom: 0;
+.ready::before, .profile::before, .coach::before {
+  bottom: 0;
   background-image: url("../public/images/cloud-texture.webp");
   background-repeat: repeat;
   background-size: 20rem;
@@ -232,12 +237,13 @@ p.switch-row { margin: 0; }
   font-family: var(--serif);
   font-size: var(--type-34);
   font-weight: var(--medium);
+  color: var(--title);
   padding: var(--s6) 0 var(--s3);
   overflow-wrap: anywhere;
 }
 .back + .screen-title, .back + .label { padding-top: var(--s4); }
 .back + .label + .screen-title { padding-top: 0; }
-.scroll h2 { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); margin: var(--s8) 0 var(--s3); }
+.scroll h2 { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); color: var(--title); margin: var(--s8) 0 var(--s3); }
 #screen-tasks .scroll h2 { font-size: var(--type-20); }
 .scroll section > p + p { margin-top: var(--s2); }
 .section-help { margin-bottom: var(--s2); }
@@ -262,42 +268,43 @@ p.switch-row { margin: 0; }
   padding-top: env(safe-area-inset-top);
   padding-bottom: var(--s2);
 }
-.home-first::before {
-  top: var(--art-top);
-  margin-inline: calc(0px - var(--s4));
-  height: 64%;
-  background-image: url("../public/images/celestial-panorama.webp");
-  background-position: 68% top;
-  -webkit-mask-image: var(--fade-both);
-  mask-image: var(--fade-both);
-}
 .home-first.first-run { min-height: 100%; }
-.home-first.first-run::before { top: calc(var(--art-top) * 2); height: 48%; background-image: url("../public/images/onboarding.webp"); background-position: center 30%; }
 
-.hero { flex: 1 0 auto; padding: var(--s3) 0 var(--s4); }
+/* The greeting sits in the sky; the mountain for your task stands behind it, to the right. */
+.hero { position: relative; flex: 1 0 auto; padding: var(--s3) 0 var(--s4); }
+#home-mountain { position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(0px - var(--s4)); right: calc(0px - var(--s4)); -webkit-mask-image: var(--fade-foot); mask-image: var(--fade-foot); }
 .brand { display: flex; align-items: center; gap: var(--s2); font-size: var(--type-bar); color: var(--ink-soft); }
-.greeting { margin-top: var(--s2); font-family: var(--serif); font-size: var(--type-48); font-weight: var(--medium); line-height: var(--leading-heading); }
-.cheer { max-width: 16rem; color: var(--ink-soft); }
+.greeting { margin-top: var(--s2); font-family: var(--serif); font-size: var(--type-34); font-weight: var(--medium); line-height: var(--leading-heading); color: var(--title); }
+.cheer { max-width: 11rem; color: var(--ink-soft); }
+/* The day so far: a gold ring, never more than three small wins. */
 .today {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--s2);
+  gap: var(--s1);
+  max-width: 10rem;
   margin-top: var(--s3);
-  padding-inline: var(--s2) var(--s4);
-  border-radius: var(--radius-pill);
+  padding: var(--s3) var(--s3) var(--s2);
+  border-color: var(--gold-soft);
+  border-radius: var(--radius-card);
   background: var(--veil);
-  text-align: left;
-  font-size: var(--type-bar);
+  box-shadow: var(--shadow);
+  font-size: var(--type-16);
+  line-height: var(--leading-heading);
 }
-.today .ring { width: 44px; height: 44px; }
-.today .ring-track, .today .ring-fill { stroke-width: 12; }
+.today-ring { position: relative; display: grid; place-items: center; width: 88px; height: 88px; }
+.today-ring .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.today .ring-fill { stroke-width: 7; }
+.today-count { font-family: var(--serif); font-size: var(--type-28); color: var(--title); }
+.today-mark { display: none; width: 48px; height: 48px; }
+.today.none-yet .today-mark { display: block; }
 .status { margin-top: var(--s1); color: var(--ink-soft); }
 #sync-line { text-align: center; }
 #reminder { color: var(--ink); font-weight: var(--bold); }
 
 .home-section { flex: none; margin-top: var(--s6); }
 .home-section:last-of-type { margin-bottom: var(--s6); }
-.home-section h2 { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); margin-bottom: var(--s3); }
+.home-section h2 { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); color: var(--title); margin-bottom: var(--s3); }
 .plan-list { display: grid; gap: var(--s2); }
 .plan-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3) var(--s4); text-align: left; }
 .plan-number { display: grid; place-items: center; width: 32px; height: 32px; border: var(--hair) solid var(--gold); border-radius: 50%; font-family: var(--serif); }
@@ -305,7 +312,7 @@ p.switch-row { margin: 0; }
 .plan-step { display: block; color: var(--ink-soft); overflow-wrap: anywhere; }
 .coach-card { display: grid; justify-items: center; gap: var(--s1); width: 100%; padding: var(--s4); border-radius: var(--radius-card); text-align: center; }
 .coach-card img { opacity: .9; }
-.coach-title { font-family: var(--serif); font-size: var(--type-28); }
+.coach-title { font-family: var(--serif); font-size: var(--type-28); color: var(--title); }
 
 /* ---------- The card ---------- */
 
@@ -324,7 +331,7 @@ p.switch-row { margin: 0; }
 .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
 .card-head .card-title { flex: 1 1 10rem; }
 .card-title { min-width: 0; font-size: var(--type-16); font-weight: var(--medium); color: var(--ink-soft); }
-.card-title.big { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); color: var(--ink); }
+.card-title.big { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); color: var(--title); }
 /* The next step is the biggest thing on the card. The task above it says what it is for. */
 .card-next { margin-top: var(--s3); padding-top: var(--s3); border-top: var(--hair) solid var(--gold-soft); }
 .card-step { margin-top: var(--s1); font-size: var(--type-28); font-weight: var(--bold); line-height: var(--leading-heading); text-wrap: balance; }
@@ -369,10 +376,11 @@ p.switch-row { margin: 0; }
 /* ---------- Progress rings ---------- */
 
 .ring { transform: rotate(-90deg); overflow: visible; }
-.ring-track { fill: none; stroke: var(--beige); stroke-width: 4; }
+.ring-track { fill: none; stroke: var(--gold-soft); stroke-width: 9; }
 .ring-mark { fill: none; stroke: var(--gold); stroke-width: .6; }
-.ring-fill { fill: none; stroke: var(--edge-gold); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 0; }
-.dial { position: relative; flex: none; width: var(--dial); aspect-ratio: 1; margin: var(--s4) auto; }
+.ring-fill { fill: none; stroke: url(#gilt) var(--edge-gold); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+.dial { position: relative; isolation: isolate; flex: none; width: var(--dial); aspect-ratio: 1; margin: var(--s4) auto; }
+.dial::before { content: ""; position: absolute; z-index: -1; inset: calc(0px - var(--s6)); border-radius: 50%; background: var(--halo); pointer-events: none; }
 .dial > .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dial-text { position: absolute; inset: var(--s4); display: grid; place-content: center; justify-items: center; text-align: center; }
 .dial-number { font-size: var(--type-48); font-weight: var(--regular); line-height: var(--leading-heading); font-variant-numeric: lining-nums tabular-nums; }
@@ -382,6 +390,8 @@ p.switch-row { margin: 0; }
 .facts span + span::before { content: " · "; }
 .bar { height: 6px; margin: var(--s4) 0 var(--s1); overflow: hidden; border-radius: var(--radius-pill); background: var(--beige); }
 .bar span { display: block; height: 100%; width: 0; border-radius: var(--radius-pill); background: var(--edge-gold); }
+/* Short enough that the first step shows below it, whatever the notch and home bar take. */
+#steps-mountain { height: clamp(180px, calc(100vh - 500px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 340px); margin-inline: calc(0px - var(--s4)); }
 /* A path: one gold line joins the steps, and only the one to do now is boxed. */
 .timeline { position: relative; isolation: isolate; display: grid; gap: var(--s1); margin-top: var(--s3); }
 .timeline::before { content: ""; position: absolute; z-index: -1; top: var(--s6); bottom: var(--s6); left: 25px; width: var(--mark); background: var(--gold); }
@@ -396,20 +406,17 @@ p.switch-row { margin: 0; }
 
 /* ---------- Focus, before and during ---------- */
 
+.ready .screen-title, .ready .panel { text-align: center; }
 .ready .panel { overflow-wrap: anywhere; }
 .ready-step { font-weight: var(--bold); line-height: var(--leading-heading); overflow-wrap: anywhere; }
-.ready .dial { width: min(48vw, 188px); }
+.ready .dial { width: min(52vw, 200px); }
+.ready-lotus { width: 52%; margin-top: var(--s2); }
 
 .focus { padding-inline: var(--s6); padding-bottom: max(var(--s4), env(safe-area-inset-bottom)); text-align: center; }
-/* The painting takes whatever room is left between the words and the buttons. */
-.focus-art { position: relative; flex: 1 1 0; min-height: 0; margin-inline: calc(0px - var(--s6)); container-type: size; pointer-events: none; }
-.focus-art::before {
-  top: 0; bottom: 0;
-  background-image: url("../public/images/pagoda-mist.webp");
-  background-position: center bottom;
-  background-size: contain;
-}
-@container (max-height: 100px) { .focus-art::before { display: none; } }
+/* The mountain takes whatever room is left between the words and the buttons. */
+.focus-art { position: relative; flex: 1 1 0; min-height: 0; margin-inline: calc(0px - var(--s6)); container-type: size; }
+.mountain-focus { -webkit-mask-image: var(--fade-window); mask-image: var(--fade-window); }
+@container (max-height: 100px) { .mountain-scene { display: none; } }
 .focus-text { flex: none; padding-top: var(--s6); overflow-wrap: anywhere; }
 .focus-title { font-size: var(--type-16); margin-bottom: var(--s3); }
 .focus-step { margin-top: var(--s1); font-size: var(--type-34); font-weight: var(--bold); line-height: var(--leading-heading); }
@@ -418,7 +425,9 @@ p.switch-row { margin: 0; }
 .trail i { width: var(--s2); height: var(--s2); border: var(--hair) solid var(--edge-gold); border-radius: 50%; }
 .trail i.done { background: var(--edge-gold); }
 .trail i.now { width: var(--s3); height: var(--s3); border-width: var(--thick); }
-.focus-dial { margin-block: var(--s6) var(--s3); }
+/* The timer gives up some size on a short screen, so the mountain keeps its place. */
+.focus-dial { width: min(52vw, 208px, calc((100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * .22)); margin-block: var(--s4) var(--s2); }
+.focus-dial .ring-fill { stroke-width: 4; }
 .focus-dial .dial-text { background: var(--veil); border-radius: 50%; inset: var(--s6); box-shadow: var(--shadow); }
 .focus-left { line-height: var(--leading-heading); }
 .focus-left .dial-number { display: block; }
@@ -429,13 +438,11 @@ p.switch-row { margin: 0; }
 .focus-actions .spread > * { flex: 1 1 8rem; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .screen:not([hidden]) > .scroll, .home-first { animation: arrive .45s ease-out; }
+  .moved .screen:not([hidden]) > .scroll, .moved .home-first { animation: arrive .45s ease-out; }
   @keyframes arrive { from { opacity: 0; transform: translateY(var(--s2)); } }
   .focus.flood { animation: flood .7s cubic-bezier(.6, 0, .2, 1); }
   @keyframes flood { from { clip-path: circle(0 at 50% 80%); } to { clip-path: circle(150% at 50% 80%); } }
   .ring-fill { transition: stroke-dashoffset 1s linear; }
-  .focus-art::before { animation: breathe 9s ease-in-out infinite alternate; }
-  @keyframes breathe { to { transform: translateY(calc(0px - var(--s2))); } }
   .focus-step.rise, .trail i.now { animation: rise .45s cubic-bezier(.2, .9, .2, 1); }
   @keyframes rise { from { transform: translateY(var(--s8)); opacity: 0; } }
 }
@@ -457,14 +464,14 @@ p.switch-row { margin: 0; }
 
 /* ---------- Insights ---------- */
 
-.headline { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); line-height: var(--leading-heading); text-wrap: balance; }
+.headline { font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); line-height: var(--leading-heading); color: var(--title); text-wrap: balance; }
 .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s2); margin-block: var(--s3) var(--s4); padding-block: var(--s2); border-block: var(--hair) solid var(--gold-soft); text-align: center; }
 .stats li { display: grid; align-content: start; }
 .stat-number { font-family: var(--serif); font-size: var(--type-28); line-height: var(--leading-heading); }
 .stats .label { line-height: var(--leading-heading); }
 .example-note { margin-bottom: var(--s3); padding: var(--s2) var(--s4); border: var(--hair) dashed var(--edge-gold); border-radius: var(--radius); background: var(--card); color: var(--ink-soft); }
 .chart { display: block; width: 100%; height: auto; }
-.chart rect { fill: var(--gold); }
+.chart rect { fill: url(#gilt-bar) var(--gold); }
 .chart rect.today-bar { fill: var(--edge-gold); }
 .chart line { stroke: var(--gold-soft); stroke-width: 1; }
 .chart text { fill: var(--ink-soft); font-size: 12px; text-anchor: middle; }
@@ -476,11 +483,13 @@ p.switch-row { margin: 0; }
 .badge::before { content: "✦  "; color: var(--edge-gold); }
 #review-note { margin-top: var(--s2); }
 #weekly { margin-bottom: var(--s4); }
+/* A painted bridge at the foot of the page. */
+.bridge { display: block; width: calc(100% + var(--s8)); max-width: none; height: auto; margin-inline: calc(0px - var(--s4)); margin-top: var(--s6); }
 
 /* ---------- Profile ---------- */
 
 .identity { display: grid; justify-items: center; text-align: center; }
-.wordmark { font-family: var(--serif); font-size: var(--type-34); line-height: var(--leading-heading); }
+.wordmark { font-family: var(--serif); font-size: var(--type-34); line-height: var(--leading-heading); color: var(--title); }
 .profile section { margin-top: var(--s4); padding: var(--s4); border: var(--hair) solid var(--gold-soft); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow); }
 .profile .scroll h2 { margin: 0 0 var(--s2); }
 .profile section .switch-row + .switch-row, .profile section .muted + .switch-row,
@@ -536,7 +545,7 @@ p.switch-row { margin: 0; }
 :root.keyboard-open .sheet form > .pair { background: var(--desk); padding-block: var(--s1); }
 .sheet::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding-block: var(--s2); touch-action: none; }
-.sheet-top h2 { min-width: 0; font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); }
+.sheet-top h2 { min-width: 0; font-family: var(--serif); font-size: var(--type-28); font-weight: var(--medium); color: var(--title); }
 .sheet > p { margin-bottom: var(--s4); }
 .sheet form { display: grid; gap: var(--s2); }
 .sheet form > label:not(.switch-row) { color: var(--ink-soft); }
@@ -587,6 +596,130 @@ p.switch-row { margin: 0; }
 .done-steps { margin: var(--s2) 0 var(--s3); display: grid; gap: var(--s2); max-height: 30vh; overflow-y: auto; }
 .done-steps li::before { content: "✓  "; font-weight: var(--bold); color: var(--edge-gold); }
 
+/* ---------- The mountain ---------- */
+
+/* Painted layers stacked in one box, with the ribbon drawn over them. --climb is how far
+   up the goal is, from 0 to 1: the sky brightens and the temple lights as it rises. */
+.mountain { position: relative; overflow: hidden; pointer-events: none; }
+.mountain-scene { position: absolute; }
+.mountain-scene > * { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+.m-far { opacity: calc(.75 + .25 * var(--climb, 0)); }
+.m-halo { opacity: calc(.3 + .7 * var(--climb, 0)); }
+.m-peak { background-image: url("../public/images/summit-peak.webp"); }
+.m-light { opacity: calc((var(--climb, 0) - .45) / .55); }
+.complete .m-light { opacity: 1; }
+.mountain-scene > .m-cloud { inset: auto; width: 100%; aspect-ratio: 5 / 2; }
+/* The mountain shows first. The distance, light and clouds follow once the screen is up. */
+.loaded .m-far { background-image: url("../public/images/summit-far.webp"); }
+.loaded .m-halo { background-image: url("../public/images/summit-halo.webp"); }
+.loaded .m-light { background-image: url("../public/images/summit-light.webp"); }
+.loaded .m-cloud { background-image: url("../public/images/summit-cloud.webp"); }
+.loaded .m-birds { background-image: url("../public/images/summit-birds.webp"); }
+html:not(.loaded) .mountain-scene > :is(.m-far, .m-halo, .m-cloud, .m-birds) { opacity: 0; }
+.mountain-scene > .m-cloud.left { left: -29%; top: 82%; }
+.mountain-scene > .m-cloud.right { left: 48%; top: 86%; transform: scaleX(-1); }
+.mountain-scene > .m-birds { bottom: auto; height: 53.34%; }
+.m-route { width: 100%; height: 100%; overflow: visible; }
+
+/* White silk in the sky. */
+.m-hem { fill: none; stroke: var(--gold); stroke-width: 2; }
+.s-clear { stop-color: var(--card); stop-opacity: 0; }
+.s-white { stop-color: var(--card); stop-opacity: .96; }
+.t-bright { stop-color: var(--glow); stop-opacity: 1; }
+.t-warm { stop-color: var(--gold); stop-opacity: .7; }
+.t-clear { stop-color: var(--gold); stop-opacity: 0; }
+
+/* The ribbon: dots for the way still to go, then white silk edged in gold, as far as you are. */
+.r-ahead, .r-halo, .r-glow, .r-silk, .r-gleam { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.r-ahead { stroke: var(--line); stroke-width: 7; stroke-dasharray: 1 15; }
+.r-halo, .r-glow, .r-silk { stroke-dasharray: 1000 1000; }
+.r-halo { stroke: var(--glow); stroke-width: 56; opacity: .8; }
+.r-glow { stroke: var(--edge-gold); stroke-width: 26; }
+.r-silk { stroke: var(--card); stroke-width: 15; }
+.r-gleam { stroke: var(--glow); stroke-width: 11; stroke-dasharray: 34 2000; }
+.r-tip-core { fill: var(--glow); stroke: var(--edge-gold); stroke-width: 6; }
+.m-way { fill: var(--card); stroke: var(--edge-gold); stroke-width: 4; }
+.m-way.done { fill: var(--gold); }
+.m-way.next { fill: var(--glow); }
+
+/* Motes of light, and sparks thrown when the ribbon climbs. */
+.m-motes i { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--spark); opacity: .55; }
+.m-sparks i, .completion i { position: absolute; width: 12px; height: 12px; translate: -50% -50%; border-radius: 50%; background: var(--spark); opacity: 0; }
+.m-sparks i.large, .completion i.large { width: 18px; height: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .m-far, .m-halo, .m-light, .m-cloud, .m-birds { transition: opacity 1.2s ease; }
+  .mountain-focus .mountain-scene { transition: top .9s ease 1s; }
+  .m-cloud { animation: drift 14s ease-in-out infinite alternate; }
+  .m-cloud.right { animation-duration: 19s; }
+  .m-birds { animation: glide 11s ease-in-out infinite alternate; }
+  .m-motes i { animation: mote 9s ease-in-out infinite; }
+  @keyframes drift { to { translate: 5% 0; } }
+  @keyframes glide { to { translate: -2% -3%; } }
+  @keyframes mote { 0% { opacity: 0; } 25% { opacity: .9; } 75% { opacity: .5; } 100% { opacity: 0; translate: 0 -36px; } }
+}
+
+/* ---------- A step is done ---------- */
+
+.completion { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
+.completion::before { content: ""; position: absolute; inset: 0; background: var(--wash); }
+.completion-mark { position: absolute; width: 128px; height: 128px; translate: -50% -50%; }
+.completion-mark > * { position: absolute; }
+.completion-glow { inset: calc(0px - var(--s12)); border-radius: 50%; background: var(--halo); }
+.completion-ring { inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.completion-ring .ring-fill { stroke-width: 6; }
+.completion-tick { fill: none; stroke: var(--edge-gold); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; transform: rotate(90deg); transform-origin: 60px 60px; }
+.completion-words { position: absolute; left: 0; right: 0; display: grid; justify-items: center; padding-inline: var(--s6); text-align: center; }
+.completion-title { font-family: var(--serif); font-size: var(--type-34); font-weight: var(--medium); line-height: var(--leading-heading); color: var(--title); }
+.completion-count { color: var(--ink-soft); }
+.completion-ghost { position: absolute; margin: 0; padding: var(--s3) var(--s4); overflow: hidden; border: var(--hair) solid var(--gold-soft); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow); text-align: center; list-style: none; overflow-wrap: anywhere; opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .completion { animation: completion 1.6s ease both; }
+  .completion-glow { animation: bloom 1.2s ease-out both; }
+  .completion-words { animation: rise-in .5s .3s ease-out both; }
+  .completion-ghost { animation: ghost .55s ease-in both; }
+  @keyframes completion { 0% { opacity: 0; } 10% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes bloom { from { opacity: 0; scale: .5; } }
+  @keyframes rise-in { from { opacity: 0; translate: 0 var(--s4); } }
+  @keyframes ghost { from { opacity: 1; } to { opacity: 0; scale: .84; translate: 0 -40px; } }
+}
+
+/* ---------- A goal is reached ---------- */
+
+/* The whole screen: the mountain, the clouds that part, then the words. */
+.celebrate { inset: 0; height: 100%; max-height: none; padding: 0; overflow: hidden; border: 0; border-radius: 0; }
+.celebrate[open] { display: flex; flex-direction: column; }
+.celebrate::after { content: ""; position: absolute; inset: 0; background: var(--dusk); pointer-events: none; }
+.celebrate.arrived::after { opacity: 0; }
+#celebrate-scene { position: absolute; inset: 0; pointer-events: auto; }
+.celebrate-glow { position: absolute; inset: 0; background: var(--sunlight); opacity: 0; pointer-events: none; }
+.celebrate.arrived .celebrate-glow { opacity: 1; }
+.celebrate .sheet-top { position: relative; z-index: 1; justify-content: center; padding: max(var(--s4), env(safe-area-inset-top)) var(--s4) 0; }
+.celebrate-goal { padding: var(--s1) var(--s4); border-radius: var(--radius-pill); background: var(--veil); color: var(--title); text-align: center; }
+.celebrate-words { position: relative; z-index: 1; display: grid; gap: var(--s2); margin-top: auto; padding: var(--s6) var(--s6) max(var(--s6), env(safe-area-inset-bottom)); border-radius: var(--radius-card) var(--radius-card) 0 0; background: var(--veil); box-shadow: var(--shadow); text-align: center; }
+.celebrate-words h2 { font-family: var(--serif); font-size: var(--type-48); font-weight: var(--medium); line-height: var(--leading-heading); color: var(--title); }
+.celebrate-words p { margin-bottom: var(--s3); color: var(--ink-soft); }
+.celebrate-words h2, .celebrate-words p { opacity: 0; }
+.celebrate.arrived h2, .celebrate.arrived .celebrate-words p { opacity: 1; }
+.mountain-celebrate .m-cloud { animation: none; }
+.mountain-celebrate .mountain-scene > .m-cloud.left { left: -28%; top: 4%; }
+.mountain-celebrate .mountain-scene > .m-cloud.right { left: 26%; top: 9%; }
+.celebrate:not(.arrived) .m-light { opacity: 0; }
+.celebrate.arrived .mountain-scene > .m-cloud.left { translate: -80% 0; opacity: 0; }
+.celebrate.arrived .mountain-scene > .m-cloud.right { translate: 80% 0; opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate[open] { animation: fade-in .5s ease-out; }
+  .celebrate::after, .celebrate-glow { transition: opacity 1.8s ease; }
+  .celebrate .m-cloud { transition: translate 1.8s cubic-bezier(.5, 0, .3, 1), opacity 1.8s ease; }
+  .celebrate-words h2, .celebrate-words p { transition: opacity .9s ease .5s; }
+  @keyframes fade-in { from { opacity: 0; } }
+}
+
+/* "Reduce motion" in Profile: everything holds still. */
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }
+
 /* ---------- Large text and short phones ---------- */
 
 /* Sizes follow the phone's text size, held back so the step isn't pushed off the screen. */
@@ -595,8 +728,9 @@ p.switch-row { margin: 0; }
 .large-text .card-title, .large-text .focus-title { font-size: var(--type-14); }
 .large-text .card { padding-top: var(--s3); }
 .large-text .card-next { margin-top: var(--s2); padding-top: var(--s2); }
-.large-text .size, .large-text .dial .ring, .large-text .focus-art { display: none; }
+.large-text .size, .large-text .dial .ring, .large-text .dial::before, .large-text .focus-art, .large-text .today-ring, .large-text #home-mountain, .large-text #steps-mountain, .large-text .ready-lotus { display: none; }
 .large-text .greeting { font-size: var(--type-28); }
+.large-text .today { flex-direction: row; max-width: none; padding-block: var(--s1); border-radius: var(--radius-pill); }
 .large-text .cheer, .large-text .logo-small, .large-text #sync-line { display: none; }
 /* Nothing sticks over the step: the screen scrolls instead. */
 .large-text .focus-actions { position: static; }
@@ -617,8 +751,13 @@ p.switch-row { margin: 0; }
 /* On a short phone everything draws closer together. */
 @media (max-height: 700px) {
   .greeting { font-size: var(--type-28); }
-  .cheer { display: none; }
+  .cheer, .ready-lotus { display: none; }
   .hero { padding-block: var(--s2); }
+  .today { flex-direction: row; max-width: none; margin-top: var(--s2); padding: var(--s1) var(--s4) var(--s1) var(--s2); border-radius: var(--radius-pill); }
+  .today-ring { width: 40px; height: 40px; }
+  .today .ring-track, .today .ring-fill { stroke-width: 12; }
+  .today-count { font-size: var(--type-16); }
+  .today-mark { width: 24px; height: 24px; }
   .card-step { font-size: var(--type-20); }
   .focus .dial { width: 168px; }
   .focus-step { font-size: var(--type-28); }
@@ -628,7 +767,7 @@ p.switch-row { margin: 0; }
 /* A phone on its side: less decoration, and Focus goes side by side, timer left, step and buttons right. */
 @media (orientation: landscape) and (max-height: 500px) {
   .home-first { min-height: 0; }
-  .home-first::before, .brand, .greeting, .cheer, #sync-line, .coach .screen-title { display: none; }
+  #home-mountain, .brand, .greeting, .cheer, #sync-line, .coach .screen-title, #steps-mountain { display: none; }
   .hero { flex: none; padding-block: var(--s1); }
   .today { margin-top: 0; }
   body:has(> #screen-focus:not([hidden])) { max-width: 46rem; }
