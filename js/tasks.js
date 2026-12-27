@@ -4,6 +4,7 @@ import { $, announce, defineScreen, el, refresh, show } from './ui.js';
 import * as store from './store.js';
 import { openCapture } from './capture.js';
 import { offerUndo } from './undo.js';
+import { openSubsteps } from './substeps.js';
 
 function action(label, about, onClick) {
   const button = el('button', 'quiet', label);
@@ -64,6 +65,12 @@ function openRow(task, index) {
   main.addEventListener('click', () => choose(task));
 
   const buttons = [action('Set aside', task.title, () => store.parkTask(store.findTask(task.id))), remove(task)];
+  const steps = store.prefs.get('substeps', true);
+  const treat = store.prefs.get('bundle', false);
+  if (steps || treat) {
+    const label = steps && treat ? 'Steps and treat' : steps ? 'Steps' : 'Treat';
+    buttons.unshift(action(label, task.title, () => openSubsteps(store.findTask(task.id))));
+  }
   if (!onCard) {
     const use = mainAction(action('Do this one', task.title, () => {}));
     use.addEventListener('click', () => choose(task));

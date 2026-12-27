@@ -9,7 +9,7 @@ import { canVibrate, chime, feedbackSettings, pulse, unlockSound } from './feedb
 import { canNotify } from './habits.js';
 import { VERSION } from './version.js';
 
-const SWITCHES = { 'start-sound': 'startSound', 'end-sound': 'endSound', vibrate: 'vibrate', streak: 'streak' };
+const SWITCHES = { 'start-sound': 'startSound', 'end-sound': 'endSound', vibrate: 'vibrate', streak: 'streak', bundle: 'bundle' };
 
 function renderReminder() {
   const time = store.prefs.get('reminder');

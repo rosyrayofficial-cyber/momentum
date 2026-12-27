@@ -924,6 +924,51 @@ test('Streak: one missed day a week is free', async () => {
   return page;
 });
 
+test('Extra: steps within a task are shown one at a time and ticked off', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await openScreen(page, 'tasks');
+  await page.getByRole('button', { name: 'Steps: Write the report' }).tap();
+  for (const step of ['Open the file', 'Type the title', 'Write one sentence']) {
+    await page.fill('#substep-input', step); await page.tap('#substep-form button[type=submit]');
+  }
+  await page.getByRole('button', { name: 'Remove: Write one sentence' }).tap();
+  await page.locator('#substeps-undo button').tap();
+  assert.equal(await page.locator('#substep-list li').count(), 3);
+  await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
+  await openScreen(page, 'now');
+  assert.equal(await text(page, '#card-step'), 'Open the file');
+  assert.equal(await text(page, '#card-left'), 'Then 2 more steps.');
+  await page.tap('#start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
+  assert.equal(await text(page, '#close-heading'), 'Is that step done?');
+  await page.tap('#tick-yes');
+  assert.equal(await text(page, '#next-step'), 'Type the title');
+  await page.tap('#next-later');
+  assert.equal(await text(page, '#card-left'), 'Then 1 more step.');
+  await openScreen(page, 'settings'); await page.tap('[data-pref=substeps]'); await openScreen(page, 'now');
+  assert.equal(await text(page, '#card-step'), 'Open the document and type the title.');
+  return page;
+});
+
+test('Extra: the thing you enjoy is off at first, and shows only during its task', async () => {
+  const page = await phone();
+  await add(page, 'Write the report'); await add(page, 'Do the dishes');
+  await openScreen(page, 'settings');
+  assert.equal(await page.isChecked('#bundle'), false);
+  await page.tap('#bundle');
+  await openScreen(page, 'tasks');
+  await page.getByRole('button', { name: 'Steps and treat: Write the report' }).tap();
+  await page.fill('#want-input', 'my favourite playlist'); await page.tap('#want-form button');
+  await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
+  await openScreen(page, 'now');
+  assert.doesNotMatch(await page.locator('#screen-now').innerText(), /playlist/);
+  await page.tap('#start');
+  assert.equal(await text(page, '#focus-want'), 'Yours for this one: my favourite playlist');
+  await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]'); await page.tap('#next-start');
+  assert.equal(await page.isVisible('#focus-want'), false);
+  return page;
+});
+
 test('Settings shows the same version the offline copy was built from', async () => {
   const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
   assert.equal(read('js/version.js').match(/VERSION = (\d+)/)[1], read('sw.js').match(/momentum-(\d+)'/)[1]);

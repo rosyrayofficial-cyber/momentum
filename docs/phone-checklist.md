@@ -46,3 +46,5 @@ Added with the design and the extras:
 - [ ] **Saved thoughts.** Save one while focusing. After the session, make it a task or drop it.
 - [ ] **Week.** Today's session is counted.
 - [ ] **Switches.** Turn one extra off in Settings. It disappears.
+- [ ] **Steps.** In Tasks, press Steps, add two, and check the card shows them one at a time.
+- [ ] **Treat.** Switch it on in Settings. It shows only while working on that task.

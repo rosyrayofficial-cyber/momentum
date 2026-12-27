@@ -98,6 +98,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | --- | --- |
 | `index.html` | All screens and sheets |
 | `css/app.css` | The look. Colours are at the top |
+| `js/substeps.js` | Steps within a task, and the thing you enjoy that goes with it |
 | `js/week.js`, `js/records.js` | The Week screen, the streak and the badges, counted from your sessions |
 | `css/tokens.css` | Every colour, spacing step and type size ([why](docs/DESIGN.md)) |
 | `js/core.js` | The rules: which task is next, step checks, feedback and status wording |

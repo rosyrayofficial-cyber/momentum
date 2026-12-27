@@ -104,7 +104,7 @@ export function addTask(title) {
   return create('tasks', {
     title, notes: '', deadline: null, priority: 0, status: 'open',
     first_step: null, size_estimate: null, frozen_step: null,
-    cue: null, if_then_plan: null, frozen_count: 0, queue_at: Date.now(),
+    cue: null, if_then_plan: null, frozen_count: 0, queue_at: Date.now(), substeps: null, want: null,
   });
 }
 export const updateTask = (task, fields) => change('tasks', task, fields);
@@ -127,7 +127,7 @@ export const parkTask = (task) => updateTask(task, { status: 'parked' });
 // A delete only hides the thing at first. When the chance to undo has passed, its words
 // are erased. The empty row stays, so the other phone hears about it too.
 const ERASED = {
-  tasks: { title: '', notes: '', first_step: null, frozen_step: null, size_estimate: null, cue: null, if_then_plan: null },
+  tasks: { title: '', notes: '', first_step: null, frozen_step: null, size_estimate: null, cue: null, if_then_plan: null, substeps: null, want: null },
   parked_thoughts: { text: '' },
 };
 
@@ -162,7 +162,22 @@ export function purgeWaiting() {
 
 // The one next step to show. A step chosen while frozen is a temporary way in,
 // so it covers the real first step until the next session ends.
-export const stepOf = (task) => task.frozen_step ?? task.first_step ?? task.title;
+// The first step not yet ticked off, if the task has steps and they're switched on.
+export const openSubstep = (task) => (prefs.get('substeps', true) ? task.substeps?.find((step) => !step.done) ?? null : null);
+export const usualStep = (task) => openSubstep(task)?.text ?? task.first_step ?? task.title;
+export const stepOf = (task) => task.frozen_step ?? usualStep(task);
+
+// Puts new words on the step that's showing.
+export function setStep(task, text) {
+  const current = openSubstep(task);
+  change('tasks', task, {
+    frozen_step: null,
+    size_estimate: null,
+    ...(current
+      ? { substeps: task.substeps.map((step) => (step === current ? { ...step, text } : step)) }
+      : { first_step: text }),
+  });
+}
 
 // ---------- Sessions ----------
 

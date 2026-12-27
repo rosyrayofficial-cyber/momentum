@@ -11,7 +11,7 @@ const BATCH = 200;              // rows per request, so a big first upload doesn
 const COMMON = ['id', 'created_at', 'updated_at', 'device_id', 'field_times'];
 export const COLUMNS = {
   tasks: [...COMMON, 'title', 'notes', 'deadline', 'priority', 'status', 'first_step',
-    'size_estimate', 'frozen_step', 'cue', 'if_then_plan', 'frozen_count', 'queue_at'],
+    'size_estimate', 'frozen_step', 'cue', 'if_then_plan', 'frozen_count', 'queue_at', 'substeps', 'want'],
   sessions: [...COMMON, 'task_id', 'step', 'started_at', 'ended_at', 'planned_minutes', 'actual_minutes',
     'outcome', 'stuck_reason', 'parked_count', 'cue_used', 'sound_on', 'vibration_on', 'streak_setting',
     'theme', 'time_of_day', 'device_type'],

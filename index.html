@@ -47,6 +47,7 @@
   <link rel="modulepreload" href="js/plan.js">
   <link rel="modulepreload" href="js/records.js">
   <link rel="modulepreload" href="js/week.js">
+  <link rel="modulepreload" href="js/substeps.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -78,6 +79,7 @@
         <p id="card-step" class="card-step"></p>
       </div>
       <p id="card-size" class="size"></p>
+      <p id="card-left" class="plan"></p>
       <p id="card-plan" class="plan"></p>
     </div>
     <div id="card-empty" class="card-body" hidden>
@@ -123,6 +125,7 @@
     <p id="focus-left" class="focus-left"></p>
     <p id="focus-state" class="focus-left"></p>
   </div>
+  <p id="focus-want" class="focus-left" hidden></p>
   <p id="focus-note" class="note" role="status"></p>
   <div class="spread focus-actions">
     <button id="park-open" class="secondary" type="button">Save a thought</button>
@@ -223,6 +226,8 @@
       <label class="switch-row"><span>Ask when I’ll do a new task</span><input type="checkbox" role="switch" data-pref="askPlan"></label>
       <label class="switch-row"><span>“I’m frozen” button</span><input type="checkbox" role="switch" data-pref="frozenButton"></label>
       <label class="switch-row"><span>Offer a two-minute version</span><input type="checkbox" role="switch" data-pref="twoMinute"></label>
+      <label class="switch-row"><span>Steps within a task</span><input type="checkbox" role="switch" data-pref="substeps"></label>
+      <label class="switch-row"><span>Pair a task with something you enjoy</span><input id="bundle" type="checkbox" role="switch"></label>
       <label class="switch-row"><span>Save a thought while focusing</span><input type="checkbox" role="switch" data-pref="thoughts"></label>
       <label class="switch-row"><span>A line after each session</span><input type="checkbox" role="switch" data-pref="feedback"></label>
       <label class="switch-row"><span>What seems to work for you</span><input type="checkbox" role="switch" data-pref="review"></label>
@@ -332,6 +337,31 @@
   <div class="stack"><button id="plan-skip" class="quiet" type="button">Skip</button></div>
 </dialog>
 
+<dialog id="sheet-substeps" class="sheet" aria-labelledby="substeps-heading">
+  <div class="sheet-top">
+    <h2 id="substeps-heading"></h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="substeps-part">
+    <ul id="substep-list" class="substeps"></ul>
+    <div id="substeps-undo" class="undo" hidden>
+      <p class="undo-text" role="status"></p>
+      <button class="quiet" type="button">Undo</button>
+    </div>
+    <form id="substep-form" novalidate>
+      <label for="substep-input">Add a step</label>
+      <textarea id="substep-input" rows="1" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></textarea>
+      <button class="primary" type="submit">Add step</button>
+    </form>
+  </div>
+  <form id="want-form" novalidate hidden>
+    <label for="want-input">Something you enjoy, saved for this task only</label>
+    <input id="want-input" type="text" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <button class="secondary" type="submit">Save treat</button>
+    <p id="want-status" class="note" role="status"></p>
+  </form>
+</dialog>
+
 <dialog id="sheet-park" class="sheet" aria-labelledby="park-heading">
   <div class="sheet-top">
     <h2 id="park-heading">Save a thought</h2>
@@ -386,6 +416,11 @@
       <button id="close-step-other" class="secondary" type="button"></button>
     </div>
   </form>
+
+  <div id="close-tick" class="stack" hidden>
+    <button id="tick-yes" class="primary" type="button">Yes, tick it off</button>
+    <button id="tick-no" class="secondary" type="button">Not yet</button>
+  </div>
 
   <div id="close-next" hidden>
     <div id="close-undo" class="undo" hidden>

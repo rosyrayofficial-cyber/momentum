@@ -393,6 +393,23 @@ test('The status line follows the sync, and a delete erases the words everywhere
   await within10s(a, '#sync-line', 'Offline. Saved on this phone; will sync later');
 });
 
+test('Steps within a task reach a second phone, and a tick there comes back', async () => {
+  const [a, b] = [await phone(), await phone()];
+  await signedIn(a, 'steps@test.dev', { create: true });
+  await signedIn(b, 'steps@test.dev');
+  await add(a, 'Write the report');
+  await a.tap('[data-screen=tasks]');
+  await a.getByRole('button', { name: 'Steps: Write the report' }).tap();
+  await a.fill('#substep-input', 'Open the file'); await a.tap('#substep-form button[type=submit]');
+  await a.fill('#substep-input', 'Type the title'); await a.tap('#substep-form button[type=submit]');
+  await a.goBack(); await a.tap('[data-screen=now]');
+  await within10s(b, '#card-step', 'Open the file');
+  await b.tap('[data-screen=tasks]');
+  await b.getByRole('button', { name: 'Steps: Write the report' }).tap();
+  await b.locator('#substep-list input').first().tap();
+  await within10s(a, '#card-step', 'Type the title');
+});
+
 // ---------- AI first steps ----------
 
 async function capture(page, title) {

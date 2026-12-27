@@ -495,3 +495,13 @@ p.switch-row { margin: 0; }
 select { font: inherit; color: inherit; min-height: var(--tap); padding: var(--s2) var(--s3); border: var(--edge) solid var(--line); border-radius: var(--radius); background: var(--card); }
 #close-thoughts { display: grid; gap: var(--s2); margin-bottom: var(--s4); }
 .row-done { align-self: center; margin-right: auto; padding-left: var(--s1); font-weight: var(--bold); }
+
+/* ---------- Steps within a task ---------- */
+
+.substeps { list-style: none; display: grid; gap: var(--s2); margin-bottom: var(--s4); }
+.substeps li { display: flex; align-items: center; gap: var(--s2); border-bottom: var(--hair) solid var(--hairline); padding-bottom: var(--s2); }
+.substeps label { flex: 1; min-width: 0; justify-content: flex-start; overflow-wrap: anywhere; }
+.tick { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+.ticked { color: var(--ink-soft); text-decoration: line-through; }
+#substeps-undo { margin-bottom: var(--s2); }
+#want-form { margin-top: var(--s4); }

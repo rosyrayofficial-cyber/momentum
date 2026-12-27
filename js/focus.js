@@ -40,6 +40,10 @@ function render() {
   $('focus-step').textContent = session.step;
   $('focus-title').textContent = title === session.step ? '' : title;
   $('park-open').hidden = !store.prefs.get('thoughts', true);
+  // Offered only while working on the task it belongs to.
+  const want = store.prefs.get('bundle', false) ? store.findTask(session.task_id)?.want : null;
+  $('focus-want').hidden = !want;
+  $('focus-want').textContent = want ? `Yours for this one: ${want}` : '';
 }
 
 // Redraws from the clock. Missing a thousand ticks makes no difference.

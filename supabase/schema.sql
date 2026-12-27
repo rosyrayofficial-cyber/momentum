@@ -62,6 +62,10 @@ create table if not exists public.parked_thoughts (
   synced_at timestamptz not null default now()
 );
 
+-- Added after the first version. Running this file again brings an older table up to date.
+alter table public.tasks add column if not exists substeps jsonb;   -- [{"text": "…", "done": false}]
+alter table public.tasks add column if not exists want text;        -- something enjoyed only during this task
+
 create index if not exists tasks_sync on public.tasks (user_id, synced_at);
 create index if not exists sessions_sync on public.sessions (user_id, synced_at);
 create index if not exists parked_thoughts_sync on public.parked_thoughts (user_id, synced_at);
@@ -72,7 +76,8 @@ do $$
 declare item record;
 begin
   for item in select * from (values
-    ('tasks', 'tasks_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000'),
+    ('tasks', 'tasks_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000
+      and coalesce(octet_length(substeps::text), 0) <= 16000 and coalesce(char_length(want), 0) <= 200'),
     ('sessions', 'sessions_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000
       and coalesce(char_length(stuck_reason), 0) <= 40 and coalesce(char_length(cue_used), 0) <= 500
       and coalesce(char_length(theme), 0) <= 20 and coalesce(char_length(time_of_day), 0) <= 20

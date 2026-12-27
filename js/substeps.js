@@ -1,0 +1,81 @@
+// The steps of one task, ticked off as they're done, and the thing you enjoy that goes
+// with it. Both are opened from the task's row in Tasks.
+
+import { $, announce, el, growField, openSheet, refresh } from './ui.js';
+import * as store from './store.js';
+import { offerUndo } from './undo.js';
+import { checkTyped, hideStepCheck } from './stepcheck.js';
+
+const MOST = 30;          // steps for one task
+let task = null;
+
+const save = (steps) => store.updateTask(task, { substeps: steps.length ? steps : null });
+
+function row(step, index) {
+  const item = el('li');
+  const label = el('label', 'switch-row');
+  const box = el('input', 'tick');
+  box.type = 'checkbox';
+  box.checked = step.done;
+  box.addEventListener('change', () => {
+    save(task.substeps.map((other, at) => (at === index ? { ...other, done: box.checked } : other)));
+    refresh();
+    list();
+    $('substep-list').querySelectorAll('input')[index]?.focus();
+  });
+  label.append(box, el('span', step.done ? 'ticked' : '', step.text));
+  const remove = el('button', 'quiet', 'Remove');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', `Remove: ${step.text}`);
+  remove.addEventListener('click', () => {
+    const before = task.substeps;
+    save(before.filter((_, at) => at !== index));
+    offerUndo('Deleted.', 10, () => { save(before); list(); });
+    refresh();
+    list();
+    announce('Deleted.');
+  });
+  item.append(label, remove);
+  return item;
+}
+
+function list() {
+  const steps = task.substeps ?? [];
+  $('substep-list').replaceChildren(...steps.map(row));
+  $('substep-form').hidden = steps.length >= MOST;
+}
+
+export function openSubsteps(forTask) {
+  task = forTask;
+  $('substeps-heading').textContent = task.title;
+  $('substeps-part').hidden = !store.prefs.get('substeps', true);
+  $('want-form').hidden = !store.prefs.get('bundle', false);
+  $('substep-input').value = '';
+  $('want-input').value = task.want ?? '';
+  $('want-status').textContent = '';
+  hideStepCheck($('substep-input'));
+  list();
+  openSheet('sheet-substeps');
+  growField($('substep-input'));
+}
+
+export function setUpSubsteps() {
+  $('substep-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    checkTyped($('substep-input'), task.title, (text) => {
+      save([...(task.substeps ?? []), { text, done: false }]);
+      $('substep-input').value = '';
+      growField($('substep-input'));
+      $('substep-input').focus();
+      refresh();
+      list();
+      announce('Step added.');
+    });
+  });
+  $('want-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const want = $('want-input').value.trim() || null;
+    store.updateTask(task, { want });
+    $('want-status').textContent = want ? 'Saved.' : 'Removed.';
+  });
+}

@@ -165,4 +165,4 @@ switch in Settings. Choices made along the way:
 | The weekly question | On the Week screen only, so Now keeps its three actions |
 | "Which conditions go with finished sessions" | Time of day, plan or no plan, sound. Counts only, from 10 sessions on |
 
-Still to build: sub-steps and temptation bundling. Both need new database columns first.
+Sub-steps and the enjoyable pairing came last, with two new columns (`substeps`, `want`). Both are set from a task's row in Tasks.

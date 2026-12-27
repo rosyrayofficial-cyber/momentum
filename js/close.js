@@ -57,7 +57,7 @@ function showPart(id, heading, line = '', extra = '') {
   $('close-extra').textContent = extra;
   $('close-extra').hidden = !extra;
   hideStepCheck($('close-step-input'));
-  for (const part of ['close-outcome', 'close-reason', 'close-step', 'close-next']) $(part).hidden = part !== id;
+  for (const part of ['close-outcome', 'close-reason', 'close-step', 'close-tick', 'close-next']) $(part).hidden = part !== id;
   $('close-heading').textContent = heading;
   $('close-line').textContent = line;
   $('close-line').hidden = !line;
@@ -103,7 +103,9 @@ function chooseOutcome(outcome) {
     if (task) finishTask();
     showNext('Done. Next up:');
   } else if (outcome === 'progressed') {
-    askForNextStep();
+    // Working through ticked steps, the only question is whether this one is done.
+    if (task && store.openSubstep(task)?.text === session.step) showPart('close-tick', 'Is that step done?', session.step);
+    else askForNextStep();
   } else {
     showPart('close-reason', 'What got in the way?');
   }
@@ -114,7 +116,7 @@ function chooseReason(reason) {
   if (reason !== 'interrupted') { offerSmallerStep(); return; }
   if (task) {
     // Keep the very step they were on, so Resume carries on where they left off.
-    const step = session.step === (task.first_step ?? task.title) ? null : session.step;
+    const step = session.step === store.usualStep(task) ? null : session.step;
     store.updateTask(task, { status: 'parked', frozen_step: step });
   }
   showNext('Next up:', task ? 'This one is under Resume in Tasks.' : '');
@@ -176,8 +178,14 @@ function offerSmallerStep() {
   growField($('close-step-input'));
 }
 
+function tickStep() {
+  const current = store.openSubstep(task);
+  store.updateTask(task, { substeps: task.substeps.map((step) => (step === current ? { ...step, done: true } : step)) });
+  showNext('Next up:');
+}
+
 function saveOwnStep(step) {
-  store.updateTask(task, { first_step: step, size_estimate: null });
+  store.setStep(task, step);
   showNext('Next up:');
 }
 
@@ -257,6 +265,8 @@ export function setUpClose() {
     checkTyped($('close-step-input'), task?.title ?? '', (step) => submitStep(step));
   });
   $('close-step-other').addEventListener('click', () => otherStep());
+  $('tick-yes').addEventListener('click', tickStep);
+  $('tick-no').addEventListener('click', () => showNext('Next up:'));
   $('next-start').addEventListener('click', () => {
     closeSheet();
     startFocus(store.currentTask());

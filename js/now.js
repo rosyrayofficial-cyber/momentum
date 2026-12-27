@@ -50,6 +50,7 @@ function render() {
     $('card-step').textContent = steps[Math.min(frozen.index, steps.length - 1)];
     $('card-size').hidden = true;
     $('card-plan').hidden = true;
+    $('card-left').hidden = true;
     $('card-step').scrollIntoView({ block: 'nearest' });
     return;
   }
@@ -59,7 +60,11 @@ function render() {
   $('card-plan').textContent = task.if_then_plan ? `When: ${task.if_then_plan}` : '';
   $('card-step').textContent = step;
   $('card-next').hidden = step === task.title;       // no need to say the same thing twice
-  const minutes = task.frozen_step ? 1 : task.size_estimate;
+  const sub = store.openSubstep(task);
+  const minutes = task.frozen_step ? 1 : sub ? null : task.size_estimate;
+  const after = sub ? task.substeps.filter((other) => !other.done).length - 1 : 0;
+  $('card-left').hidden = !after;
+  $('card-left').textContent = after === 1 ? 'Then 1 more step.' : `Then ${after} more steps.`;
   $('card-size').hidden = !minutes;
   $('card-size').textContent = minutes ? minutesText(minutes) : '';
 }
@@ -142,7 +147,7 @@ export function setUpNow() {
       heading: 'Your first step',
       title: task.title,
       onSave(step) {
-        store.updateTask(task, { first_step: step, size_estimate: null, frozen_step: null });
+        store.setStep(task, step);
         frozen = null;
         refresh();
       },
