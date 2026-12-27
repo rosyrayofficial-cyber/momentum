@@ -3,7 +3,7 @@
 import { $, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js';
 import * as store from './store.js';
 import * as cloud from './cloud.js';
-import { deleteEverything } from './sync.js';
+import { deleteEverything, startOver } from './sync.js';
 import { renderAccount, setUpAccount } from './account.js';
 import { canVibrate, chime, feedbackSettings, pulse, unlockSound } from './feedback.js';
 import { canNotify } from './habits.js';
@@ -44,6 +44,10 @@ function render() {
     : hasAccountElsewhere()
       ? 'You’re signed out, so this only removes the copy on this phone. To delete your account too, sign in first.'
       : 'This removes every task, session and saved thought from this phone. It can’t be undone.';
+  $('over-text').textContent = 'This clears every task, session and saved thought, and puts the settings back. '
+    + (cloud.account() ? 'You stay signed in. It can’t be undone.'
+      : hasAccountElsewhere() ? 'You’re signed out, so your account keeps its copy and signing in brings it back.'
+        : 'It can’t be undone.');
   $('keep-awake').checked = store.prefs.get('keepAwake', true);
   // One line, shown once, if the phone refused to keep the screen on.
   const showHint = store.prefs.get('awakeHint') === 'show';
@@ -84,6 +88,18 @@ async function deleteData() {
       : error.code === 'signed_out' ? 'Sign in first, then delete. Nothing was deleted.'
         : "Couldn’t delete. Try again.");
     render();
+  }
+}
+
+async function beginAgain() {
+  closeSheet();
+  try {
+    await startOver();
+    location.reload();            // nothing left over in memory, just like a first visit
+  } catch (error) {
+    note('settings-note', error.status === 0 ? 'Connect to the internet first. Nothing was cleared.'
+      : error.code === 'signed_out' ? 'Sign in first, then start over. Nothing was cleared.'
+        : 'Couldn’t start over. Try again.');
   }
 }
 
@@ -132,6 +148,9 @@ export function setUpSettings() {
   defineScreen('settings', render);
   $('keep-awake').addEventListener('change', (event) => store.prefs.set('keepAwake', event.target.checked));
   $('export').addEventListener('click', exportData);
+  $('over-open').addEventListener('click', () => openSheet('sheet-over'));
+  $('over-no').addEventListener('click', closeSheet);
+  $('over-yes').addEventListener('click', beginAgain);
   $('delete-open').addEventListener('click', () => openSheet('sheet-delete'));
   $('delete-no').addEventListener('click', closeSheet);
   $('delete-yes').addEventListener('click', deleteData);

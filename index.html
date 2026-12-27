@@ -269,6 +269,7 @@
       <p>If you’re signed in and ask for a suggested step, the task’s title, any answer you give and the steps you do on it also go to an AI service, through Vercel.</p>
       <p>Delete my data removes it all.</p>
       <div class="stack">
+        <button id="over-open" class="secondary" type="button">Start over</button>
         <button id="export" class="secondary" type="button">Export my data</button>
         <button id="delete-open" class="secondary" type="button">Delete my data</button>
       </div>
@@ -461,6 +462,18 @@
   <div class="stack">
     <button id="delete-no" class="primary" type="button">Keep my data</button>
     <button id="delete-yes" class="secondary" type="button">Delete everything</button>
+  </div>
+</dialog>
+
+<dialog id="sheet-over" class="sheet" aria-labelledby="over-heading">
+  <div class="sheet-top">
+    <h2 id="over-heading">Start over?</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p id="over-text"></p>
+  <div class="stack">
+    <button id="over-no" class="primary" type="button">Keep my data</button>
+    <button id="over-yes" class="secondary" type="button">Start over</button>
   </div>
 </dialog>
 

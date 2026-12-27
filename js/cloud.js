@@ -15,11 +15,11 @@ export class CloudError extends Error {
   }
 }
 
-async function request(path, { body, token, headers, timeout = 15_000 } = {}) {
+async function request(path, { method = 'POST', body, token, headers, timeout = 15_000 } = {}) {
   let response;
   try {
     response = await fetch(SUPABASE_URL + path, {
-      method: 'POST',
+      method,
       headers: {
         apikey: SUPABASE_KEY,
         'content-type': 'application/json',

@@ -976,6 +976,20 @@ test('Settings shows the same version the offline copy was built from', async ()
   for (const file of fs.readdirSync(path.join(ROOT, 'js'))) assert.ok(listed.includes(`'js/${file}'`), `${file} is missing from sw.js`);
 });
 
+test('Start over asks first, then leaves a brand new app', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.tap('[data-screen=settings]'); await page.tap('#streak');
+  await page.tap('#over-open'); await page.tap('#over-no');
+  assert.equal((await stored(page, 'tasks')).length, 1);
+  await page.tap('#over-open');
+  await Promise.all([page.waitForEvent('load'), page.tap('#over-yes')]);
+  await page.waitForSelector('#card-empty:not([hidden])');
+  assert.equal((await stored(page, 'tasks')).length, 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('momentum.streak')), null);
+  return page;
+});
+
 test('Delete removes everything from the phone', async () => {
   const page = await phone();
   await add(page, 'Write the report');

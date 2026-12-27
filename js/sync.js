@@ -24,6 +24,7 @@ let running = null;
 let again = false;
 let generation = 0;             // goes up when the data is cleared, so late replies are ignored
 let soon = null;
+let resetting = false;          // nothing is sent while everything is being cleared
 
 export const syncState = () => state;
 
@@ -118,7 +119,7 @@ async function cycle() {
 }
 
 export function syncNow() {
-  if (!cloud.isSetUp || !cloud.account()) return Promise.resolve();
+  if (resetting || !cloud.isSetUp || !cloud.account()) return Promise.resolve();
   if (running) {
     again = true;
     return running;
@@ -158,6 +159,23 @@ export async function signOut() {
   state = 'idle';
   cloud.signOut();
   await store.clearData();
+}
+
+// Empties the phone and, when signed in, the account's tasks, but keeps the account.
+export async function startOver() {
+  resetting = true;
+  try {
+    if (cloud.isSetUp && cloud.account()) {
+      await running;            // nothing half-sent may land after the delete
+      // "id is not null" means every row, and the database only lets you reach your own.
+      for (const table of Object.keys(COLUMNS)) await cloud.call(`${table}?id=not.is.null`, { method: 'DELETE' });
+    }
+    generation++;
+    again = false;
+    await store.startOver();
+  } finally {
+    resetting = false;
+  }
 }
 
 export async function deleteEverything() {

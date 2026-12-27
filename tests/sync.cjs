@@ -426,6 +426,27 @@ const shrinkAs = (token, body) => fetch(`${origin}/api/functions/v1/shrink`, {
   method: 'POST', headers: { apikey: 'test-key', 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify(body),
 });
 
+test('Start over clears the account\'s tasks, keeps you signed in, and touches nobody else', async () => {
+  const [a, other] = [await phone(), await phone()];
+  await signedIn(other, 'keeps@test.dev', { create: true });
+  await add(other, 'Not mine to clear');
+  await signedIn(a, 'fresh@test.dev', { create: true });
+  await add(a, 'Write the report');
+  await a.press('#start', 'Enter'); await a.tap('#done-for-now'); await a.tap('[data-outcome=finished]'); await a.tap('#next-later');
+  await settled(a); await settled(other);
+  const id = userId('fresh@test.dev');
+  await a.tap('[data-screen=settings]'); await a.tap('#over-open');
+  await Promise.all([a.waitForEvent('load'), a.tap('#over-yes')]);
+  await a.waitForSelector('#card-empty:not([hidden])');
+  await a.waitForTimeout(6000);                       // a sync later, nothing comes back
+  assert.equal(count(`public.tasks where user_id = '${id}'`), 0);
+  assert.equal(count(`public.sessions where user_id = '${id}'`), 0);
+  assert.equal(count(`auth.users where id = '${id}'`), 1);
+  assert.equal(count(`public.tasks where user_id = '${userId('keeps@test.dev')}'`), 1);
+  assert.equal(await a.isVisible('#card-empty'), true);
+  assert.ok(await a.evaluate(() => localStorage.getItem('momentum.auth')));
+});
+
 test('AI: a suggestion is shown, saved, and only the task title is sent', async () => {
   const a = await phone();
   await signedIn(a, 'ai@test.dev', { create: true });

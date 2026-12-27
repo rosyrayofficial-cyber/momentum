@@ -283,6 +283,13 @@ export async function clearData() {
   tell('cleared');
 }
 
+// A brand new start that stays signed in: the records and settings go, the account stays.
+export async function startOver() {
+  const kept = ['auth', 'owner', 'deviceId'].map((key) => [key, prefs.get(key)]);
+  await deleteAll();
+  for (const [key, value] of kept) if (value !== null) prefs.set(key, value);
+}
+
 export async function deleteAll() {
   await clearData();
   for (const key of Object.keys(localStorage)) {
