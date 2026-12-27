@@ -4,4 +4,4 @@
 // protect the data. NEVER put a key starting with "sb_secret_" or the "service_role" key here.
 
 export const SUPABASE_URL = 'https://yagsuspgzpyeybjijogh.supabase.co';
-export const SUPABASE_KEY = '';     // the publishable key, starts with sb_publishable_
+export const SUPABASE_KEY = 'sb_publishable_QYfRpuhy_XBleJyIux67pw_2MAHKdzj';

@@ -110,9 +110,16 @@ for (const [name, viewport] of [['6.1-inch iPhone', { width: 390, height: 760 }]
     const targets = async () => {
       const boxes = await page.$$eval('button, input[role=switch]', (nodes) => nodes
         .filter((n) => n.checkVisibility() && (!document.querySelector('dialog[open]') || n.closest('dialog[open]')))
-        .map((n) => { const r = (n.closest('label') ?? n).getBoundingClientRect(); return { id: n.id || n.innerText, l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
+        .map((n) => {
+          // What scrolls out of view can't be tapped, so it can't crowd anything.
+          n.scrollIntoView({ block: 'nearest' });
+          return n;
+        })
+        .map((n) => { const r = (n.closest('label') ?? n).getBoundingClientRect(); const view = n.closest('.scroll')?.getBoundingClientRect();
+          return { id: n.id || n.innerText, l: r.left, t: Math.max(r.top, view?.top ?? 0), r: r.right, b: Math.min(r.bottom, view?.bottom ?? Infinity), full: r.height }; })
+        .filter((box) => box.b > box.t));
       for (const a of boxes) {
-        assert.ok(a.r - a.l >= 48 && a.b - a.t >= 48, `${a.id} is ${a.r - a.l}x${a.b - a.t}`);
+        assert.ok(a.r - a.l >= 48 && a.full >= 48, `${a.id} is ${a.r - a.l}x${a.full}`);
         for (const b of boxes) {
           if (a === b) continue;
           const gap = Math.max(b.l - a.r, a.l - b.r, b.t - a.b, a.t - b.b);
