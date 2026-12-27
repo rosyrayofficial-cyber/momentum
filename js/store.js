@@ -8,8 +8,34 @@ const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
 let onChange = () => {};
 
+// Reads the phone's copy. Records already in memory are updated in place, so screens
+// that are holding one keep working.
 export async function load() {
-  for (const name of db.STORES) tables[name] = await db.getAll(name);
+  for (const name of db.STORES) {
+    const held = new Map(tables[name].map((record) => [record.id, record]));
+    for (const fresh of await db.getAll(name)) {
+      const record = held.get(fresh.id);
+      if (!record) tables[name].push(fresh);
+      else if (fresh.updated_at >= record.updated_at) Object.assign(record, fresh);
+    }
+  }
+  // If the phone lost its copy but still thinks it is up to date, fetch everything again.
+  if (!hasData()) prefs.set('syncedUpTo', null);
+}
+
+// The app can be open twice (a browser tab and the home screen icon). Each tells the
+// others what it did, so an old copy never overwrites a newer one.
+const others = 'BroadcastChannel' in globalThis ? new BroadcastChannel('momentum') : null;
+const tell = (message) => others?.postMessage(message);
+
+export function whenOtherTabChanges(changed) {
+  let soon = null;
+  if (!others) return;
+  others.onmessage = ({ data }) => {
+    if (data === 'cleared') { location.reload(); return; }
+    clearTimeout(soon);
+    soon = setTimeout(() => load().then(changed).catch(() => {}), 100);
+  };
 }
 export function whenSaveFails(callback) { onSaveError = callback; }
 export function whenChanged(callback) { onChange = callback; }
@@ -40,7 +66,9 @@ function change(table, record, fields) {
   for (const [name, value] of Object.entries(fields)) {
     if (record[name] === value) continue;
     record[name] = value;
-    record.field_times[name] = now;
+    // Never earlier than the change being replaced, even if another phone's clock runs fast.
+    const before = Date.parse(record.field_times[name] ?? 0) || 0;
+    record.field_times[name] = before >= Date.parse(now) ? new Date(before + 1).toISOString() : now;
   }
   record.updated_at = now;
   record.dirty = true;
@@ -49,7 +77,7 @@ function change(table, record, fields) {
   return record;
 }
 
-const save = (table, record) => db.put(table, record).catch(() => onSaveError());
+const save = (table, record) => db.put(table, record).then(() => tell('data')).catch(() => onSaveError());
 
 function create(table, fields) {
   const record = {
@@ -67,7 +95,8 @@ function create(table, fields) {
 // The card on Now is simply the open task with the lowest queue_at.
 export const openTasks = () => tables.tasks
   .filter((task) => task.status === 'open')
-  .sort((a, b) => a.queue_at - b.queue_at);
+  // Two phones can give two tasks the same place, so the older one breaks the tie.
+  .sort((a, b) => a.queue_at - b.queue_at || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
 export const parkedTasks = () => tables.tasks.filter((task) => task.status === 'parked');
 export const currentTask = () => openTasks()[0] ?? null;
 export const findTask = (id) => tables.tasks.find((task) => task.id === id) ?? null;
@@ -143,6 +172,7 @@ export const hasUnsynced = () => db.STORES.some((name) => unsynced(name).length 
 
 export function markSynced(table, record, version) {
   if (record.updated_at !== version) return;      // changed again while it was being sent
+  if (!tables[table].includes(record)) return;    // signed out or deleted meanwhile
   record.dirty = false;
   save(table, record);
 }
@@ -178,7 +208,7 @@ export function applyRemote(table, row, columns) {
     if (theirs) record.field_times[name] = theirs;
   }
   if (stamp(row.updated_at) > stamp(record.updated_at)) record.updated_at = new Date(row.updated_at).toISOString();
-  return { changed, saved: db.put(table, record) };
+  return { changed, saved: db.put(table, record).then(() => changed && tell('data')) };
 }
 
 // ---------- Export and delete ----------
@@ -191,6 +221,7 @@ export async function clearData() {
   for (const name of db.STORES) tables[name] = [];
   prefs.set('owner', null);
   prefs.set('syncedUpTo', null);
+  tell('cleared');
 }
 
 export async function deleteAll() {

@@ -1,6 +1,6 @@
 // Starts the app: load what's on the phone, then show the card (or the running session).
 
-import { note, refresh, screenName, setUpUi, show } from './ui.js';
+import { note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js';
 import * as store from './store.js';
 import { setUpNow } from './now.js';
 import { resumeFocus, setUpFocus } from './focus.js';
@@ -28,8 +28,16 @@ setUpSettings();
 const cantSave = () => note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', "Couldn’t save on this phone. Try again.");
 store.whenSaveFails(cantSave);
 
+// Some iPhones now and then never answer when storage is opened. Show the app anyway,
+// say so, and fill it in if the answer does arrive.
+const loading = store.load();
+const tooSlow = Symbol();
 try {
-  await store.load();
+  const first = await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, 3000, tooSlow))]);
+  if (first === tooSlow) {
+    loading.then(refresh, cantSave);
+    setTimeout(() => note('card-note', 'Still opening your tasks. If nothing appears, close the app and open it again.'));
+  }
 } catch {
   setTimeout(cantSave);      // private browsing can block storage; the app still runs
 }
@@ -37,6 +45,8 @@ try {
 const running = store.runningSession();
 if (running) resumeFocus(running);
 else show('now', { moveFocus: false });
+
+store.whenOtherTabChanges(refresh);
 
 let warned = false;
 startSync({
@@ -59,4 +69,25 @@ document.addEventListener('visibilitychange', () => {
 });
 
 startReminders();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+keepUpToDate();
+
+// A home screen app can stay open for days, so look for a new version each time it
+// comes to the front, and switch to it when nothing is in progress.
+function keepUpToDate() {
+  const workers = navigator.serviceWorker;
+  if (!workers) return;
+  let waiting = false;
+  const hadOne = Boolean(workers.controller);
+  const reload = () => { if (waiting && screenName() === 'now' && !openSheetId()) location.reload(); };
+  workers.addEventListener('controllerchange', () => {
+    if (!hadOne) return;              // the very first install
+    waiting = true;
+    if (document.visibilityState === 'hidden') reload();
+  });
+  workers.register('sw.js').then((registration) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') { reload(); return; }
+      registration.update().catch(() => {});
+    });
+  }).catch(() => {});
+}

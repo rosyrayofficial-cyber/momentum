@@ -2,7 +2,7 @@
 
 A phone app for people who want to do the task but can't start it. It shows one card with one small next step.
 
-This is **milestone 3**. It works fully on the phone, syncs between phones when you sign in, and can suggest first steps with AI once you set that up.
+This is **milestone 4**. It works fully on the phone, syncs between phones when you sign in, can suggest first steps with AI once you set that up, and has optional sounds, vibration, themes, a streak and a reminder. The Week screen (milestone 5) isn’t built yet.
 
 ## Put it on your iPhone
 
@@ -40,7 +40,7 @@ You do this once. It is free and takes about ten minutes. A computer makes the c
 5. Find two values:
    - **Project URL**, like `https://abcdefgh.supabase.co`. Press **Connect** at the top of the project.
    - **Publishable key**, starting `sb_publishable_`. Open **Project Settings**, then **API Keys**.
-6. Put them between the quotes in `js/config.js`, and raise `VERSION` in `sw.js`. Or send them to Claude and it will do this.
+6. Already done for your project. For a different project, put them between the quotes in `js/config.js`, raise the number in both `sw.js` and `js/version.js`, and wait two minutes before opening the app.
 
 Both values are safe to publish. **Never** share or commit the **secret** key (`sb_secret_…`) or the **service_role** key.
 
@@ -62,30 +62,33 @@ Do this after sync is set up. It takes about ten minutes, easiest on a computer.
 4. **Create the function.** Open **Edge Functions**, press **Deploy a new function**, then **Via Editor**. Name it exactly `shrink`.
 5. Replace the contents of `index.ts` with [this file](https://raw.githubusercontent.com/rosyrayofficial-cyber/momentum/main/supabase/functions/shrink/index.ts).
 6. Add a second file named `provider.ts` and paste in [this file](https://raw.githubusercontent.com/rosyrayofficial-cyber/momentum/main/supabase/functions/shrink/provider.ts).
-7. Press **Deploy function**. Leave **Verify JWT** on.
-8. Check it: in the app, sign in, add a task with **Shrink it** on. You should see "Suggested by AI".
+7. Press **Deploy function**. Then open the function's settings and turn **Verify JWT** (it may say "with legacy secret") **off**. The function checks who is signed in itself.
+8. Check it: the function's address must end in `/shrink`. In the app, sign in and add the task "Clean the kitchen" with **Suggest a first step** on. After a moment you should see a box saying **AI suggests**.
+9. Switch off **Allow new users to sign up** (**Authentication**, **Sign In / Providers**) once your testers have accounts, so strangers can't use up your AI allowance.
+
+If you see "No AI suggestion this time", open the function's **Invocations** tab and look at the number on the latest line: **404** means the name isn't `shrink`, **401** means step 7, **503** means the secret or step 1 is missing, **502** means Groq refused (check the key).
 
 Before real use, look at the data policy and your free limits on the Groq console. You can switch on **Zero Data Retention** under **Data Controls** there.
 
-Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (default `openai/gpt-oss-20b`). Each person gets at most 50 suggestions a day.
+Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (default `openai/gpt-oss-20b`). Each person gets at most 50 suggestions a day, and 500 for everyone together.
 
 ## Updating the app
 
-When a new version is published, open the app once while online, close it fully, then open it again.
+When a new version is published, the app picks it up the next time you bring it to the front while online. **Settings** shows the version number at the bottom. If it hasn’t changed, close the app fully and open it again.
 
-If you change any file yourself, also raise `VERSION` at the top of `sw.js`. Otherwise phones keep the old copy.
+If you change any file yourself, also raise the number in `sw.js` and `js/version.js`. Otherwise phones keep the old copy.
 
 ## Known limits
 
 - **It can't alert you while the phone is locked.** Phones pause web apps in the background. The time is correct as soon as you come back. Push notifications could help later, but delivery is never guaranteed.
 - **Without signing in, your tasks are only on this phone.** Deleting the app deletes them. Settings has an export button.
-- **Without the AI, first steps come from a fixed list** that looks for English words in the title. That is what you get when signed out or offline.
+- **Without the AI, first steps come from a fixed list** that looks for English and Dutch words in the title. The steps themselves are in English. That is what you get when signed out or offline.
 
 ## What the evidence says
 
 - **Strong:** "When X, I will do Y in place Z" plans. A meta-analysis of 94 studies found a medium-to-large effect on reaching goals. The data model has room for these. The app doesn't use them yet.
 - **Moderate:** writing down an intrusive thought with a specific plan reduces its pull. "Save a thought" is based on this, but it only saves the thought, so expect less.
-- **Thin:** sounds, colours, rewards and streaks. None are in this version. Later they'll be optional and logged, so you can see whether they help *you*.
+- **Thin:** sounds, colours, rewards and streaks. They are optional, start switched off, and are logged, so you can see whether they help *you*.
 
 ## The code
 
@@ -103,6 +106,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `supabase/schema.sql` | The database tables and privacy rules |
 | `js/ai.js`, `supabase/functions/shrink/` | AI first steps. `provider.ts` picks the AI company |
 | `js/ui.js` | Screens, sheets, back button, keyboard |
+| `js/feedback.js`, `js/habits.js`, `js/theme.js` | Sound and vibration, streak and reminder, light and dark |
 | `js/now.js`, `focus.js`, `close.js`, `capture.js`, `stepsheet.js`, `tasks.js`, `settings.js`, `install.js` | One part of the app each |
 | `sw.js` | Makes the app open with no signal |
 | `tests/acceptance.cjs` | Browser tests: `npm install`, then `npm test` |

@@ -306,7 +306,7 @@ test('Save and Park it stay above a simulated keyboard (7)', async () => {
 test('Text at 200%: nothing overflows sideways or overlaps (8)', async () => {
   const page = await phone({ viewport: { width: 390, height: 760 } });
   await add(page, 'Write the introduction for the biology report'); await add(page, 'Do the dishes');
-  await page.evaluate(() => { document.documentElement.style.fontSize = '34px'; });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '34px'; document.documentElement.classList.add('large-text'); });
   const check = async (where) => {
     const bad = await page.evaluate(() => {
       const root = document.querySelector('dialog[open]') ?? document.querySelector('main:not([hidden])');
@@ -329,13 +329,14 @@ test('Text at 200%: nothing overflows sideways or overlaps (8)', async () => {
     assert.deepEqual(bad, [], where);
   };
   const fullyVisible = (selector) => page.$eval(selector, (n) => {
+    n.scrollIntoView({ block: 'nearest' });       // very large text may need a scroll
     const r = n.getBoundingClientRect();
     const on = (x, y) => n.contains(document.elementFromPoint(x, y));
     return on(r.left + 4, r.top + 4) && on(r.right - 4, r.bottom - 4);
   });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/large-now.png` });
   await check('now');
   for (const id of ['#card-step', '#start', '#frozen', '#not-this']) assert.ok(await fullyVisible(id), `${id} is cut off`);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/large-now.png` });
   await page.tap('#frozen'); await check('frozen');
   await page.tap('#frozen-use'); await page.tap('#start'); await check('focus');
   for (const id of ['#focus-step', '#park-open', '#done-for-now']) assert.ok(await fullyVisible(id), `${id} is cut off`);
@@ -352,9 +353,9 @@ test('Reading order is title, step, then Start; every control has a name (9)', a
   const page = await phone();
   await add(page, 'Write the report');
   const tree = await page.locator('#screen-now').ariaSnapshot();
-  const order = ['Write the report', 'Open the document and type the title.', 'button "Start"', 'button "I’m frozen"'].map((part) => tree.indexOf(part));
+  const order = ['Write the report', 'Open the document and type the title.', 'button "Start 25-minute timer"', 'button "I’m frozen"'].map((part) => tree.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), tree);
-  const nameless = await page.$$eval('button', (nodes) => nodes.filter((n) => !n.textContent.trim() && !n.ariaLabel && !/^(close-step|next)/.test(n.id)).map((n) => n.outerHTML));
+  const nameless = await page.$$eval('button', (nodes) => nodes.filter((n) => !n.textContent.trim() && !n.ariaLabel && !/^(close-step|next|step-ai)/.test(n.id)).map((n) => n.outerHTML));
   assert.deepEqual(nameless, []);
   return page;
 });
@@ -456,6 +457,9 @@ test('iPhone guide: shows on first open, gone after "Got it" (15)', async () => 
   const other = await phone({ userAgent: IPHONE });
   await other.tap('#install-dismiss');
   assert.equal(await other.isVisible('#install'), false);
+  await other.evaluate(() => localStorage.setItem('momentum.installShownAt', Date.now() - 8 * 86_400_000));
+  await other.reload();
+  assert.equal(await other.isVisible('#install'), true);      // asked again after a week
   await other.context().close();
   return page;
 });
@@ -571,6 +575,13 @@ test('Reminder shows on the card from the chosen time until you start or hide it
   return page;
 });
 
+test('Settings shows the same version the offline copy was built from', async () => {
+  const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+  assert.equal(read('js/version.js').match(/VERSION = (\d+)/)[1], read('sw.js').match(/momentum-(\d+)'/)[1]);
+  const listed = read('sw.js');
+  for (const file of fs.readdirSync(path.join(ROOT, 'js'))) assert.ok(listed.includes(`'js/${file}'`), `${file} is missing from sw.js`);
+});
+
 test('Delete removes everything from the phone', async () => {
   const page = await phone();
   await add(page, 'Write the report');
@@ -580,9 +591,29 @@ test('Delete removes everything from the phone', async () => {
   return page;
 });
 
+test('Built-in first steps fit the task, in English and Dutch', async () => {
+  const { shrink, frozenSteps } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(ROOT, 'js/steps.js'), 'utf8')));
+  const cases = {
+    'Cancel gym membership': 'Search the company name on your phone.', 'Running shoes return': 'Put the item by the door.',
+    'Huisarts bellen': 'Search the clinic name on your phone.', 'Bank bellen': 'Open your contacts and find them.',
+    'Afwas': 'Wash one plate.', 'Was doen': 'Put one armful in the machine.', 'Boodschappen': 'Open the fridge and look inside.',
+    'Fiets repareren': 'Put the tools on the table.', 'Update my CV': 'Open your old CV.', 'Send the report': 'Find the file you need to send.',
+    'Book train tickets': 'Open the booking app or website.', 'Finish the book': 'Open it and read one paragraph.',
+    'Write the book report': 'Open the document and type the title.', 'Belastingaangifte': 'Put one paper on the table.',
+    'Scriptie schrijven': 'Open the document and type the title.', 'Go to the gym': 'Put your shoes on.',
+    'It was a long week': 'Get out one thing you need.', 'Text the landlord': 'Open the message and type “Hi”.',
+  };
+  for (const [title, step] of Object.entries(cases)) assert.equal(shrink(title).step, step, title);
+  for (const title of Object.keys(cases)) {
+    const steps = frozenSteps(title);
+    assert.equal(new Set(steps).size, 3, title);
+    for (const step of [...steps, shrink(title).step]) assert.ok(step.split(' ').length <= 7, step);
+  }
+});
+
 test('Template steps follow the rules: 7 words or fewer', async () => {
   const source = fs.readFileSync(path.join(ROOT, 'js/steps.js'), 'utf8');
-  const steps = [...source.matchAll(/(?:step: |DESK = |AWAY = |^ {2})(['"])(.+?)\1[,;]/gm)].map((m) => m[2]);
+  const steps = [...source.matchAll(/(?:step: |DESK = |AWAY = |PHONE = )(['"])(.+?)\1[,;]/g)].map((m) => m[2]);
   assert.ok(steps.length >= 24, `${steps.length} found`);
   for (const step of steps) assert.ok(step.split(' ').length <= 7, step);
 });

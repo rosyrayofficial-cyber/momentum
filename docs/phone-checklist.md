@@ -17,6 +17,10 @@ None of these have been run on a real phone yet. The browser tests cover most of
 - [ ] **13. Swipe back from the left edge** during a session. It asks "End this session?"
 - [ ] **15. Install guide.** Shows in Safari the first time, and not in the installed app.
 - [ ] **Screen stays on** for a few minutes during a session without touching it.
+- [ ] **Sounds**, switched on in Settings: one note at Start, two at the end. Try with silent mode on too.
+- [ ] **Theme.** Light, Dark and Like phone each work.
+- [ ] **Reminder.** Set it a minute ahead, then reopen the app: it shows on the card.
+- [ ] **Vibration** (Android only): one short buzz at start and end.
 
 After sync is set up:
 

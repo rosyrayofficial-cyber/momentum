@@ -1,12 +1,15 @@
-// The sheet that asks for one step. With a suggestion it offers "Use this" and
+// The sheet that asks for one step. With a suggestion it offers "Use this step" and
 // "Write my own". Without one it is a single field and "Save".
-// It can also show the AI's one clarifying question.
+//
+// Anything the AI sends arrives in its own box above the field, with its own button, so
+// nothing ever changes under a thumb that is about to tap.
 
-import { $, closeSheet, openSheet, openSheetId } from './ui.js';
+import { $, announce, closeSheet, growField, openSheet, openSheetId } from './ui.js';
 
 const HINT = 'Something you can do right now, in a few words.';
 let onSave = () => {};
-let onAnswer = null;        // set while a question is showing
+let onAnswer = null;        // set while the AI's question is being answered
+let onOffer = () => {};
 let turn = 0;
 
 function fill({ label, value, save, other }) {
@@ -14,30 +17,52 @@ function fill({ label, value, save, other }) {
   $('step-input').value = value;
   $('step-save').textContent = save;
   $('step-other').hidden = !other;
+  growField($('step-input'));
+}
+
+function box(label, text, button, onTap) {
+  $('step-ai-label').textContent = label;
+  $('step-ai-text').textContent = text;
+  $('step-ai-use').textContent = button;
+  onOffer = onTap;
+  $('step-ai').hidden = false;
+  $('step-status').textContent = '';
+  announce(`${label}: ${text}`, 'step-live');
 }
 
 export function askForStep({ heading, suggestion = '', onSave: callback, onDismiss }) {
   const mine = ++turn;
-  let shown = suggestion;
   onSave = callback;
   onAnswer = null;
   $('step-heading').textContent = heading;
-  fill({ label: suggestion ? 'Start with this, or change it.' : HINT, value: suggestion, save: suggestion ? 'Use this' : 'Save', other: Boolean(suggestion) });
+  $('step-ai').hidden = true;
+  $('step-status').textContent = '';
+  $('step-live').textContent = '';
   // With a suggestion, leave the keyboard closed: the usual answer is one tap.
+  fill({ label: suggestion ? 'Start with this, or change it.' : HINT, value: suggestion, save: suggestion ? 'Use this step' : 'Save', other: Boolean(suggestion) });
   openSheet('sheet-step', { onDismiss, focus: suggestion ? undefined : $('step-input') });
+  growField($('step-input'));      // again, now that it can be measured
 
   // For an answer that arrives later.
   return {
-    untouched: () => mine === turn && openSheetId() === 'sheet-step'
-      && $('step-input').value === shown && document.activeElement !== $('step-input'),
-    say(label) { $('step-label').textContent = label; },
-    offer(step, label) {
-      shown = step;
-      fill({ label, value: step, save: 'Use this', other: true });
+    open: () => mine === turn && openSheetId() === 'sheet-step',
+    say(text) {
+      $('step-status').textContent = text;
     },
-    ask(question, callback) {
-      onAnswer = callback;
-      fill({ label: question, value: '', save: 'Answer', other: true });
+    offer(step, onUse) {
+      box('AI suggests', step, 'Use AI step', () => {
+        turn++;
+        closeSheet();
+        onUse();
+      });
+    },
+    ask(question, callback_) {
+      box('AI asks', question, 'Answer it', () => {
+        $('step-ai').hidden = true;
+        onAnswer = callback_;
+        fill({ label: question, value: '', save: 'Send answer', other: true });
+        $('step-input').focus();
+      });
     },
   };
 }
@@ -54,6 +79,7 @@ export function setUpStepSheet() {
     closeSheet();
     onSave(text);
   });
+  $('step-ai-use').addEventListener('click', () => onOffer());
   $('step-other').addEventListener('click', () => {
     onAnswer = null;
     fill({ label: HINT, value: '', save: 'Save', other: false });

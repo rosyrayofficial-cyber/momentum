@@ -9,8 +9,28 @@ export function el(tag, className, text) {
   return node;
 }
 
-// Read out by VoiceOver and TalkBack.
-export function announce(text) { $('live').textContent = text; }
+// Read out by VoiceOver and TalkBack. While a sheet is open, only text inside it is
+// read, so a sheet brings its own region.
+export function announce(text, region = 'live') { $(region).textContent = text; }
+
+// Makes a one-line field as tall as its words, so large text is never cut off.
+export function growField(field) {
+  field.style.height = 'auto';
+  if (field.scrollHeight) field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+}
+
+// A field for one short line that wraps. Enter saves, as in an ordinary field.
+function setUpGrowingField(field) {
+  field.addEventListener('input', () => {
+    if (field.value.includes('\n')) field.value = field.value.replace(/\s*\n\s*/g, ' ');
+    growField(field);
+  });
+  field.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    field.form.requestSubmit();
+  });
+}
 
 // A small line of text that clears itself.
 export function note(id, text) {
@@ -37,7 +57,7 @@ export function show(name, { moveFocus = true } = {}) {
     else tab.removeAttribute('aria-current');
   }
   screens[name]();
-  if (moveFocus) $(`screen-${name}`).querySelector('h1[tabindex]')?.focus();
+  if (moveFocus) [...$(`screen-${name}`).querySelectorAll('h1[tabindex]')].find((title) => !title.closest('[hidden]'))?.focus();
   guardBack();
 }
 export function refresh() { screens[currentScreen]?.(); }
@@ -57,7 +77,7 @@ export function openSheet(id, { onDismiss, focus } = {}) {
   // Must happen inside the tap itself, or the iPhone keyboard won't open.
   const target = focus ?? dialog.querySelector('h2');
   if (target.tagName === 'H2') target.tabIndex = -1;
-  target.focus();
+  target.focus({ preventScroll: true });
   guardBack();
 }
 
@@ -148,10 +168,12 @@ function capTextSize() {
   const root = document.documentElement;
   root.style.fontSize = '';
   if (parseFloat(getComputedStyle(root).fontSize) > 34) root.style.fontSize = '34px';
+  root.classList.toggle('large-text', parseFloat(getComputedStyle(root).fontSize) > 22);
 }
 
 export function setUpUi() {
   document.querySelectorAll('dialog.sheet').forEach(setUpSheet);
+  document.querySelectorAll('textarea').forEach(setUpGrowingField);
   document.querySelectorAll('#tabs button').forEach((tab) => {
     tab.addEventListener('click', () => show(tab.dataset.screen));
   });

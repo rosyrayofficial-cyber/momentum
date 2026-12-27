@@ -65,11 +65,18 @@ async function askToSignOut() {
 
 export function setUpAccount() {
   $('account-open').addEventListener('click', () => {
+    $('account-email').value = '';
     $('account-password').value = '';
     $('account-error').textContent = '';
     openSheet('sheet-account', { focus: $('account-email') });
   });
   $('account-form').addEventListener('submit', (event) => { event.preventDefault(); submit(false); });
+  // The keyboard's "next" key moves on to the password instead of signing in.
+  $('account-email').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    $('account-password').focus();
+  });
   $('account-create').addEventListener('click', () => submit(true));
   $('signout-open').addEventListener('click', askToSignOut);
   $('signout-no').addEventListener('click', closeSheet);

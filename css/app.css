@@ -86,7 +86,7 @@ h1, h2 { text-wrap: balance; }
 
 /* ---------- Controls ---------- */
 
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button {
   min-height: 48px;
   min-width: 48px;
@@ -138,15 +138,18 @@ button:disabled { opacity: .5; }
 .stack { display: grid; gap: 8px; }
 .scroll .stack { margin-top: 1rem; }
 
-input[type="text"], input[type="email"], input[type="password"], input[type="time"] {
+/* Fields are sunk into the desk colour with a heavy lower edge, so they don't look like buttons. */
+input[type="text"], input[type="email"], input[type="password"], input[type="time"], textarea {
   width: 100%;
   min-height: 56px;
-  padding: .5rem .875rem;
+  padding: .75rem .875rem .625rem;
   border: 2px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
+  border-bottom: 4px solid var(--ink);
+  border-radius: 8px 8px 2px 2px;
+  background: var(--desk);
   font-size: max(1.0625rem, 16px);   /* under 16px, iPhone zooms the page */
 }
+textarea { display: block; resize: none; overflow: hidden; line-height: 1.35; }
 
 .switch-row {
   display: flex;
@@ -205,6 +208,8 @@ p.switch-row { margin: 0; }
 }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 1.5rem; }
 .screen-title { font-family: "Besley", Georgia, serif; font-size: 1.75rem; font-weight: 500; padding: 1.25rem 0 .25rem; }
+.title-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px; }
+.scroll section > p + p { margin-top: .5rem; }
 .scroll h2 { font-size: 1.1875rem; font-weight: 750; margin: 1.75rem 0 .625rem; padding-bottom: .375rem; border-bottom: 2px solid var(--ink); }
 .section-help { margin-bottom: .625rem; font-size: .9375rem; }
 
@@ -213,6 +218,7 @@ p.switch-row { margin: 0; }
   align-items: center;
   justify-content: space-between;
   padding-left: 14px;
+  padding-block: 4px 8px;
   flex: none;
 }
 .date { font-size: calc(.5rem + 7px); color: var(--ink-soft); }
@@ -225,9 +231,9 @@ p.switch-row { margin: 0; }
   --cut: 30px;
   position: relative;
   isolation: isolate;
+  /* Fills the space there is, and grows past it with very large text, so the screen scrolls. */
   flex: 1 0 auto;
   min-height: 340px;
-  height: 0;
   display: flex;
   flex-direction: column;
   padding: 20px 18px 8px;
@@ -243,31 +249,40 @@ p.switch-row { margin: 0; }
   clip-path: polygon(0 0, calc(100% - var(--cut) + .8px) 0, 100% calc(var(--cut) - .8px), 100% 100%, 0 100%);
 }
 .card-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+  flex: 1 0 auto;
   overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
 }
 /* Centred, sitting slightly high. The spacers vanish when the text needs the room. */
-.card-body::before { content: ""; flex: 2 0 0; }
+.card-body::before { content: ""; flex: 1 0 0; }
 .card-body::after { content: ""; flex: 3 0 0; }
+/* The next step is the biggest thing on the card. The task above it says what it is for.
+   Sizes follow the phone's text size, held back a little on narrow screens. */
 .card-title {
   font-family: "Besley", Georgia, serif;
-  /* Large type grows more gently than body text, so at 200% the card still fits. */
-  font-size: calc(.6rem + 20px);
+  font-size: min(1.375rem, .875rem + 3vw);
   font-weight: 450;
-  line-height: 1.18;
-  letter-spacing: -.01em;
+  line-height: 1.25;
   padding-right: 1rem;
 }
-.label { color: var(--ink-soft); font-size: calc(.25rem + 10px); font-weight: 700; }
-.card-next { margin-top: 14px; padding-top: 10px; border-top: 2px solid var(--line); }
-.card-step { margin-top: 4px; font-size: calc(.6rem + 14px); font-weight: 650; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
+.label { color: var(--ink-soft); font-size: .875rem; font-weight: 700; }
+.card-next { margin-top: 18px; padding-top: 12px; border-top: 2px solid var(--line); }
+.card-step { margin-top: 4px; font-size: min(1.875rem, 1rem + 5vw); font-weight: 700; line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; }
 .size { margin-top: .625rem; color: var(--ink-soft); }
 .note { min-height: 24px; padding-block: 2px; color: var(--ink-soft); font-size: .9375rem; }
 .actions { flex: none; display: grid; gap: 8px; }
+/* With very large text the card scrolls, and the buttons stay in reach. */
+.card .actions { position: sticky; bottom: 0; background: var(--card); }
+#start small { display: block; font-size: .875rem; font-weight: 550; line-height: 1.2; }
+/* At very large text sizes, tighten up so the next step isn't hidden behind the buttons. */
+.large-text .card-title { font-size: .875rem; }
+.large-text .card-step { font-size: 1.25rem; }
+.large-text .card-next { margin-top: 8px; padding-top: 8px; }
+.large-text .card { padding-top: 12px; }
+.large-text .card-body::after, .large-text .card-body::before { content: none; }
+.large-text #start small, .large-text .size { display: none; }
+#frozen-choice:not([hidden]) + #card-quiet { border-top: 2px solid var(--line); padding-top: 8px; }
 #add-first { margin-bottom: 10px; }
 #card-quiet .quiet { flex: 1 1 auto; padding-inline: 8px; font-size: calc(.5rem + 8.5px); }
 .pinned { padding: 8px 8px 12px; }
@@ -292,19 +307,21 @@ p.switch-row { margin: 0; }
   justify-content: center;
   gap: .5rem;
   min-height: 52px;
-  border-color: transparent;
-  color: var(--ink-soft);
+  color: var(--ink);
+  font-size: min(1rem, 22px);      /* like the phone's own tab bars, it stops growing */
   font-weight: 550;
 }
-.tabs button[aria-current="page"] { border-color: var(--ink); background: var(--pressed); color: var(--ink); font-weight: 750; }
+.tabs button[aria-current="page"] { border: 4px solid var(--ink); background: var(--card); font-weight: 750; }
 
 /* ---------- Focus ---------- */
 
 .focus { padding-inline: 24px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .focus-text { flex: 1 0 auto; padding-top: 9dvh; min-height: 30dvh; overflow-wrap: anywhere; }
-.focus-title { font-family: "Besley", Georgia, serif; color: var(--ink-soft); font-size: calc(.5rem + 9px); line-height: 1.3; }
-.focus-box { margin-top: 12px; padding: 14px 16px; border: 2px solid var(--line); border-radius: 8px; background: var(--card); }
-.focus-step { margin-top: 4px; font-size: calc(.7rem + 17px); font-weight: 650; line-height: 1.22; letter-spacing: -.015em; }
+.focus-title { font-family: "Besley", Georgia, serif; color: var(--ink); font-size: min(1.25rem, .75rem + 3vw); line-height: 1.3; }
+/* The same cut-corner card as on Now, so it doesn't read as a button. */
+.focus-box { position: relative; isolation: isolate; margin-top: 12px; padding: 18px 18px 20px; background: var(--line); clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%); }
+.focus-box::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--card); clip-path: polygon(0 0, calc(100% - 29.2px) 0, 100% 29.2px, 100% 100%, 0 100%); }
+.focus-step { margin-top: 4px; font-size: min(2rem, 1rem + 5.5vw); font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
 .focus-ring { flex: 2 0 auto; display: grid; justify-items: center; align-content: center; gap: 16px; padding-block: 16px; }
 .focus-ring svg { width: min(62vw, 32dvh, 18rem, 340px - 6rem); transform: rotate(-90deg); }
 .focus-ring circle { fill: none; }
@@ -315,6 +332,8 @@ p.switch-row { margin: 0; }
 /* If very large text makes the screen scroll, the two ways out stay in reach. */
 .focus-actions { position: sticky; bottom: 0; background: var(--desk); }
 .focus-actions > * { flex: 1 1 8rem; }
+.large-text .focus-ring svg { display: none; }
+.large-text .focus-text { padding-top: 1rem; min-height: 0; }
 
 /* ---------- Lists ---------- */
 
@@ -324,10 +343,18 @@ p.switch-row { margin: 0; }
 .row-main { display: block; width: 100%; text-align: left; padding: 12px; border: 0; border-radius: 6px 6px 0 0; }
 .row-text { padding: 12px; }
 .row-badge { display: inline-block; margin-bottom: 6px; padding: 1px 8px; border-radius: 4px; background: var(--ink); color: var(--card); font-size: .8125rem; font-weight: 700; }
-.row-title { display: block; font-size: 1.0625rem; font-weight: 750; }
-.row-step { display: block; margin-top: 2px; color: var(--ink-soft); }
-.row-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border-top: 1px solid var(--hairline); }
-.row-actions button { flex: 1 1 8rem; }
+.row-title { display: block; font-family: "Besley", Georgia, serif; font-size: 1.1875rem; font-weight: 500; line-height: 1.3; }
+.row-step { display: block; margin-top: 8px; font-weight: 600; }
+.row-step .label { display: block; }
+.row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 8px; border-top: 1px solid var(--hairline); }
+.row-actions button { flex: 0 1 auto; }
+.row-actions button:not(:only-child):first-child { flex: 1 1 8rem; border-color: var(--ink); font-weight: 700; }
+#open-list .row-main { border-bottom: 2px solid var(--line); }
+/* The three lists look different from each other, not only in their headings. */
+#aside-list li { border-style: dashed; background: transparent; }
+#thought-list li { border-left-width: 8px; }
+#thought-list .row-title { font-family: inherit; font-size: 1.0625rem; }
+.pinned { border-top: 2px solid var(--line); }
 
 /* ---------- Bottom sheets ---------- */
 
@@ -349,13 +376,16 @@ p.switch-row { margin: 0; }
   overscroll-behavior: contain;
 }
 :root.keyboard-open .sheet { padding-bottom: 12px; }
+/* With large text and the keyboard up, the button that saves stays in view. */
+:root.keyboard-open .sheet form > .primary,
+:root.keyboard-open .sheet form > .pair { position: sticky; bottom: 0; box-shadow: 0 0 0 6px var(--card); }
+:root.keyboard-open .sheet form > .pair { background: var(--card); }
 .sheet::backdrop { background: var(--scrim); }
 .sheet-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-right: -12px;
   padding-block: 10px 8px;
   touch-action: none;           /* ui.js handles the downward swipe */
 }
@@ -365,8 +395,12 @@ p.switch-row { margin: 0; }
 .sheet form > label:not(.switch-row) { color: var(--ink-soft); }
 .rows { display: grid; gap: 8px; }
 .rows button { min-height: 60px; text-align: left; font-size: 1.125rem; font-weight: 600; }
-.next-title { font-family: "Besley", Georgia, serif; font-size: 1.125rem; color: var(--ink-soft); overflow-wrap: anywhere; }
-.next-step { margin: .25rem 0 1.25rem; font-size: 1.5rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+/* A framed note inside a sheet: what comes next, or what the AI suggests. */
+.offer { display: grid; gap: 4px; margin-bottom: 1rem; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 8px; overflow-wrap: anywhere; }
+.offer button { margin-top: 8px; }
+.offer-text { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.next-title { font-family: "Besley", Georgia, serif; font-size: 1.125rem; margin-bottom: 10px; }
+.next-step { font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: sheet-in 220ms cubic-bezier(.2, .8, .3, 1); }

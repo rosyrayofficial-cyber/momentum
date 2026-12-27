@@ -13,7 +13,7 @@ let androidPrompt = null;
 let guideOpen = false;
 
 function iphoneGuideDue() {
-  if (!isIphone || isInstalled || prefs.get('installDismissed')) return false;
+  if (!isIphone || isInstalled) return false;
   const last = prefs.get('installShownAt');
   return guideOpen || last === null || Date.now() - last > WEEK;
 }
@@ -27,7 +27,7 @@ export function showInstall() {
   if (forIphone) {
     if (!guideOpen) prefs.set('installShownAt', Date.now());
     guideOpen = true;
-    $('install-text').textContent = "Put Momentum on your home screen before you add anything. In Safari, tap Share (it may be behind the three dots), then Add to Home Screen. Tasks you add here won’t move across.";
+    $('install-text').textContent = 'First, add Momentum to your home screen: tap Share (maybe behind the three dots), then Add to Home Screen. Tasks added here won’t move across.';
     $('install-dismiss').textContent = 'Got it';
   } else if (forAndroid) {
     $('install-text').textContent = 'Put Momentum on your home screen, so it opens in one tap.';
@@ -48,7 +48,9 @@ export function setUpInstall() {
     showInstall();
   });
   $('install-dismiss').addEventListener('click', () => {
-    prefs.set('installDismissed', true);
+    // On iPhone, ask again in a week: left in Safari, the tasks can be cleared.
+    if (iphoneGuideDue()) prefs.set('installShownAt', Date.now());
+    else prefs.set('installDismissed', true);
     guideOpen = false;
     showInstall();
   });

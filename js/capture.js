@@ -1,7 +1,7 @@
 // Capture: type one thing, save it, then agree on a small first step.
 // The task is saved before the AI is asked, so nothing ever waits for it.
 
-import { $, announce, closeSheet, openSheet, refresh } from './ui.js';
+import { $, closeSheet, openSheet, refresh } from './ui.js';
 import * as store from './store.js';
 import { shrink } from './steps.js';
 import { askForStep } from './stepsheet.js';
@@ -13,7 +13,7 @@ function privacyLine() {
   const state = aiState();
   $('capture-ai').hidden = state === 'none' || !$('capture-shrink').checked;
   $('capture-ai').textContent = state === 'ready'
-    ? 'The title is sent to Groq, an AI service, to suggest a step.'
+    ? 'The title, and any answer you give, goes to Groq, an AI service.'
     : 'You’ll get a standard step. Sign in for AI suggestions.';
 }
 
@@ -49,12 +49,11 @@ function save(event) {
 }
 
 function propose(task, standard, notes = '') {
-  let suggestion = standard;
   const sheet = askForStep({
     heading: 'First step',
     suggestion: standard.step,
     onSave(step) {
-      if (step !== suggestion.step) store.updateTask(task, { first_step: step, size_estimate: null });
+      if (step !== standard.step) store.updateTask(task, { first_step: step, size_estimate: null });
       refresh();
     },
   });
@@ -62,21 +61,18 @@ function propose(task, standard, notes = '') {
 
   sheet.say('Looking for a better step…');
   suggest(task.title, notes).then((answer) => {
-    // Leave it alone if the user has moved on or started typing.
-    if (!sheet.untouched()) return;
+    if (!sheet.open()) return;
     if (answer.step) {
-      suggestion = answer;
-      store.updateTask(task, { first_step: answer.step, size_estimate: answer.minutes, cue: answer.cue ?? null });
-      sheet.offer(answer.step, 'Suggested by AI. Change it if you like.');
-      announce(`Suggested step: ${answer.step}`);
-      refresh();
+      sheet.offer(answer.step, () => {
+        store.updateTask(task, { first_step: answer.step, size_estimate: answer.minutes, cue: answer.cue ?? null });
+        refresh();
+      });
     } else if (answer.question && !notes) {
       sheet.ask(answer.question, (reply) => {
         const detail = `${answer.question} ${reply}`;
         store.updateTask(task, { notes: detail });
         propose(task, standard, detail);
       });
-      announce(answer.question);
     } else {
       sheet.say('No AI suggestion this time. Here’s a standard step.');
     }

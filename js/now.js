@@ -1,6 +1,7 @@
 // Now: one card, one next step.
 
 import { $, announce, defineScreen, note, refresh, show } from './ui.js';
+import { SESSION_MINUTES } from './timer.js';
 import * as store from './store.js';
 import { asClause, frozenSteps } from './steps.js';
 import { openCapture } from './capture.js';
@@ -27,8 +28,13 @@ function render() {
   $('frozen-choice').hidden = !frozen;
   showInstall();
   $('reminder').hidden = !task || !reminderDue();
+  $('frozen').textContent = 'I’m frozen';
+  const aside = store.parkedTasks().length;
+  $('card-aside').hidden = Boolean(task) || !aside;
+  $('card-aside').textContent = `${aside === 1 ? '1 task is' : `${aside} tasks are`} set aside. You’ll find ${aside === 1 ? 'it' : 'them'} in Tasks.`;
   if (!task) return;
 
+  $('start-time').textContent = `${SESSION_MINUTES}-minute timer`;
   $('card-title').textContent = task.title;
   $('card-lead').textContent = 'Next step';
   $('card-next').hidden = false;
@@ -37,8 +43,10 @@ function render() {
     const steps = frozenSteps(task.title);
     const smallest = frozen.index >= steps.length;
     $('card-lead').textContent = smallest ? "That’s the smallest one. Try it now." : 'Try this instead:';
+    $('frozen').textContent = smallest ? 'Start again' : 'Smaller still';
     $('card-step').textContent = steps[Math.min(frozen.index, steps.length - 1)];
     $('card-size').hidden = true;
+    $('card-step').scrollIntoView({ block: 'nearest' });
     return;
   }
 

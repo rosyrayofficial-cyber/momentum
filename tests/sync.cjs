@@ -382,7 +382,7 @@ async function capture(page, title) {
   await page.fill('#capture-title', title);
   await page.tap('#capture-form button[type=submit]');
 }
-const label = (page, text) => within10s(page, '#step-label', text);
+const offered = (page, text) => within10s(page, '#step-ai-text', text);
 const userId = (email) => psql(`select id from auth.users where email = ${quote(email)}`);
 const tokenFor = (email) => sessionFor(userId(email), email).access_token;
 const shrinkAs = (token, body) => fetch(`${origin}/api/functions/v1/shrink`, {
@@ -396,13 +396,13 @@ test('AI: a suggestion is shown, saved, and only the task title is sent', async 
   ai.calls.length = 0;
   await add(a, 'Private other task');
   await a.tap('[data-screen=tasks]'); await a.tap('#add-task');
-  assert.equal(await a.locator('#capture-ai').innerText(), 'The title is sent to Groq, an AI service, to suggest a step.');
+  assert.equal(await a.locator('#capture-ai').innerText(), 'The title, and any answer you give, goes to Groq, an AI service.');
   await a.fill('#capture-title', 'Write the report');
   ai.calls.length = 0;
   await a.tap('#capture-form button[type=submit]');
-  await label(a, 'Suggested by AI. Change it if you like.');
-  assert.equal(await a.inputValue('#step-input'), 'Open the file and type one heading.');
-  await a.tap('#step-save');
+  await offered(a, 'Open the file and type one heading.');
+  assert.equal(await a.inputValue('#step-input'), 'Open the document and type the title.');     // nothing changed under the thumb
+  await a.tap('#step-ai-use');
   await settled(a);
   assert.equal(ai.calls.length, 1);
   assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report');
@@ -419,12 +419,18 @@ test('AI: bad answers, rate limits and errors fall back to a standard step', asy
   for (const [index, answer] of bad.entries()) {
     ai.answer = () => answer;
     await capture(a, `Write the report ${index}`);
-    await label(a, 'No AI suggestion this time. Here’s a standard step.');
+    await within10s(a, '#step-status', 'No AI suggestion this time. Here’s a standard step.');
     assert.equal(await a.inputValue('#step-input'), 'Open the document and type the title.');
     await a.tap('#step-save'); await a.tap('[data-screen=now]');
   }
   const log = psql(`select string_agg(status, ',' order by created_at) from public.ai_requests where user_id = '${userId('bad@test.dev')}'`);
   assert.equal(log, 'invalid,invalid,invalid,invalid,invalid,rate_limited,error_500');
+
+  let tries = 0;                                        // one broken answer is tried again
+  ai.answer = () => (tries++ ? { step: 'Open the file.', minutes: 1 } : 'not json');
+  await capture(a, 'Write again');
+  await offered(a, 'Open the file.');
+  assert.equal(tries, 2);
 });
 
 test('AI: a vague task gets one question, and the answer gets a step', async () => {
@@ -432,11 +438,11 @@ test('AI: a vague task gets one question, and the answer gets a step', async () 
   await signedIn(a, 'vague@test.dev', { create: true });
   ai.answer = (user) => (user.includes('Notes:') ? { step: 'Put the box on the table.', minutes: 1 } : { question: 'What is the thing?' });
   await capture(a, 'The thing');
-  await label(a, 'What is the thing?');
+  await offered(a, 'What is the thing?');
+  await a.tap('#step-ai-use');
   await a.fill('#step-input', 'A box of old photos');
   await a.tap('#step-save');
-  await label(a, 'Suggested by AI. Change it if you like.');
-  assert.equal(await a.inputValue('#step-input'), 'Put the box on the table.');
+  await offered(a, 'Put the box on the table.');
   assert.match(ai.calls.at(-1).sent.messages[1].content, /A box of old photos/);
 });
 
@@ -447,7 +453,7 @@ test('AI: a slow answer never overwrites what the user typed or chose', async ()
   ai.delay = 800;
   await capture(a, 'Write the report');
   await a.fill('#step-input', 'My own words');
-  await a.waitForTimeout(1500);
+  await offered(a, 'Open the late suggestion.');
   assert.equal(await a.inputValue('#step-input'), 'My own words');
   await a.tap('#step-save');
   await a.tap('[data-screen=now]');
@@ -484,6 +490,46 @@ test('AI: 50 a day per person; the log holds no task text and can’t be erased'
         select '${userId('cap@test.dev')}', 'shrink', 'groq', 'm', 1, 'ok' from generate_series(1, 49)`);
   assert.equal((await shrinkAs(token, { title: 'x' })).status, 429);
   assert.equal(ai.calls.length, 1);
+});
+
+test('AI: calls made at the same moment can’t slip past the limit, and the log can’t be faked', async () => {
+  psql(`insert into auth.users (email) values ('burst@test.dev')`);
+  const token = tokenFor('burst@test.dev');
+  psql(`insert into public.ai_requests (user_id, kind, provider, model, latency_ms, status)
+        select '${userId('burst@test.dev')}', 'shrink', 'groq', 'm', 1, 'ok' from generate_series(1, 45)`);
+  const statuses = await Promise.all(Array.from({ length: 20 }, () => shrinkAs(token, { title: 'x' }).then((r) => r.status)));
+  assert.equal(statuses.filter((status) => status === 429).length, 15, statuses.join());
+  const fake = await fetch(`${origin}/api/rest/v1/ai_requests`, {
+    method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ kind: 'shrink', provider: 'groq', model: 'm', latency_ms: 1, status: 'ok' }),
+  });
+  assert.ok(fake.status >= 400, `a made-up row was accepted: ${fake.status}`);
+});
+
+test('Oversized rows are refused by the database', async () => {
+  psql(`insert into auth.users (email) values ('big@test.dev')`);
+  const put = (extra) => fetch(`${origin}/api/rest/v1/sessions`, {
+    method: 'POST', headers: { authorization: `Bearer ${tokenFor('big@test.dev')}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ id: require('node:crypto').randomUUID(), started_at: new Date().toISOString(), planned_minutes: 25,
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...extra }),
+  });
+  assert.equal((await put({ theme: 'dark' })).status, 201);
+  assert.ok((await put({ device_type: 'x'.repeat(100_000) })).status >= 400);
+});
+
+test('Open twice on one phone: neither copy overwrites the other', async () => {
+  const a = await phone();
+  await add(a, 'Alpha'); await add(a, 'Beta');
+  const b = await a.context().newPage();
+  await b.goto(a.url());
+  await b.waitForSelector('main:not([hidden])');
+  await a.tap('[data-screen=tasks]');
+  await a.getByRole('button', { name: 'Set aside: Alpha' }).tap();
+  await within10s(b, '#card-title', 'Beta');
+  await b.tap('#not-this');
+  await a.reload();
+  await a.tap('[data-screen=tasks]');
+  assert.match(await a.locator('#aside-list').innerText(), /Alpha/);
 });
 
 (async () => {

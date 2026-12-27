@@ -7,6 +7,7 @@ import { deleteEverything } from './sync.js';
 import { renderAccount, setUpAccount } from './account.js';
 import { canVibrate, chime, feedbackSettings, pulse, unlockSound } from './feedback.js';
 import { canNotify } from './habits.js';
+import { VERSION } from './version.js';
 
 const SWITCHES = { 'start-sound': 'startSound', 'end-sound': 'endSound', vibrate: 'vibrate', streak: 'streak' };
 
@@ -26,6 +27,7 @@ function renderReminder() {
 
 function render() {
   renderAccount();
+  $('version').textContent = `Version ${VERSION}`;
   for (const [id, key] of Object.entries(SWITCHES)) $(id).checked = store.prefs.get(key, false);
   $('volume').value = Math.round(feedbackSettings().volume * 100);
   $('vibrate-row').hidden = !canVibrate;
@@ -33,10 +35,11 @@ function render() {
   $('vibrate-none').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Not available on iPhone' : 'Not available on this device';
   for (const radio of document.querySelectorAll('input[name="theme"]')) radio.checked = radio.value === store.prefs.get('theme', 'system');
   renderReminder();
-  const signedIn = Boolean(cloud.account());
-  $('delete-text').textContent = signedIn
+  $('delete-text').textContent = cloud.account()
     ? 'This removes your account, everything synced to it, and the copy on this phone. It can’t be undone.'
-    : 'This removes every task, session and saved thought from this phone. It can’t be undone.';
+    : hasAccountElsewhere()
+      ? 'You’re signed out, so this only removes the copy on this phone. To delete your account too, sign in first.'
+      : 'This removes every task, session and saved thought from this phone. It can’t be undone.';
   $('keep-awake').checked = store.prefs.get('keepAwake', true);
   // One line, shown once, if the phone refused to keep the screen on.
   const showHint = store.prefs.get('awakeHint') === 'show';
@@ -62,14 +65,21 @@ async function exportData() {
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
 
+// This phone has synced before but isn't signed in any more.
+const hasAccountElsewhere = () => !cloud.account() && Boolean(store.prefs.get('owner'));
+
 async function deleteData() {
   closeSheet();
+  const onlyPhone = hasAccountElsewhere();
   try {
     await deleteEverything();
     show('now');
-    note('card-note', 'Everything is deleted.');
+    note('card-note', onlyPhone ? 'Deleted from this phone.' : 'Everything is deleted.');
   } catch (error) {
-    note('settings-note', error.status === 0 ? 'Connect to the internet first. Nothing was deleted.' : "Couldn’t delete. Try again.");
+    note('settings-note', error.status === 0 ? 'Connect to the internet first. Nothing was deleted.'
+      : error.code === 'signed_out' ? 'Sign in first, then delete. Nothing was deleted.'
+        : "Couldn’t delete. Try again.");
+    render();
   }
 }
 
@@ -113,6 +123,7 @@ export function setUpSettings() {
   setUpAccount();
   setUpOptions();
   defineScreen('settings', render);
+  $('settings-back').addEventListener('click', () => show('now'));
   $('keep-awake').addEventListener('change', (event) => store.prefs.set('keepAwake', event.target.checked));
   $('export').addEventListener('click', exportData);
   $('delete-open').addEventListener('click', () => openSheet('sheet-delete'));

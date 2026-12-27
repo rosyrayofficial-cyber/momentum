@@ -39,6 +39,7 @@
   <link rel="modulepreload" href="js/settings.js">
   <link rel="modulepreload" href="js/install.js">
   <link rel="modulepreload" href="js/wakelock.js">
+  <link rel="modulepreload" href="js/version.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
@@ -72,7 +73,7 @@
   <article class="card" aria-label="Your card">
     <div id="card-filled" class="card-body">
       <p class="label">Task</p>
-      <h1 id="card-title" class="card-title"></h1>
+      <h1 id="card-title" class="card-title" tabindex="-1"></h1>
       <div id="card-next" class="card-next">
         <p id="card-lead" class="label">Next step</p>
         <p id="card-step" class="card-step"></p>
@@ -80,16 +81,17 @@
       <p id="card-size" class="size"></p>
     </div>
     <div id="card-empty" class="card-body" hidden>
-      <h1 class="card-title">Nothing on the card. Add one thing you’ve been avoiding.</h1>
+      <h1 class="card-title" tabindex="-1">Nothing on the card. Add one thing you’ve been avoiding.</h1>
+      <p id="card-aside" class="muted" hidden></p>
     </div>
 
     <p id="card-note" class="note" role="status"></p>
 
     <div class="actions">
-      <button id="start" class="primary accent" type="button">Start</button>
-      <button id="add-first" class="primary" type="button" hidden>Add</button>
+      <button id="start" class="primary accent" type="button">Start <small id="start-time"></small></button>
+      <button id="add-first" class="primary" type="button" hidden>Add a task</button>
       <div id="frozen-choice" class="pair" hidden>
-        <button id="frozen-use" class="primary" type="button">Use this</button>
+        <button id="frozen-use" class="primary" type="button">Use this step</button>
         <button id="frozen-own" class="secondary" type="button">Write my own</button>
       </div>
       <div id="card-quiet" class="spread">
@@ -105,7 +107,7 @@
   <div class="focus-text">
     <p id="focus-title" class="focus-title"></p>
     <div class="focus-box">
-      <p class="label">Do this now</p>
+      <p class="label">Next step</p>
       <h1 id="focus-step" class="focus-step" tabindex="-1"></h1>
     </div>
   </div>
@@ -146,14 +148,17 @@
     </section>
   </div>
   <div class="actions pinned">
-    <button id="add-task" class="primary" type="button">Add</button>
+    <button id="add-task" class="primary" type="button">Add a task</button>
   </div>
 </main>
 
 <!-- Settings -->
 <main id="screen-settings" class="screen" hidden>
   <div class="scroll">
-    <h1 class="screen-title" tabindex="-1">Settings</h1>
+    <div class="title-row">
+      <h1 class="screen-title" tabindex="-1">Settings</h1>
+      <button id="settings-back" class="quiet" type="button">Back</button>
+    </div>
     <section aria-labelledby="look-heading">
       <h2 id="look-heading">Theme</h2>
       <div class="choices" role="radiogroup" aria-labelledby="look-heading">
@@ -196,12 +201,16 @@
     </section>
     <section aria-labelledby="data-heading">
       <h2 id="data-heading">Your data</h2>
-      <p>What you type is saved on this phone. If you sign in, it’s also copied to your account on Supabase, a database service. The person who runs this app can see that database. Delete my data removes it. If you’re signed in and use Shrink it, the task’s title is also sent to Groq, an AI service, to suggest a step.</p>
+      <p>What you type is saved on this phone.</p>
+      <p>If you sign in, it’s also copied to your account on Supabase, a database service. The person who runs this app can see that database.</p>
+      <p>If you’re signed in and ask for a suggested step, the task’s title and any answer you give also go to Groq, an AI service.</p>
+      <p>Delete my data removes it all.</p>
       <div class="stack">
         <button id="export" class="secondary" type="button">Export my data</button>
         <button id="delete-open" class="secondary" type="button">Delete my data</button>
       </div>
       <p id="settings-note" class="note" role="status"></p>
+      <p id="version" class="muted small"></p>
     </section>
   </div>
 </main>
@@ -222,7 +231,7 @@
     <label for="capture-title">What have you been avoiding?</label>
     <input id="capture-title" type="text" maxlength="120" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
     <label class="switch-row">
-      <span>Shrink it</span>
+      <span>Suggest a first step</span>
       <input id="capture-shrink" type="checkbox" role="switch" checked>
     </label>
     <p id="capture-ai" class="muted small" hidden></p>
@@ -235,11 +244,18 @@
     <h2 id="step-heading"></h2>
     <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <p id="step-live" class="visually-hidden" role="status"></p>
+  <p id="step-status" class="muted small" role="status"></p>
+  <div id="step-ai" class="offer" hidden>
+    <p id="step-ai-label" class="label"></p>
+    <p id="step-ai-text" class="offer-text"></p>
+    <button id="step-ai-use" class="secondary" type="button"></button>
+  </div>
   <form id="step-form" novalidate>
     <label id="step-label" for="step-input"></label>
-    <input id="step-input" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <textarea id="step-input" rows="1" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></textarea>
     <div class="pair">
-      <button id="step-save" class="primary" type="submit">Use this</button>
+      <button id="step-save" class="primary" type="submit">Use this step</button>
       <button id="step-other" class="secondary" type="button">Write my own</button>
     </div>
   </form>
@@ -253,6 +269,7 @@
   <form id="park-form" novalidate>
     <label for="park-text">What popped into your head? Write it down, then keep working.</label>
     <input id="park-text" type="text" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <p id="park-status" class="note" role="status"></p>
     <button class="primary" type="submit">Save for later</button>
   </form>
 </dialog>
@@ -268,15 +285,15 @@
   </div>
 </dialog>
 
-<dialog id="sheet-close" class="sheet" aria-labelledby="close-heading">
+<dialog id="sheet-close" class="sheet" aria-labelledby="close-heading" aria-describedby="close-line">
   <div class="sheet-top">
-    <h2 id="close-heading" tabindex="-1"></h2>
+    <h2 id="close-heading" tabindex="-1" aria-describedby="close-line"></h2>
     <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <p id="close-line" class="muted"></p>
 
   <div id="close-outcome" class="rows">
-    <button type="button" data-outcome="finished">Finished</button>
+    <button type="button" data-outcome="finished">Finished the whole task</button>
     <button type="button" data-outcome="progressed">Some progress</button>
     <button type="button" data-outcome="stuck">Got stuck</button>
   </div>
@@ -291,7 +308,7 @@
 
   <form id="close-step" novalidate hidden>
     <label id="close-step-label" for="close-step-input"></label>
-    <input id="close-step-input" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <textarea id="close-step-input" rows="1" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></textarea>
     <div class="pair">
       <button id="close-step-save" class="primary" type="submit"></button>
       <button id="close-step-other" class="secondary" type="button"></button>
@@ -299,11 +316,15 @@
   </form>
 
   <div id="close-next" hidden>
-    <p id="next-title" class="next-title"></p>
-    <p id="next-step" class="next-step"></p>
+    <div class="offer">
+      <p id="next-task-label" class="label">Task</p>
+      <p id="next-title" class="next-title"></p>
+      <p id="next-step-label" class="label">Next step</p>
+      <p id="next-step" class="next-step"></p>
+    </div>
     <div class="stack">
       <button id="next-start" class="primary accent" type="button">Start</button>
-      <button id="next-add" class="primary" type="button">Add</button>
+      <button id="next-add" class="primary" type="button">Add a task</button>
       <button id="next-later" class="quiet" type="button">Not now</button>
     </div>
   </div>
@@ -331,6 +352,7 @@
     <input id="account-email" type="email" autocomplete="username" autocapitalize="none" enterkeyhint="next">
     <label for="account-password">Password, at least 8 characters</label>
     <input id="account-password" type="password" autocomplete="current-password" enterkeyhint="done">
+    <p class="muted small">Tasks already on this phone are added to the account. The person who runs this app can read what syncs.</p>
     <p id="account-error" class="note" role="status"></p>
     <div class="pair">
       <button id="account-submit" class="primary" type="submit">Sign in</button>

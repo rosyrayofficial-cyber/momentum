@@ -66,6 +66,40 @@ create index if not exists tasks_sync on public.tasks (user_id, synced_at);
 create index if not exists sessions_sync on public.sessions (user_id, synced_at);
 create index if not exists parked_thoughts_sync on public.parked_thoughts (user_id, synced_at);
 
+-- Size limits, so one account can't fill the free database. (Written as separate steps
+-- so that running this file again also updates tables made by an earlier version.)
+do $$
+declare item record;
+begin
+  for item in select * from (values
+    ('tasks', 'tasks_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000'),
+    ('sessions', 'sessions_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000
+      and coalesce(char_length(stuck_reason), 0) <= 40 and coalesce(char_length(cue_used), 0) <= 500
+      and coalesce(char_length(theme), 0) <= 20 and coalesce(char_length(time_of_day), 0) <= 20
+      and coalesce(char_length(device_type), 0) <= 40'),
+    ('parked_thoughts', 'parked_thoughts_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000')
+  ) as limits(table_name, constraint_name, rule) loop
+    execute format('alter table public.%I drop constraint if exists %I', item.table_name, item.constraint_name);
+    execute format('alter table public.%I add constraint %I check (%s)', item.table_name, item.constraint_name, item.rule);
+  end loop;
+end $$;
+
+create or replace function public.row_cap() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  is_new boolean;
+  total integer;
+begin
+  execute format('select not exists (select 1 from public.%I where id = $1)', tg_table_name) into is_new using new.id;
+  if is_new then
+    execute format('select count(*) from public.%I where user_id = $1', tg_table_name) into total using new.user_id;
+    if total >= tg_argv[0]::integer then
+      raise exception 'row limit reached' using errcode = 'check_violation';
+    end if;
+  end if;
+  return new;
+end $$;
+
 -- Last write wins, field by field. field_times says when each field was last changed
 -- on a phone. An older change never overwrites a newer one, whatever order they arrive in.
 create or replace function public.merge_fields() returns trigger
@@ -126,6 +160,13 @@ begin
   end loop;
 end $$;
 
+drop trigger if exists row_cap on public.tasks;
+create trigger row_cap before insert on public.tasks for each row execute function public.row_cap('5000');
+drop trigger if exists row_cap on public.sessions;
+create trigger row_cap before insert on public.sessions for each row execute function public.row_cap('20000');
+drop trigger if exists row_cap on public.parked_thoughts;
+create trigger row_cap before insert on public.parked_thoughts for each row execute function public.row_cap('5000');
+
 -- Everything that changed since a phone last looked. Runs as the caller, so the rules above apply.
 create or replace function public.changes_since(since timestamptz) returns jsonb
 language sql stable security invoker set search_path = '' as $$
@@ -165,5 +206,34 @@ drop policy if exists own_rows on public.ai_requests;
 create policy own_rows on public.ai_requests for all to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 revoke all on public.ai_requests from anon, authenticated;
--- No update or delete: the daily limit counts these rows, so they can't be removed.
-grant select, insert on public.ai_requests to authenticated;
+-- People can read their own rows. Only the two functions below write them, so the
+-- daily limit can't be dodged or filled with made-up rows.
+grant select on public.ai_requests to authenticated;
+
+-- Takes one of today's places before the AI is asked, so calls made at the same
+-- moment can't all slip under the limit. 50 a day per person, 500 for everyone together.
+create or replace function public.ai_reserve(provider text, model text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  request_id uuid;
+begin
+  if me is null then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('momentum.ai'));
+  if (select count(*) from public.ai_requests r where r.user_id = me and r.created_at > now() - interval '24 hours') >= 50
+     or (select count(*) from public.ai_requests r where r.created_at > now() - interval '24 hours') >= 500 then
+    return null;
+  end if;
+  insert into public.ai_requests (user_id, kind, provider, model, latency_ms, status)
+  values (me, 'shrink', provider, model, 0, 'asked') returning id into request_id;
+  return request_id;
+end $$;
+
+create or replace function public.ai_log(request_id uuid, latency_ms integer, status text) returns void
+language sql security definer set search_path = '' as $$
+  update public.ai_requests r set latency_ms = ai_log.latency_ms, status = ai_log.status
+  where r.id = ai_log.request_id and r.user_id = (select auth.uid()) and r.status = 'asked'
+$$;
+
+revoke execute on function public.ai_reserve(text, text), public.ai_log(uuid, integer, text) from public, anon;
+grant execute on function public.ai_reserve(text, text), public.ai_log(uuid, integer, text) to authenticated;

@@ -6,6 +6,7 @@ import * as store from './store.js';
 
 const EVERY = 5_000;            // other devices see a change within 10 seconds
 const OVERLAP = 15_000;         // look a little further back, in case a save landed late
+const BATCH = 200;              // rows per request, so a big first upload doesn't time out
 
 const COMMON = ['id', 'created_at', 'updated_at', 'device_id', 'field_times'];
 export const COLUMNS = {
@@ -39,30 +40,36 @@ const upsert = (table, rows) => cloud.call(`${table}?on_conflict=id`, {
   headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
 });
 
+// Gives false if the server refused any row.
 async function push(userId) {
+  let allTaken = true;
   for (const [table, columns] of Object.entries(COLUMNS)) {
-    const sent = store.unsynced(table).map((record) => ({
+    const waiting = store.unsynced(table).map((record) => ({
       record,
       version: record.updated_at,
       row: { user_id: userId, ...Object.fromEntries(columns.map((name) => [name, record[name] ?? null])) },
     }));
-    if (!sent.length) continue;
-    try {
-      await upsert(table, sent.map((item) => item.row));
-      for (const item of sent) store.markSynced(table, item.record, item.version);
-    } catch (error) {
-      if (!rejected(error)) throw error;
-      // One bad row must not hold back all the others, so send them one at a time.
-      for (const item of sent) {
-        try {
-          await upsert(table, [item.row]);
-          store.markSynced(table, item.record, item.version);
-        } catch (single) {
-          if (!rejected(single)) throw single;
+    for (let from = 0; from < waiting.length; from += BATCH) {
+      const sent = waiting.slice(from, from + BATCH);
+      try {
+        await upsert(table, sent.map((item) => item.row));
+        for (const item of sent) store.markSynced(table, item.record, item.version);
+      } catch (error) {
+        if (!rejected(error)) throw error;
+        // One bad row must not hold back all the others, so send them one at a time.
+        for (const item of sent) {
+          try {
+            await upsert(table, [item.row]);
+            store.markSynced(table, item.record, item.version);
+          } catch (single) {
+            if (!rejected(single)) throw single;
+            allTaken = false;
+          }
         }
       }
     }
   }
+  return allTaken;
 }
 
 async function pull(started) {
@@ -89,10 +96,10 @@ async function cycle() {
   if (!user) return;
   const started = generation;
   try {
-    await push(user.id);
+    const allTaken = await push(user.id);
     if (started !== generation) return;
     await pull(started);
-    if (started === generation) setState('ok');
+    if (started === generation) setState(allTaken ? 'ok' : 'error');
   } catch (error) {
     if (started !== generation) return;
     setState(error.status === 0 ? 'offline' : error.code === 'signed_out' ? 'signed_out' : 'error');
@@ -114,13 +121,6 @@ export function syncNow() {
   return running;
 }
 
-async function stopSyncing() {
-  generation++;
-  again = false;
-  await running;
-  state = 'idle';
-}
-
 // ---------- Account actions ----------
 
 export async function signIn(email, password, { create = false } = {}) {
@@ -139,16 +139,22 @@ export async function signIn(email, password, { create = false } = {}) {
   syncNow();
 }
 
+// The phone is cleared straight away. Telling the server can take as long as it likes,
+// and anything still in flight is ignored because the generation has moved on.
 export async function signOut() {
-  await stopSyncing();
-  await cloud.signOut();
+  generation++;
+  again = false;
+  state = 'idle';
+  cloud.signOut();
   await store.clearData();
 }
 
 export async function deleteEverything() {
   if (cloud.isSetUp && cloud.account()) {
     await cloud.call('rpc/delete_account');     // throws if offline, and then nothing is deleted
-    await stopSyncing();
+    generation++;
+    again = false;
+    state = 'idle';
     store.prefs.set('auth', null);
   }
   await store.deleteAll();

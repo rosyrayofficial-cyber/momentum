@@ -4,10 +4,12 @@ import { prefs } from './store.js';
 
 let lock = null;
 let wanted = false;
+let asking = false;     // only one request at a time, or the first lock is never released
 
 export async function keepAwake() {
   wanted = prefs.get('keepAwake', true);
-  if (!wanted || lock || document.visibilityState !== 'visible') return;
+  if (!wanted || lock || asking || document.visibilityState !== 'visible') return;
+  asking = true;
   try {
     const granted = await navigator.wakeLock.request('screen');
     if (!wanted) { granted.release(); return; }     // the session ended while we were asking
@@ -15,6 +17,8 @@ export async function keepAwake() {
     lock.addEventListener('release', () => { lock = null; });
   } catch {
     if (prefs.get('awakeHint') === null) prefs.set('awakeHint', 'show');
+  } finally {
+    asking = false;
   }
 }
 

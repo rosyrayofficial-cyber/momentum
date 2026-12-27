@@ -58,8 +58,11 @@ function tick() {
     // No chime for a session that ran out long ago.
     if (Date.now() - endsAt(session) < 5 * 60_000) signalEnd();
   }
-  // Someone parking a thought gets to finish typing first.
-  if (openSheetId() === 'sheet-park') return;
+  // Someone saving a thought gets to finish typing first.
+  if (openSheetId() === 'sheet-park') {
+    if (!$('park-status').textContent) announce('Time’s up. Finish your thought.', 'park-status');
+    return;
+  }
   if (openSheetId() === 'sheet-close') timeRanOut();
   else openClose(session, { timeUp: true });
 }
@@ -74,6 +77,7 @@ export function setUpFocus() {
 
   $('park-open').addEventListener('click', () => {
     $('park-text').value = '';
+    $('park-status').textContent = '';
     openSheet('sheet-park', { focus: $('park-text') });
   });
   $('park-form').addEventListener('submit', (event) => {

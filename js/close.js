@@ -1,8 +1,8 @@
 // The close sheet: how it went, then always the next card.
 
-import { $, closeSheet, openSheet, show } from './ui.js';
+import { $, closeSheet, growField, openSheet, show } from './ui.js';
 import * as store from './store.js';
-import { endTime, minutesSpent, spentText } from './timer.js';
+import { endTime, endsAt, minutesSpent, spentText } from './timer.js';
 import { smallerStep } from './steps.js';
 import { leaveFocus, startFocus } from './focus.js';
 import { openCapture } from './capture.js';
@@ -36,7 +36,14 @@ export function timeRanOut() {
   timeUp = true;
 }
 
-const sessionLine = () => `Session done. ${spentText(minutesSpent(session, end))}`;
+// Noticed hours later, nobody knows how long was really spent.
+const longGone = () => Date.now() - endsAt(session) > 60 * 60_000;
+
+function sessionLine() {
+  if (longGone()) return 'Session done.';
+  const minutes = minutesSpent(session, end);
+  return `${minutes < 1 ? 'Session stopped.' : 'Session done.'} ${spentText(minutes)}`;
+}
 
 function showPart(id, heading, line = '') {
   for (const part of ['close-outcome', 'close-reason', 'close-step', 'close-next']) $(part).hidden = part !== id;
@@ -63,7 +70,7 @@ function saveOutcome(outcome, reason = null) {
     outcome,
     stuck_reason: reason,
     ended_at: new Date(end).toISOString(),
-    actual_minutes: Math.round(minutesSpent(session, end) * 10) / 10,
+    actual_minutes: longGone() ? null : Math.round(minutesSpent(session, end) * 10) / 10,
   });
   if (ended) return;
   ended = true;
@@ -100,19 +107,27 @@ function chooseReason(reason) {
 function askForNextStep() {
   $('close-step-label').textContent = HINT;
   $('close-step-input').value = '';
-  $('close-step-save').textContent = 'Save';
-  $('close-step-other').textContent = 'Skip';
+  $('close-step-save').textContent = 'Save new step';
+  $('close-step-other').textContent = 'Keep same step';
+  mainChoice('close-step-other');        // the usual answer is one tap, with no typing
   submitStep = (step) => saveOwnStep(step);
   otherStep = () => showNext('Next up:');
   showPart('close-step', "What’s the next small step?");
+  growField($('close-step-input'));
+}
+
+// Which of the two buttons looks like the one to press.
+function mainChoice(id) {
+  for (const button of ['close-step-save', 'close-step-other']) $(button).className = button === id ? 'primary' : 'secondary';
 }
 
 function offerSmallerStep() {
   const suggestion = smallerStep(task?.title ?? '', session.step);
-  $('close-step-label').textContent = 'A smaller way in. Change it if you like.';
+  $('close-step-label').textContent = 'A smaller step. Change it if you like.';
   $('close-step-input').value = suggestion;
-  $('close-step-save').textContent = 'Use this';
+  $('close-step-save').textContent = 'Use this step';
   $('close-step-other').textContent = 'Write my own';
+  mainChoice('close-step-save');
   submitStep = (step) => {
     if (step === suggestion) {
       store.updateTask(task, { frozen_step: step });
@@ -126,6 +141,7 @@ function offerSmallerStep() {
     $('close-step-input').focus();
   };
   showPart('close-step', 'Try this instead:');
+  growField($('close-step-input'));
 }
 
 function saveOwnStep(step) {
@@ -139,6 +155,8 @@ function showNext(heading) {
   const next = store.currentTask();
   const step = next ? store.stepOf(next) : 'Nothing else on the card.';
   $('next-title').textContent = next && next.title !== step ? next.title : '';
+  $('next-task-label').hidden = $('next-title').hidden = !$('next-title').textContent;
+  $('next-step-label').hidden = !next;
   $('next-step').textContent = step;
   $('next-start').hidden = !next;
   $('next-add').hidden = Boolean(next);
