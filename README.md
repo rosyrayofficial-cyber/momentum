@@ -54,7 +54,9 @@ Good to know:
 
 ## Turn on AI first steps
 
-Do this after sync is set up. It takes about ten minutes, easiest on a computer.
+**Already done for your project:** the database is up to date and the `shrink` function is deployed. Only the Groq key is missing, so do steps 2 and 3, then 8 to check. Do step 9 once your testers have accounts.
+
+For a different project, do all of them after sync is set up. It takes about ten minutes, easiest on a computer.
 
 1. **Update the database.** In Supabase, open **SQL Editor**, paste all of [schema.sql](https://raw.githubusercontent.com/rosyrayofficial-cyber/momentum/main/supabase/schema.sql) again and press **Run**. It is safe to run twice.
 2. **Get a Groq key.** Go to <https://console.groq.com>, sign in, open **API Keys**, press **Create API Key**, name it `momentum` and copy it. You only see it once. Don't paste it into chat, the app or GitHub.
@@ -86,9 +88,9 @@ If you change any file yourself, also raise the number in `sw.js` and `js/versio
 
 ## What the evidence says
 
-- **Strong:** "When X, I will do Y in place Z" plans. A meta-analysis of 94 studies found a medium-to-large effect on reaching goals. The data model has room for these. The app doesn't use them yet.
+- **Strong:** “When X, I will do Y in place Z” plans. A meta-analysis of 94 studies found a medium-to-large effect on reaching goals. The app asks for one when you add a task.
 - **Moderate:** writing down an intrusive thought with a specific plan reduces its pull. "Save a thought" is based on this, but it only saves the thought, so expect less.
-- **Thin:** sounds, colours, rewards and streaks. They are optional, start switched off, and are logged, so you can see whether they help *you*.
+- **Thin:** sounds, colours, badges and streaks. Sounds and streaks start switched off. Week shows what has gone with progress in your own record, which is not proof.
 
 ## The code
 
@@ -97,7 +99,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | File | What it does |
 | --- | --- |
 | `index.html` | All screens and sheets |
-| `css/app.css` | The look. Colours are at the top |
+| `css/app.css` | The look |
 | `js/substeps.js` | Steps within a task, and the thing you enjoy that goes with it |
 | `js/week.js`, `js/records.js` | The Week screen, the streak and the badges, counted from your sessions |
 | `css/tokens.css` | Every colour, spacing step and type size ([why](docs/DESIGN.md)) |
