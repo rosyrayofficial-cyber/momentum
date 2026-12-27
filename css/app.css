@@ -518,3 +518,7 @@ select { font: inherit; color: inherit; min-height: var(--tap); padding: var(--s
 .ticked { color: var(--ink-soft); text-decoration: line-through; }
 #substeps-undo { margin-bottom: var(--s2); }
 #want-form { margin-top: var(--s4); }
+
+/* The last step: what you did, each with a tick. */
+.done-steps { list-style: none; margin: var(--s2) 0 var(--s3); padding: 0; display: grid; gap: var(--s2); max-height: 30vh; overflow-y: auto; }
+.done-steps li::before { content: '✓  '; font-weight: var(--heavy); }

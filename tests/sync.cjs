@@ -183,8 +183,7 @@ async function add(page, title) {
   await page.tap(first ? '#add-first' : '#add-task');
   await page.fill('#capture-title', title);
   await page.tap('#capture-form button[type=submit]');
-  await page.tap('#step-save');
-  await page.tap('#plan-skip');
+  await page.waitForSelector('#sheet-capture', { state: 'hidden' });
   await page.tap('[data-screen=now]');
 }
 async function ownStep(page, step) {
@@ -264,6 +263,7 @@ test('Offline work is kept and syncs later (3)', async () => {
   await a.offline(true);
   await add(a, 'Write the report');
   await a.waitForFunction(() => document.querySelector('#card-note').textContent.startsWith('Couldn’t save'));
+  await a.evaluate(() => localStorage.setItem('momentum.thoughts', 'true'));
   await a.press('#start', 'Enter');
   for (const thought of ['one', 'two', 'three']) {
     await a.tap('#park-open'); await a.fill('#park-text', thought); await a.tap('#park-form button[type=submit]');
@@ -420,6 +420,11 @@ async function capture(page, title) {
   await page.tap('#capture-form button[type=submit]');
 }
 const offered = (page, text) => within10s(page, '#step-ai-text', text);
+const added = async (page) => page.waitForSelector('#sheet-capture', { state: 'hidden', timeout: 10_000 });
+const stepFor = (page, title) => page.evaluate(async (wanted) => {
+  const store = await import('./js/store.js');
+  return store.stepOf(store.openTasks().find((task) => task.title === wanted));
+}, title);
 const userId = (email) => psql(`select id from auth.users where email = ${quote(email)}`);
 const tokenFor = (email) => sessionFor(userId(email), email).access_token;
 const shrinkAs = (token, body) => fetch(`${origin}/api/functions/v1/shrink`, {
@@ -458,10 +463,8 @@ test('AI: a suggestion is shown, saved, and only the task title is sent', async 
   await a.fill('#capture-title', 'Write the report');
   ai.calls.length = 0;
   await a.tap('#capture-form button[type=submit]');
-  await offered(a, 'Open the file and type one heading.');
-  assert.equal(await a.inputValue('#step-input'), 'Open the document and type the title.');     // nothing changed under the thumb
-  await a.tap('#step-ai-use');
-  await a.tap('#plan-skip');
+  await added(a);
+  assert.equal(await stepFor(a, 'Write the report'), 'Open the file and type one heading.');
   await settled(a);
   assert.equal(ai.calls.length, 1);
   assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report');
@@ -477,8 +480,7 @@ test('AI: the next step is asked for while this one is being done, with only thi
   ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
   await add(a, 'Private other task');
   await capture(a, 'Write the report');
-  await offered(a, 'Open the file.');
-  await a.tap('#step-ai-use'); await a.tap('#plan-skip');
+  await added(a);
   await a.tap('[data-screen=tasks]');
   await a.locator('#open-list .row-main', { hasText: 'Write the report' }).tap();
   ai.answer = () => ({ step: 'Type one heading.', minutes: 1 });
@@ -501,7 +503,7 @@ test('AI: the Vercel setting sends to Vercel with its own key', async () => {
   ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
   ai.calls.length = 0;
   await capture(a, 'Write the report');
-  await offered(a, 'Open the file.');
+  await added(a);
   assert.equal(ai.calls[0].url, 'https://ai-gateway.vercel.sh/v1/chat/completions');
   assert.equal(ai.calls[0].key, 'Bearer test-gateway-key');
   assert.equal(ai.calls[0].sent.model, 'openai/gpt-oss-120b');
@@ -516,9 +518,9 @@ test('AI: bad answers, rate limits and errors fall back to a standard step', asy
   for (const [index, answer] of bad.entries()) {
     ai.answer = () => answer;
     await capture(a, `Write the report ${index}`);
-    await within10s(a, '#step-status', 'No AI suggestion this time. Here’s a standard step.');
-    assert.equal(await a.inputValue('#step-input'), 'Open the document and type the title.');
-    await a.tap('#step-save'); await a.tap('#plan-skip'); await a.tap('[data-screen=now]');
+    await added(a);
+    assert.equal(await stepFor(a, `Write the report ${index}`), 'Open the document and type the title.');
+    await a.tap('[data-screen=now]');
   }
   const log = psql(`select string_agg(status, ',' order by created_at) from public.ai_requests where user_id = '${userId('bad@test.dev')}'`);
   assert.equal(log, 'invalid,invalid,invalid,invalid,invalid,rate_limited,error_500');
@@ -526,7 +528,8 @@ test('AI: bad answers, rate limits and errors fall back to a standard step', asy
   let tries = 0;                                        // one broken answer is tried again
   ai.answer = () => (tries++ ? { step: 'Open the file.', minutes: 1 } : 'not json');
   await capture(a, 'Write again');
-  await offered(a, 'Open the file.');
+  await added(a);
+  assert.equal(await stepFor(a, 'Write again'), 'Open the file.');
   assert.equal(tries, 2);
 });
 
@@ -543,19 +546,16 @@ test('AI: a vague task gets one question, and the answer gets a step', async () 
   assert.match(ai.calls.at(-1).sent.messages[1].content, /A box of old photos/);
 });
 
-test('AI: a slow answer never overwrites what the user typed or chose', async () => {
+test('AI: a very slow answer is ignored, so the card never changes under the thumb', async () => {
   const a = await phone();
   await signedIn(a, 'slow@test.dev', { create: true });
   ai.answer = () => ({ step: 'Open the late suggestion.', minutes: 1 });
-  ai.delay = 800;
+  ai.delay = 6000;
   await capture(a, 'Write the report');
-  await a.fill('#step-input', 'My own words');
-  await offered(a, 'Open the late suggestion.');
-  assert.equal(await a.inputValue('#step-input'), 'My own words');
-  await a.tap('#step-save');
-  await a.tap('#plan-skip');
-  await a.tap('[data-screen=now]');
-  assert.equal(await a.locator('#card-step').innerText(), 'My own words');
+  await added(a);
+  assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
+  await a.waitForTimeout(3000);
+  assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
   ai.delay = 0;
 });
 
@@ -563,10 +563,10 @@ test('AI: signed out gets a standard step and nothing is sent', async () => {
   const a = await phone();
   ai.calls.length = 0;
   await a.tap('#add-first');
-  assert.equal(await a.locator('#capture-ai').innerText(), 'You’ll get a standard step. Sign in for AI suggestions.');
+  assert.equal(await a.isVisible('#capture-ai'), false);
   await a.fill('#capture-title', 'Write the report');
   await a.tap('#capture-form button[type=submit]');
-  assert.equal(await a.locator('#step-label').innerText(), 'Start with this, or change it.');
+  assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
   assert.equal(ai.calls.length, 0);
   for (const token of [null, 'test-key', 'sb_publishable_anything']) {
     assert.equal((await shrinkAs(token, { title: 'x' })).status, 401);
@@ -624,7 +624,7 @@ test('Open twice on one phone: neither copy overwrites the other', async () => {
   await a.tap('[data-screen=tasks]');
   await a.getByRole('button', { name: 'Set aside: Alpha' }).tap();
   await within10s(b, '#card-title', 'Beta');
-  await b.tap('#not-this');
+  await b.tap('#frozen');
   await a.reload();
   await a.tap('[data-screen=tasks]');
   assert.match(await a.locator('#resume-list').innerText(), /Alpha/);

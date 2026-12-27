@@ -3,10 +3,9 @@
 
 import * as store from './store.js';
 import { aiState, suggest } from './ai.js';
+import { chainFor } from './steps.js';
 import { previousOf } from './core.js';
 
-// Used when there is no AI: signed out, offline or over the daily limit.
-const SPARE = ['Do the very next small bit.', 'Do one more tiny piece.', 'Do just the next thing.'];
 const KEEP = 20;                 // finished steps kept on a task
 const LONGEST_WAIT = 4000;
 
@@ -29,9 +28,28 @@ export function prepare(task) {
   ready = { key: keyOf(task), answer: suggest(task.title, '', done).then((data) => (data.step ? data : null)) };
 }
 
-// Gives the step that follows. Nothing is changed until the returned apply() is called.
+// Without the AI, the stored chain for this kind of task takes over.
+function stored(task) {
+  const chain = chainFor(task.title);
+  const used = new Set([...finished(task).map((step) => step.text), store.stepOf(task)]);
+  const from = Math.max(chain.indexOf(store.stepOf(task)), 0) + 1;
+  return chain.slice(from).find((step) => !used.has(step)) ?? null;
+}
+
+// "Step 2 of 7", when the whole chain is known.
+export function position(task) {
+  if (aiState() === 'ready' || task.frozen_step || store.openSubstep(task)) return '';
+  const chain = chainFor(task.title);
+  const at = chain.indexOf(store.stepOf(task));
+  return at < 0 ? '' : `Step ${at + 1} of ${chain.length}`;
+}
+
+// Gives the step that follows, or { end: true } after the last one.
+// Nothing is changed until the returned apply() is called.
 export async function following(task) {
   const known = planned(task);
+  // The last of the person's own steps is the end. Nothing is made up after it.
+  if (!known && !task.frozen_step && store.openSubstep(task)) return { end: true };
   let next = known ? { step: known } : null;
   if (!next) {
     prepare(task);
@@ -40,8 +58,11 @@ export async function following(task) {
       next = await Promise.race([ready.answer, late]);
     }
   }
-  const spare = !next;
-  next ??= { step: SPARE[finished(task).length % SPARE.length] };
+  if (!next) {
+    const step = stored(task);
+    if (!step) return { end: true };
+    next = { step };
+  }
 
   // Ticks off the current step and puts the next one in its place. Returns how to undo it.
   const apply = () => {
@@ -67,5 +88,15 @@ export async function following(task) {
     store.updateTask(task, changes);
     return () => store.updateTask(task, before);
   };
-  return { step: next.step, spare, apply };
+  return { step: next.step, apply };
+}
+
+// "There's more to do" after the last step: tick it, and leave one open step to come back to.
+export function addOneMore(task) {
+  const current = store.openSubstep(task);
+  const steps = task.substeps ?? [];
+  const ticked = current
+    ? steps.map((step) => (step === current ? { ...step, done: true } : step))
+    : [...steps, { text: store.stepOf(task), done: true }].slice(-KEEP);
+  store.updateTask(task, { substeps: ticked, frozen_step: null, first_step: 'Do one more part.', size_estimate: null });
 }

@@ -35,7 +35,7 @@ function render() {
   $('vibrate-none').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Not available on iPhone' : 'Not available on this device';
   for (const radio of document.querySelectorAll('input[name="theme"]')) radio.checked = radio.value === store.prefs.get('theme', 'system');
   renderReminder();
-  for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, true);
+  for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, !['askPlan', 'thoughts'].includes(input.dataset.pref));
   $('badge-choices').hidden = !store.prefs.get('badges', true);
   $('weekly-day-row').hidden = !store.prefs.get('weekly', true);
   $('weekly-day').value = String(store.prefs.get('weeklyDay', 1));

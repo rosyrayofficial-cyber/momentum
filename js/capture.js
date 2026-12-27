@@ -1,7 +1,7 @@
 // Capture: type one thing, save it, then agree on a small first step.
 // The task is saved before the AI is asked, so nothing ever waits for it.
 
-import { $, closeSheet, openSheet, refresh } from './ui.js';
+import { $, closeSheet, openSheet, openSheetId, refresh } from './ui.js';
 import * as store from './store.js';
 import { shrink } from './steps.js';
 import { askForStep } from './stepsheet.js';
@@ -10,13 +10,16 @@ import { askPlan } from './plan.js';
 
 let fromThought = null;     // set when a parked thought is becoming a task
 
+// The AI switch and its privacy line only mean something when signed in.
 function privacyLine() {
-  const state = aiState();
-  $('capture-ai').hidden = state === 'none' || !$('capture-shrink').checked;
-  $('capture-ai').textContent = state === 'ready'
-    ? 'The title, and any answer you give, goes to an AI service through Vercel.'
-    : 'You’ll get a standard step. Sign in for AI suggestions.';
+  const ready = aiState() === 'ready';
+  $('capture-ai-row').hidden = !ready;
+  $('capture-ai').hidden = !ready || !$('capture-shrink').checked;
+  $('capture-ai').textContent = 'The title, and any answer you give, goes to an AI service through Vercel.';
 }
+
+const LONGEST_WAIT = 4000;
+let busy = false;
 
 export function openCapture({ thought = null } = {}) {
   fromThought = thought;
@@ -26,8 +29,9 @@ export function openCapture({ thought = null } = {}) {
   openSheet('sheet-capture', { focus: $('capture-title') });
 }
 
-function save(event) {
+async function save(event) {
   event.preventDefault();
+  if (busy) return;
   const title = $('capture-title').value.trim();
   if (!title) { $('capture-title').focus(); return; }
 
@@ -47,10 +51,31 @@ function save(event) {
   const standard = shrink(title);
   store.updateTask(task, { first_step: standard.step, size_estimate: standard.minutes });
   refresh();
-  propose(task, standard);
+  if (aiState() !== 'ready') { done(task); return; }
+
+  busy = true;
+  $('capture-save').textContent = 'Finding your first step…';
+  const late = new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT, {}));
+  const answer = await Promise.race([suggest(title), late]);
+  busy = false;
+  $('capture-save').textContent = 'Show my first step';
+  if (answer.step) {
+    store.updateTask(task, { first_step: answer.step, size_estimate: answer.minutes, cue: answer.cue ?? null });
+  }
+  // Closed while waiting: the card is updated, and nothing else pops up.
+  if (openSheetId() !== 'sheet-capture') { refresh(); return; }
+  if (answer.question) propose(task, standard, '', answer);
+  else done(task);
 }
 
-function propose(task, standard, notes = '') {
+function done(task) {
+  closeSheet();
+  refresh();
+  askPlan(task);
+}
+
+// Only used when the AI needs one answer before it can suggest a step.
+function propose(task, standard, notes = '', first = null) {
   const sheet = askForStep({
     heading: 'First step',
     title: task.title,
@@ -61,10 +86,8 @@ function propose(task, standard, notes = '') {
       askPlan(task);
     },
   });
-  if (aiState() !== 'ready') return;
-
-  sheet.say('Looking for a better step…');
-  suggest(task.title, notes).then((answer) => {
+  if (!first) sheet.say('Looking for a better step…');
+  (first ? Promise.resolve(first) : suggest(task.title, notes)).then((answer) => {
     if (!sheet.open()) return;
     if (answer.step) {
       sheet.offer(answer.step, () => {

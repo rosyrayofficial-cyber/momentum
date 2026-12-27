@@ -4,10 +4,9 @@ import { $, announce, closeSheet, defineScreen, el, note, openSheet, openSheetId
 import * as store from './store.js';
 import { SESSION_MINUTES, endsAt, fractionLeft, leftText, msLeft } from './timer.js';
 import { allowSleep, keepAwake } from './wakelock.js';
-import { openClose, timeRanOut } from './close.js';
+import { openClose, openFinish, timeRanOut } from './close.js';
 import { signalEnd, signalStart } from './feedback.js';
-import { following, prepare } from './chain.js';
-import { aiState } from './ai.js';
+import { following, position, prepare } from './chain.js';
 import { offerUndo } from './undo.js';
 
 let session = null;
@@ -48,8 +47,9 @@ function render() {
   $('step-done').hidden = !task;
   renderTrail();
   $('focus-step').textContent = session.step;
+  $('focus-lead').textContent = (task && position(task)) || 'Next step';
   $('focus-title').textContent = title === session.step ? '' : title;
-  $('park-open').hidden = !store.prefs.get('thoughts', true);
+  $('park-open').hidden = !store.prefs.get('thoughts', false);
   // Offered only while working on the task it belongs to.
   const want = store.prefs.get('bundle', false) ? store.findTask(session.task_id)?.want : null;
   $('focus-want').hidden = !want;
@@ -83,6 +83,7 @@ async function stepDone() {
   button.textContent = 'Done, next step';
   finding = false;
   if (session !== mine || openSheetId()) return;       // the session ended while we waited
+  if (next.end) { openFinish(mine); return; }
 
   const [before, count] = [mine.step, doneCount()];
   const undo = next.apply();
@@ -93,7 +94,7 @@ async function stepDone() {
   heading.classList.remove('rise');
   void heading.offsetWidth;                            // starts the slide again
   heading.classList.add('rise');
-  note('focus-note', next.spare && aiState() === 'signed_out' ? 'Sign in under Settings to get real next steps.' : '');
+  note('focus-note', '');
   announce(`Next step: ${heading.textContent}`);
   offerUndo('Step done.', 6, () => {
     undo();
@@ -109,7 +110,8 @@ function tick() {
   const left = msLeft(session);
   $('water').style.top = `${(100 - 80 * fractionLeft(session)).toFixed(2)}%`;
   $('water').hidden = left <= 0;
-  $('focus-state').textContent = left > 0 ? 'Timer running' : 'Timer ended';
+  $('focus-state').textContent = 'Timer ended';
+  $('focus-state').hidden = left > 0;       // the countdown already says it is running
   const text = leftText(left);
   if ($('focus-left').textContent !== text) $('focus-left').textContent = text;
 

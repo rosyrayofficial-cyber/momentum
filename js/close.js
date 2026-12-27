@@ -12,6 +12,7 @@ import { streakLine } from './habits.js';
 import { feedbackLine } from './core.js';
 import { offerUndo } from './undo.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
+import { addOneMore } from './chain.js';
 
 let session = null;
 let task = null;
@@ -25,6 +26,14 @@ let submitStep = () => {};
 let otherStep = () => {};
 
 const HINT = 'Something you can do right now, in a few words.';
+
+// After the last step: what was done, and one button to finish.
+export function openFinish(current) {
+  openClose(current);
+  const done = (task?.substeps ?? []).filter((step) => step.done).map((step) => step.text);
+  $('finish-steps').replaceChildren(...[...done, current.step].slice(-8).map((step) => el('li', '', step)));
+  showPart('close-finish', 'That was the last step.', task?.title ?? '');
+}
 
 export function openClose(current, options = {}) {
   session = current;
@@ -57,7 +66,7 @@ function showPart(id, heading, line = '', extra = '') {
   $('close-extra').textContent = extra;
   $('close-extra').hidden = !extra;
   hideStepCheck($('close-step-input'));
-  for (const part of ['close-outcome', 'close-reason', 'close-step', 'close-tick', 'close-next']) $(part).hidden = part !== id;
+  for (const part of ['close-outcome', 'close-finish', 'close-reason', 'close-step', 'close-tick', 'close-next']) $(part).hidden = part !== id;
   $('close-heading').textContent = heading;
   $('close-line').textContent = line;
   $('close-line').hidden = !line;
@@ -101,11 +110,11 @@ function chooseOutcome(outcome) {
   saveOutcome(outcome);
   if (outcome === 'finished') {
     if (task) finishTask();
-    showNext('Done. Next up:');
+    showNext('You did it. Next up:');
   } else if (outcome === 'progressed') {
     // Working through ticked steps, the only question is whether this one is done.
     if (task && store.openSubstep(task)?.text === session.step) showPart('close-tick', 'Is that step done?', session.step);
-    else askForNextStep();
+    else showNext('Next up:');        // the step on screen stays; no typing needed
   } else {
     showPart('close-reason', 'What got in the way?');
   }
@@ -202,12 +211,12 @@ function showNext(heading, extra = '') {
   $('next-add').hidden = Boolean(next);
   const line = store.prefs.get('feedback', true) ? feedbackLine(spent, outcomeSaved) : '';
   showThoughts();
-  showPart('close-next', next ? heading : 'Done.', line, extra || streakLine());
+  showPart('close-next', next ? heading : outcomeSaved === 'finished' ? 'You did it.' : 'Done.', line, extra || streakLine());
 }
 
 // Thoughts saved during this session: make one a task, drop it, or leave it for later.
 function showThoughts() {
-  const thoughts = store.prefs.get('thoughts', true)
+  const thoughts = store.prefs.get('thoughts', false)
     ? store.parkedThoughts().filter((thought) => thought.session_id === session.id) : [];
   $('close-thoughts').hidden = !thoughts.length;
   $('close-thought-list').replaceChildren(...thoughts.map(thoughtRow));
@@ -260,6 +269,12 @@ export function setUpClose() {
   for (const row of document.querySelectorAll('[data-reason]')) {
     row.addEventListener('click', () => chooseReason(row.dataset.reason));
   }
+  $('finish-yes').addEventListener('click', () => chooseOutcome('finished'));
+  $('finish-more').addEventListener('click', () => {
+    saveOutcome('progressed');
+    if (task) addOneMore(task);
+    showNext('Next up:');
+  });
   $('close-step').addEventListener('submit', (event) => {
     event.preventDefault();
     checkTyped($('close-step-input'), task?.title ?? '', (step) => submitStep(step));

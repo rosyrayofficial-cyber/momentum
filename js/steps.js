@@ -44,11 +44,55 @@ const TEMPLATES = [
 ];
 const FALLBACK = { step: 'Get out one thing you need.', minutes: 2, wayIn: AWAY };
 
+// The steps that follow each first step, so the chain carries on without the AI.
+const THEN = {
+  "Search the company name on your phone.": ["Open their account or help page.", "Find the cancel button or address.", "Send the cancellation.", "Save the confirmation email."],
+  "Put the item by the door.": ["Find the return instructions.", "Pack the item.", "Stick the label on.", "Take it to the drop-off point."],
+  "Open the message and type “Hi”.": ["Write one sentence that answers it.", "Read it once.", "Press send."],
+  "Search the clinic name on your phone.": ["Open your calendar.", "Pick two times that suit you.", "Call them or book online.", "Put the appointment in your calendar."],
+  "Open your contacts and find them.": ["Note the one thing to say.", "Press call.", "Write down what you agreed."],
+  "Open the slides and type one title.": ["Type three slide titles.", "Write one line on each slide.", "Add one picture or number.", "Read it through once."],
+  "Open your old CV.": ["Change the date and contact details.", "Add your latest job or course.", "Fix one line that reads badly.", "Save the new version."],
+  "Find the file you need to send.": ["Open it and check it once.", "Attach it or upload it.", "Press send."],
+  "Open the booking app or website.": ["Pick the date.", "Choose one option.", "Fill in your details.", "Press book."],
+  "Take out your old passport.": ["Check the expiry date.", "Open the renewal page.", "Fill in the first part.", "Book the appointment."],
+  "Open the form and type your name.": ["Fill in your address.", "Fill in the next section.", "Check it once.", "Press submit."],
+  "Put one paper on the table.": ["Sort five papers into one pile.", "Open the website or spreadsheet.", "Enter the first amount.", "Enter the rest of the pile."],
+  "Open the bill and find the amount.": ["Open your banking app.", "Type the amount and reference.", "Press pay."],
+  "Open your notes to the first page.": ["Read one page.", "Close the notes and say three things.", "Write down what you forgot.", "Do one practice question."],
+  "Open the document and type the title.": ["Write three bullet points.", "Turn one bullet into a sentence.", "Add two more sentences.", "Do the next bullet."],
+  "Open it and read one paragraph.": ["Read one page.", "Read one more page.", "Mark where you stopped."],
+  "Open the project and run it once.": ["Write down the one thing to change.", "Find the file for it.", "Make one small change.", "Run it again."],
+  "Turn the printer off and on.": ["Check the paper tray.", "Print one test page."],
+  "Wash one plate.": ["Wash the cups.", "Wash the rest of the plates.", "Wash the pans.", "Wipe the counter."],
+  "Put one armful in the machine.": ["Add soap and press start.", "Set a timer for the wash.", "Hang it up or use the dryer.", "Fold it and put it away."],
+  "Tie up the bin bag.": ["Take it outside.", "Put a new bag in."],
+  "Fill a glass with water.": ["Water the first plant.", "Water the others.", "Put the glass back."],
+  "Pull the duvet up.": ["Straighten the pillows."],
+  "Clip the lead on the dog.": ["Put your shoes on.", "Pick up your keys.", "Walk out the door.", "Walk to the end of the street."],
+  "Put away the five nearest things.": ["Throw away any rubbish.", "Take the cups to the kitchen.", "Clear one surface.", "Put away five more things."],
+  "Put your shoes on.": ["Fill a water bottle.", "Pick up your keys and phone.", "Step out of the front door.", "Get to where you’ll exercise.", "Do two easy minutes.", "Do your first real exercise."],
+  "Open the fridge and look inside.": ["Write down three things you need.", "Take a bag and your wallet.", "Go to the shop.", "Buy what’s on the list."],
+  "Open the shop on your phone.": ["Find the thing you need.", "Put it in the basket.", "Pay for it."],
+  "Write down the first thing to buy.": ["Add the rest to the list.", "Take your wallet and a bag.", "Go to the shop.", "Buy what’s on the list."],
+  "Put one ingredient on the counter.": ["Get out the other ingredients.", "Put a pan on the stove.", "Cut the first ingredient.", "Cook it.", "Put it on a plate."],
+  "Put the open bag on the bed.": ["Put in underwear and socks.", "Put in clothes for each day.", "Pack your toothbrush and charger.", "Close the bag."],
+  "Put the tools on the table.": ["Look at what’s wrong.", "Do the first small fix.", "Test if it works.", "Put the tools away."],
+  "Write three bullet points.": ["Pick the most important one.", "Write the first thing to do.", "Do that thing for two minutes."],
+  "Get out one thing you need.": ["Clear a bit of space.", "Do it for two minutes.", "Do one more part."],
+};
+
 const templateFor = (title) => TEMPLATES.find((template) => template.match.test(title)) ?? FALLBACK;
 
 export function shrink(title) {
   const { step, minutes } = templateFor(title);
   return { step, minutes };
+}
+
+// The whole chain for a task, first step included.
+export function chainFor(title) {
+  const { step } = templateFor(title);
+  return [step, ...THEN[step]];
 }
 
 // The steps behind "I'm frozen". Each one is smaller than the last.

@@ -84,7 +84,7 @@
       <p id="card-plan" class="plan"></p>
     </div>
     <div id="card-empty" class="card-body" hidden>
-      <h1 class="card-title" tabindex="-1">Nothing on the card. Add one thing you’ve been avoiding.</h1>
+      <h1 class="card-title" tabindex="-1">What are you putting off?</h1>
     </div>
 
     <div id="card-undo" class="undo" hidden>
@@ -94,18 +94,18 @@
     <p id="card-note" class="note" role="status"></p>
 
     <div class="actions">
-      <button id="start" class="primary accent hold" type="button">Start
+      <button id="start" class="primary accent hold" type="button">Hold to start
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="hold-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>
       </button>
       <p id="start-time" class="hint"></p>
-      <button id="add-first" class="primary" type="button" hidden>Add a task</button>
+      <button id="add-first" class="primary" type="button" hidden>Type it in</button>
       <div id="frozen-choice" class="pair" hidden>
         <button id="frozen-use" class="primary" type="button">Use this step</button>
         <button id="frozen-own" class="secondary" type="button">Write my own</button>
       </div>
       <button id="two-minute" class="quiet" type="button" hidden>Try the two-minute version</button>
       <div id="card-quiet" class="spread">
-        <button id="frozen" class="quiet" type="button">I’m frozen</button>
+        <button id="frozen" class="quiet" type="button">Make it smaller</button>
         <button id="not-this" class="quiet" type="button">Not this one</button>
       </div>
     </div>
@@ -120,11 +120,11 @@
   <div class="focus-text">
     <p id="trail" class="trail"><span class="visually-hidden"></span></p>
     <p id="focus-title" class="focus-title"></p>
-    <p class="label">Next step</p>
+    <p id="focus-lead" class="label">Next step</p>
     <h1 id="focus-step" class="focus-step" tabindex="-1"></h1>
   </div>
   <p id="focus-left" class="focus-left"></p>
-  <p id="focus-state" class="focus-left"></p>
+  <p id="focus-state" class="focus-left" hidden></p>
   <p id="focus-want" class="focus-left" hidden></p>
   <p id="focus-note" class="note" role="status"></p>
   <div id="focus-undo" class="undo" hidden>
@@ -135,7 +135,7 @@
     <button id="step-done" class="primary" type="button">Done, next step</button>
     <div class="spread">
       <button id="park-open" class="secondary" type="button">Save a thought</button>
-      <button id="done-for-now" class="secondary" type="button">Done for now</button>
+      <button id="done-for-now" class="secondary" type="button">Stop</button>
     </div>
   </div>
 </main>
@@ -294,14 +294,14 @@
     <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <form id="capture-form" novalidate>
-    <label for="capture-title">What have you been avoiding?</label>
+    <label for="capture-title">What are you putting off?</label>
     <input id="capture-title" type="text" maxlength="120" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
-    <label class="switch-row">
+    <label id="capture-ai-row" class="switch-row">
       <span>Suggest a first step</span>
       <input id="capture-shrink" type="checkbox" role="switch" checked>
     </label>
     <p id="capture-ai" class="muted small" hidden></p>
-    <button class="primary" type="submit">Save</button>
+    <button id="capture-save" class="primary" type="submit">Show my first step</button>
   </form>
 </dialog>
 
@@ -403,9 +403,17 @@
   <p id="close-extra" class="muted" hidden></p>
 
   <div id="close-outcome" class="rows">
-    <button type="button" data-outcome="finished">Finished the whole task</button>
-    <button type="button" data-outcome="progressed">Some progress</button>
-    <button type="button" data-outcome="stuck">Got stuck</button>
+    <button type="button" data-outcome="finished">I finished the task</button>
+    <button type="button" data-outcome="progressed">I did some of it</button>
+    <button type="button" data-outcome="stuck">I got stuck</button>
+  </div>
+
+  <div id="close-finish" hidden>
+    <ul id="finish-steps" class="done-steps"></ul>
+    <div class="stack">
+      <button id="finish-yes" class="primary accent" type="button">I finished it</button>
+      <button id="finish-more" class="quiet" type="button">There’s more to do</button>
+    </div>
   </div>
 
   <div id="close-reason" class="rows" hidden>

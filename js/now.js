@@ -35,11 +35,12 @@ function render() {
   showInstall();
   renderStatus();
   $('reminder').hidden = !task || !reminderDue();
-  $('frozen').textContent = 'I’m frozen';
+  $('frozen').textContent = 'Make it smaller';
+  $('not-this').hidden = store.openTasks().length < 2;
   if (!task) return;
 
-  $('start-time').textContent = `Hold for a ${SESSION_MINUTES}-minute timer.`;
-  $('start').setAttribute('aria-label', `Start a ${SESSION_MINUTES}-minute timer`);
+  $('start-time').textContent = `${SESSION_MINUTES}-minute timer`;
+  $('start').setAttribute('aria-label', `Hold to start a ${SESSION_MINUTES}-minute timer`);
   $('card-title').textContent = task.title;
   $('card-lead').textContent = 'Next step';
   $('card-next').hidden = false;
