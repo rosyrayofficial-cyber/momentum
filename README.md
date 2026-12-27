@@ -10,12 +10,12 @@ You do part A once, then part B on the phone.
 
 ### A. Turn on GitHub Pages (this gives the app a web address)
 
-1. Open the repository on github.com and sign in.
-2. Tap **Settings** in the row of tabs at the top of the repository. On a phone it may be behind the "…" at the end of that row.
+1. Sign in to github.com and open <https://github.com/rosyrayofficial-cyber/momentum/settings/pages>. If that works, go to step 4.
+2. Otherwise, open the repository and tap **Settings** in the row of tabs at the top of the repository. On a phone it may be behind the "…" at the end of that row.
 3. In the menu, find **Pages** under "Code and automation".
 4. Under "Build and deployment", set **Source** to **Deploy from a branch**.
 5. Set **Branch** to **main**, leave the folder on **/ (root)**, and press **Save**.
-6. Wait about two minutes, then reload the page. The address appears at the top. It looks like `https://YOUR-NAME.github.io/momentum/`.
+6. Wait about two minutes, then reload the page. The address appears at the top: <https://rosyrayofficial-cyber.github.io/momentum/>.
 
 ### B. Install it
 
