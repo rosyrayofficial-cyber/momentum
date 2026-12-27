@@ -23,8 +23,9 @@ async function api(pathname, { token, method = 'POST', body } = {}) {
   return { status: response.status, data: text ? JSON.parse(text) : null };
 }
 
+// Gmail names stop at 30 characters, so this longer one can't belong to anybody.
 async function newAccount() {
-  const reply = await api('/auth/v1/signup', { body: { email: `momentum-check-${crypto.randomUUID()}@example.com`, password: crypto.randomUUID() } });
+  const reply = await api('/auth/v1/signup', { body: { email: `momentum.check.${crypto.randomBytes(16).toString('hex')}@gmail.com`, password: crypto.randomUUID() } });
   assert.ok(reply.data?.access_token, `Could not create a test account: ${JSON.stringify(reply.data)}`);
   return { token: reply.data.access_token, id: reply.data.user.id };
 }
@@ -32,6 +33,8 @@ async function newAccount() {
 (async () => {
   const made = [];
   try {
+    const settings = await api('/auth/v1/settings', { method: 'GET' });
+    assert.ok(settings.data?.mailer_autoconfirm, 'Not run: "Confirm email" is still on in Supabase.');
     const ann = await newAccount(); made.push(ann);
     const bob = await newAccount(); made.push(bob);
     const now = new Date().toISOString();

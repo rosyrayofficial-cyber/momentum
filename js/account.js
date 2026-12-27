@@ -13,6 +13,7 @@ const MESSAGES = {
   email_address_invalid: "That email address doesn’t look right.",
   signup_disabled: 'New accounts are switched off. Ask the app owner.',
   confirm_email_on: "The account can’t be used yet. Ask the app owner to turn off “Confirm email”.",
+  email_address_not_authorized: "The account can’t be used yet. Ask the app owner to turn off “Confirm email”.",
   other_account: "This phone holds another account’s tasks. Delete them in Settings first.",
   offline: 'No connection. Try again when you’re online.',
   over_request_rate_limit: 'Too many tries. Wait a minute.',
