@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-2';
+const VERSION = 'momentum-3';
 
 const SHELL = [
   './',
