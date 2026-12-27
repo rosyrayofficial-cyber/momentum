@@ -146,3 +146,24 @@ $$;
 
 revoke execute on function public.changes_since(timestamptz), public.delete_account() from public, anon;
 grant execute on function public.changes_since(timestamptz), public.delete_account() to authenticated;
+
+-- A log of AI suggestions: how long they took and whether they worked. Never the task text.
+create table if not exists public.ai_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  kind text not null check (kind = 'shrink'),
+  provider text not null check (char_length(provider) <= 40),
+  model text not null check (char_length(model) <= 80),
+  latency_ms integer not null,
+  status text not null check (char_length(status) <= 40),
+  created_at timestamptz not null default now()
+);
+create index if not exists ai_requests_recent on public.ai_requests (user_id, created_at);
+
+alter table public.ai_requests enable row level security;
+drop policy if exists own_rows on public.ai_requests;
+create policy own_rows on public.ai_requests for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.ai_requests from anon, authenticated;
+-- No update or delete: the daily limit counts these rows, so they can't be removed.
+grant select, insert on public.ai_requests to authenticated;

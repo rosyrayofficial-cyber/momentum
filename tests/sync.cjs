@@ -57,6 +57,32 @@ async function startRest() {
 // ---------- The sign-in stand-in, and the app ----------
 
 const refreshTokens = new Map();
+
+// The real server function, running here. Only the call to the AI company is faked.
+const ai = { calls: [], answer: null, delay: 0 };
+let shrinkFunction;
+async function startFunction() {
+  const env = { SUPABASE_URL: `${origin}/api`, GROQ_API_KEY: 'test-groq-key' };
+  globalThis.Deno = { env: { get: (name) => env[name] }, serve: () => {} };
+  shrinkFunction = await import(path.join(ROOT, 'supabase/functions/shrink/index.ts'));
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).startsWith('https://api.groq.com/')) return real(url, options);
+    const sent = JSON.parse(options.body);
+    ai.calls.push({ sent, key: options.headers.authorization });
+    await new Promise((resolve) => setTimeout(resolve, ai.delay));
+    const answer = ai.answer(sent.messages[1].content);
+    if (typeof answer === 'number') return new Response('', { status: answer });
+    const content = typeof answer === 'string' ? answer : JSON.stringify({ step: null, minutes: null, cue: null, question: null, ...answer });
+    return Response.json({ choices: [{ message: { content } }] });
+  };
+}
+
+function userOf(request) {
+  const [head, body, signature] = (request.headers.authorization ?? '').replace('Bearer ', '').split('.');
+  const expected = body && crypto.createHmac('sha256', SECRET).update(`${head}.${body}`).digest('base64url');
+  return signature && signature === expected ? JSON.parse(Buffer.from(body, 'base64url')) : null;
+}
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 function sessionFor(id, email) {
   const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}`;
@@ -91,6 +117,16 @@ const server = http.createServer(async (request, response) => {
   for await (const chunk of request) chunks.push(chunk);
   const raw = Buffer.concat(chunks);
 
+  if (url.pathname === '/api/auth/v1/user') {
+    const user = userOf(request);
+    response.writeHead(user ? 200 : 401, { 'content-type': 'application/json' });
+    return response.end(JSON.stringify(user ? { id: user.sub } : { msg: 'no' }));
+  }
+  if (url.pathname === '/api/functions/v1/shrink') {
+    const reply = await shrinkFunction.handle(new Request(url, { method: request.method, headers: request.headers, body: raw.length ? raw : undefined }));
+    response.writeHead(reply.status, Object.fromEntries(reply.headers));
+    return response.end(await reply.text());
+  }
   if (url.pathname.startsWith('/api/auth/v1/')) {
     const reply = auth(url, raw.length ? JSON.parse(raw) : {});
     response.writeHead(reply.status, { 'content-type': 'application/json' });
@@ -338,6 +374,118 @@ test('Delete my data removes the account; another phone can’t bring it back', 
   assert.equal(await b.locator('#card-title').innerText(), 'Write the report');      // its copy stays
 });
 
+// ---------- AI first steps ----------
+
+async function capture(page, title) {
+  if (await page.isVisible('#add-first')) await page.tap('#add-first');
+  else { await page.tap('[data-screen=tasks]'); await page.tap('#add-task'); }
+  await page.fill('#capture-title', title);
+  await page.tap('#capture-form button[type=submit]');
+}
+const label = (page, text) => within10s(page, '#step-label', text);
+const userId = (email) => psql(`select id from auth.users where email = ${quote(email)}`);
+const tokenFor = (email) => sessionFor(userId(email), email).access_token;
+const shrinkAs = (token, body) => fetch(`${origin}/api/functions/v1/shrink`, {
+  method: 'POST', headers: { apikey: 'test-key', 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify(body),
+});
+
+test('AI: a suggestion is shown, saved, and only the task title is sent', async () => {
+  const a = await phone();
+  await signedIn(a, 'ai@test.dev', { create: true });
+  ai.answer = () => ({ step: 'Open the file and type one heading.', minutes: 2, cue: 'After coffee' });
+  ai.calls.length = 0;
+  await add(a, 'Private other task');
+  await a.tap('[data-screen=tasks]'); await a.tap('#add-task');
+  assert.equal(await a.locator('#capture-ai').innerText(), 'The title is sent to Groq, an AI service, to suggest a step.');
+  await a.fill('#capture-title', 'Write the report');
+  ai.calls.length = 0;
+  await a.tap('#capture-form button[type=submit]');
+  await label(a, 'Suggested by AI. Change it if you like.');
+  assert.equal(await a.inputValue('#step-input'), 'Open the file and type one heading.');
+  await a.tap('#step-save');
+  await settled(a);
+  assert.equal(ai.calls.length, 1);
+  assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report');
+  assert.equal(ai.calls[0].key, 'Bearer test-groq-key');
+  assert.equal(psql(`select first_step || '|' || size_estimate || '|' || cue from public.tasks where title = 'Write the report' and user_id = '${userId('ai@test.dev')}'`),
+    'Open the file and type one heading.|2|After coffee');
+});
+
+test('AI: bad answers, rate limits and errors fall back to a standard step', async () => {
+  const a = await phone();
+  await signedIn(a, 'bad@test.dev', { create: true });
+  const bad = ['not json', { step: 'Work on the report.', minutes: 3 }, { step: 'This step has far too many words in it to pass.', minutes: 3 },
+    { step: 'Open the file.', minutes: 45 }, {}, 429, 500];
+  for (const [index, answer] of bad.entries()) {
+    ai.answer = () => answer;
+    await capture(a, `Write the report ${index}`);
+    await label(a, 'No AI suggestion this time. Here’s a standard step.');
+    assert.equal(await a.inputValue('#step-input'), 'Open the document and type the title.');
+    await a.tap('#step-save'); await a.tap('[data-screen=now]');
+  }
+  const log = psql(`select string_agg(status, ',' order by created_at) from public.ai_requests where user_id = '${userId('bad@test.dev')}'`);
+  assert.equal(log, 'invalid,invalid,invalid,invalid,invalid,rate_limited,error_500');
+});
+
+test('AI: a vague task gets one question, and the answer gets a step', async () => {
+  const a = await phone();
+  await signedIn(a, 'vague@test.dev', { create: true });
+  ai.answer = (user) => (user.includes('Notes:') ? { step: 'Put the box on the table.', minutes: 1 } : { question: 'What is the thing?' });
+  await capture(a, 'The thing');
+  await label(a, 'What is the thing?');
+  await a.fill('#step-input', 'A box of old photos');
+  await a.tap('#step-save');
+  await label(a, 'Suggested by AI. Change it if you like.');
+  assert.equal(await a.inputValue('#step-input'), 'Put the box on the table.');
+  assert.match(ai.calls.at(-1).sent.messages[1].content, /A box of old photos/);
+});
+
+test('AI: a slow answer never overwrites what the user typed or chose', async () => {
+  const a = await phone();
+  await signedIn(a, 'slow@test.dev', { create: true });
+  ai.answer = () => ({ step: 'Open the late suggestion.', minutes: 1 });
+  ai.delay = 800;
+  await capture(a, 'Write the report');
+  await a.fill('#step-input', 'My own words');
+  await a.waitForTimeout(1500);
+  assert.equal(await a.inputValue('#step-input'), 'My own words');
+  await a.tap('#step-save');
+  await a.tap('[data-screen=now]');
+  assert.equal(await a.locator('#card-step').innerText(), 'My own words');
+  ai.delay = 0;
+});
+
+test('AI: signed out gets a standard step and nothing is sent', async () => {
+  const a = await phone();
+  ai.calls.length = 0;
+  await a.tap('#add-first');
+  assert.equal(await a.locator('#capture-ai').innerText(), 'You’ll get a standard step. Sign in for AI suggestions.');
+  await a.fill('#capture-title', 'Write the report');
+  await a.tap('#capture-form button[type=submit]');
+  assert.equal(await a.locator('#step-label').innerText(), 'Start with this, or change it.');
+  assert.equal(ai.calls.length, 0);
+  for (const token of [null, 'test-key', 'sb_publishable_anything']) {
+    assert.equal((await shrinkAs(token, { title: 'x' })).status, 401);
+  }
+  assert.equal(ai.calls.length, 0);
+});
+
+test('AI: 50 a day per person; the log holds no task text and can’t be erased', async () => {
+  psql(`insert into auth.users (email) values ('cap@test.dev'), ('nosy@test.dev')`);
+  const token = tokenFor('cap@test.dev');
+  ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
+  ai.calls.length = 0;
+  assert.equal((await shrinkAs(token, { title: 'Very secret title' })).status, 200);
+  const rest = (who, method) => fetch(`${origin}/api/rest/v1/ai_requests?id=not.is.null`, { method, headers: { authorization: `Bearer ${who}` } });
+  assert.doesNotMatch(await (await rest(token, 'GET')).text(), /secret/);
+  assert.deepEqual(await (await rest(tokenFor('nosy@test.dev'), 'GET')).json(), []);
+  assert.ok((await rest(token, 'DELETE')).status >= 400);
+  psql(`insert into public.ai_requests (user_id, kind, provider, model, latency_ms, status)
+        select '${userId('cap@test.dev')}', 'shrink', 'groq', 'm', 1, 'ok' from generate_series(1, 49)`);
+  assert.equal((await shrinkAs(token, { title: 'x' })).status, 429);
+  assert.equal(ai.calls.length, 1);
+});
+
 (async () => {
   let failed = 0;
   try {
@@ -345,9 +493,14 @@ test('Delete my data removes the account; another phone can’t bring it back', 
     await startRest();
     await new Promise((resolve) => server.listen(0, resolve));
     origin = `http://localhost:${server.address().port}`;
+    await startFunction();
     browser = await chromium.launch();
     const queue = tests.filter(({ name }) => !process.argv[2] || name.includes(process.argv[2]));
-    await Promise.all(Array.from({ length: 3 }, async () => {
+    // The AI tests share one fake AI, so they run one at a time, after the others.
+    const aiQueue = queue.filter((t) => t.name.startsWith('AI'));
+    for (const t of aiQueue) queue.splice(queue.indexOf(t), 1);
+    ai.answer = () => 500;          // the sync tests don't use the AI
+    const runner = async (queue) => {
       while (queue.length) {
         const { name, run } = queue.shift();
         try {
@@ -358,7 +511,9 @@ test('Delete my data removes the account; another phone can’t bring it back', 
           console.log(`FAIL  ${name}\n      ${error.message.split('\n').slice(0, 12).join('\n      ')}`);
         }
       }
-    }));
+    };
+    await Promise.all(Array.from({ length: 3 }, () => runner(queue)));
+    await runner(aiQueue);
     for (const page of open) if (page.problems.length) { failed++; console.log('Page errors:', page.problems); }
   } finally {
     await browser?.close();

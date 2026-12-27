@@ -104,6 +104,17 @@ The owner found it bare and hard to read, and disliked Park. This overrides sect
 | `daily_summary` | Not stored. Week will work it out from sessions |
 | `why` field | Still open |
 
+## Milestone 3 choices
+
+| Topic | Choice |
+| --- | --- |
+| Model | Groq `openai/gpt-oss-20b`, named by Groq as the replacement for the retired small model |
+| Who gets AI | Signed-in people only, so strangers can't spend the key |
+| Limit | 50 a day per person, counted from `ai_requests`, which holds no task text |
+| Speed | The stored step shows at once. The AI's answer replaces it if you haven't touched it |
+| Vague task | One question. Your answer is saved in the task's notes |
+| Cue | Saved with the task, not shown yet |
+
 ## Which lever each feature moves
 
 - **Expectancy:** the small first step, "I'm frozen", "Got stuck"

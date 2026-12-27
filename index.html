@@ -22,6 +22,7 @@
   <link rel="modulepreload" href="js/cloud.js">
   <link rel="modulepreload" href="js/sync.js">
   <link rel="modulepreload" href="js/account.js">
+  <link rel="modulepreload" href="js/ai.js">
   <link rel="modulepreload" href="js/db.js">
   <link rel="modulepreload" href="js/steps.js">
   <link rel="modulepreload" href="js/timer.js">
@@ -165,7 +166,7 @@
     </section>
     <section aria-labelledby="data-heading">
       <h2 id="data-heading">Your data</h2>
-      <p>What you type is saved on this phone. If you sign in, it’s also copied to your account on Supabase, a database service. The person who runs this app can see that database. Delete my data removes it.</p>
+      <p>What you type is saved on this phone. If you sign in, it’s also copied to your account on Supabase, a database service. The person who runs this app can see that database. Delete my data removes it. If you’re signed in and use Shrink it, the task’s title is also sent to Groq, an AI service, to suggest a step.</p>
       <div class="stack">
         <button id="export" class="secondary" type="button">Export my data</button>
         <button id="delete-open" class="secondary" type="button">Delete my data</button>
@@ -194,6 +195,7 @@
       <span>Shrink it</span>
       <input id="capture-shrink" type="checkbox" role="switch" checked>
     </label>
+    <p id="capture-ai" class="muted small" hidden></p>
     <button class="primary" type="submit">Save</button>
   </form>
 </dialog>

@@ -15,7 +15,7 @@ export class CloudError extends Error {
   }
 }
 
-async function request(path, { body, token, headers } = {}) {
+async function request(path, { body, token, headers, timeout = 15_000 } = {}) {
   let response;
   try {
     response = await fetch(SUPABASE_URL + path, {
@@ -27,7 +27,7 @@ async function request(path, { body, token, headers } = {}) {
         ...headers,
       },
       body: JSON.stringify(body ?? {}),
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(timeout),
     });
   } catch {
     throw new CloudError(0, 'offline');
@@ -90,13 +90,16 @@ async function token() {
   return prefs.get('auth').access_token;
 }
 
-// A request to the database as the signed-in person.
-export async function call(path, options = {}) {
+// A request made as the signed-in person.
+async function asUser(path, options = {}) {
   try {
-    return await request(`/rest/v1/${path}`, { ...options, token: await token() });
+    return await request(path, { ...options, token: await token() });
   } catch (error) {
     if (error.status !== 401 || error.code === 'signed_out') throw error;
     await refresh();
-    return request(`/rest/v1/${path}`, { ...options, token: await token() });
+    return request(path, { ...options, token: await token() });
   }
 }
+
+export const call = (path, options) => asUser(`/rest/v1/${path}`, options);                 // the database
+export const invoke = (name, body) => asUser(`/functions/v1/${name}`, { body, timeout: 10_000 });   // a server function

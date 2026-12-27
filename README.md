@@ -2,7 +2,7 @@
 
 A phone app for people who want to do the task but can't start it. It shows one card with one small next step.
 
-This is **milestone 2**. It works fully on the phone, and can sync between phones once you connect a database. There is no AI yet.
+This is **milestone 3**. It works fully on the phone, syncs between phones when you sign in, and can suggest first steps with AI once you set that up.
 
 ## Put it on your iPhone
 
@@ -52,6 +52,23 @@ Good to know:
 - Once your testers have accounts, switch off **Allow new users to sign up** (same **Sign In / Providers** page), so strangers can't use your database.
 - A free project can pause after about a week without use. Open the dashboard and press **Restore**.
 
+## Turn on AI first steps
+
+Do this after sync is set up. It takes about ten minutes, easiest on a computer.
+
+1. **Update the database.** In Supabase, open **SQL Editor**, paste all of [schema.sql](https://raw.githubusercontent.com/rosyrayofficial-cyber/momentum/main/supabase/schema.sql) again and press **Run**. It is safe to run twice.
+2. **Get a Groq key.** Go to <https://console.groq.com>, sign in, open **API Keys**, press **Create API Key**, name it `momentum` and copy it. You only see it once. Don't paste it into chat, the app or GitHub.
+3. **Give the key to Supabase.** In your project, open **Edge Functions**, then **Secrets**. Add the name `GROQ_API_KEY` with your key as the value, and press **Save**.
+4. **Create the function.** Open **Edge Functions**, press **Deploy a new function**, then **Via Editor**. Name it exactly `shrink`.
+5. Replace the contents of `index.ts` with [this file](https://raw.githubusercontent.com/rosyrayofficial-cyber/momentum/main/supabase/functions/shrink/index.ts).
+6. Add a second file named `provider.ts` and paste in [this file](https://raw.githubusercontent.com/rosyrayofficial-cyber/momentum/main/supabase/functions/shrink/provider.ts).
+7. Press **Deploy function**. Leave **Verify JWT** on.
+8. Check it: in the app, sign in, add a task with **Shrink it** on. You should see "Suggested by AI".
+
+Before real use, look at the data policy and your free limits on the Groq console. You can switch on **Zero Data Retention** under **Data Controls** there.
+
+Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (default `openai/gpt-oss-20b`). Each person gets at most 50 suggestions a day.
+
 ## Updating the app
 
 When a new version is published, open the app once while online, close it fully, then open it again.
@@ -62,7 +79,7 @@ If you change any file yourself, also raise `VERSION` at the top of `sw.js`. Oth
 
 - **It can't alert you while the phone is locked.** Phones pause web apps in the background. The time is correct as soon as you come back. Push notifications could help later, but delivery is never guaranteed.
 - **Without signing in, your tasks are only on this phone.** Deleting the app deletes them. Settings has an export button.
-- **First steps come from a fixed list** that looks for English words in the title. Other titles get a general step that you can change.
+- **Without the AI, first steps come from a fixed list** that looks for English words in the title. That is what you get when signed out or offline.
 
 ## What the evidence says
 
@@ -84,6 +101,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `js/config.js` | Your Supabase address and publishable key |
 | `js/cloud.js`, `js/sync.js`, `js/account.js` | Signing in and syncing |
 | `supabase/schema.sql` | The database tables and privacy rules |
+| `js/ai.js`, `supabase/functions/shrink/` | AI first steps. `provider.ts` picks the AI company |
 | `js/ui.js` | Screens, sheets, back button, keyboard |
 | `js/now.js`, `focus.js`, `close.js`, `capture.js`, `stepsheet.js`, `tasks.js`, `settings.js`, `install.js` | One part of the app each |
 | `sw.js` | Makes the app open with no signal |
