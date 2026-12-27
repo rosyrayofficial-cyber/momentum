@@ -40,7 +40,7 @@ async function phone(options = {}) {
   // People don't tap twice within a third of a second; neither does the test.
   const tap = page.tap.bind(page);
   page.tap = async (selector, options) => {
-    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|keep-going/.test(selector)) await page.waitForTimeout(370);
+    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|keep-going|done-for-now|data-screen|add-|frozen|not-this|park-/.test(selector)) await page.waitForTimeout(370);
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
@@ -228,10 +228,10 @@ test('Interrupted at minute 8 keeps the task and its step (5)', async () => {
   await page.tap('#done-for-now');
   await page.tap('[data-outcome=stuck]');
   await page.tap('[data-reason=interrupted]');
-  assert.equal(await text(page, '#next-step'), 'Nothing else on the card.');    // it waits under Resume
+  assert.equal(await text(page, '#next-step'), 'Open the document and type the title.');    // the only task stays put
   await page.clock.runFor(100);
   const [task] = await stored(page, 'tasks');
-  assert.deepEqual([task.status, task.first_step], ['parked', 'Open the document and type the title.']);
+  assert.deepEqual([task.status, task.first_step], ['open', 'Open the document and type the title.']);
   const [session] = await stored(page, 'sessions');
   assert.deepEqual([session.outcome, session.stuck_reason, Math.round(session.actual_minutes)], ['interrupted', 'interrupted', 8]);
   return page;
@@ -1015,8 +1015,8 @@ test('Built-in first steps fit the task, in English and Dutch', async () => {
     'Fiets repareren': 'Put the tools on the table.', 'Update my CV': 'Open your old CV.', 'Send the report': 'Find the file you need to send.',
     'Book train tickets': 'Open the booking app or website.', 'Finish the book': 'Open it and read one paragraph.',
     'Write the book report': 'Open the document and type the title.', 'Belastingaangifte': 'Open your tax website.',
-    'Scriptie schrijven': 'Open the document and type the title.', 'Go to the gym': 'Put your shoes on.',
-    'It was a long week': 'Get out one thing you need.', 'Text the landlord': 'Open the message and type “Hi”.',
+    'Scriptie schrijven': 'Open the document and type the title.', 'Go to the gym': 'Put your gym clothes on.',
+    'It was a long week': 'Write down the very first bit.', 'Text the landlord': 'Open the message and type “Hi”.',
   };
   for (const [title, step] of Object.entries(cases)) assert.equal(shrink(title).step, step, title);
   for (const title of Object.keys(cases)) {
@@ -1130,7 +1130,8 @@ test('"There’s more to do" after the last step keeps one open step', async () 
   assert.equal(await text(page, '#close-heading'), 'What’s left to do?');
   await page.waitForTimeout(500);                   // a double tap is ignored
   await page.tap('#close-step-other'); await page.tap('#next-later');
-  assert.equal(await text(page, '#card-step'), 'Do the next small bit.');
+  assert.equal(await text(page, '#card-title'), 'Make the bed');
+  assert.equal(await page.isVisible('#card-step'), false);        // no made-up filler step
   return page;
 });
 
@@ -1168,6 +1169,33 @@ test('Every first step has smaller ways in, all short', async () => {
     for (const step of [...chainFor(title), ...frozenSteps(title)]) assert.ok(step.split(' ').length <= 8, step);
     assert.equal(frozenSteps(title, shrink(title).step).length, 3);
   }
+});
+
+test('Closing "What’s left?" never leaves the finished step on the card', async () => {
+  const page = await phone();
+  await add(page, 'Make the bed');
+  await page.press('#start', 'Enter');
+  await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Straighten the pillows.');
+  await page.waitForTimeout(400);
+  await page.tap('#step-done');
+  await page.tap('#finish-more');
+  await page.tap('#sheet-close [data-close]');
+  assert.equal(await text(page, '#card-title'), 'Make the bed');
+  assert.equal(await page.isVisible('#card-step'), false);
+  return page;
+});
+
+test('A smaller step says what it is for, and the next "smaller" goes further down', async () => {
+  const page = await phone();
+  await add(page, 'go to the gym');
+  await page.tap('#frozen'); await page.tap('#frozen-use');
+  assert.equal(await text(page, '#card-left'), 'For: Put your gym clothes on.');
+  await page.press('#start', 'Enter');
+  assert.equal(await text(page, '#focus-for'), 'For: Put your gym clothes on.');
+  await page.tap('#done-for-now');
+  await page.tap('#sheet-close [data-close]');
+  return page;
 });
 
 test('Template steps follow the rules: 7 words or fewer', async () => {

@@ -10,12 +10,13 @@ const PHONE = 'Pick up your phone.';
 const TEMPLATES = [
   { match: /\b(cancel|unsubscribe|opzeggen|afzeggen|annuleren)\b/i, step: 'Search the company name on your phone.', minutes: 2, wayIn: PHONE },
   { match: /\b(return (the |my )?(parcel|package|shoes|order|item)|terugsturen|retour(neren)?)\b/i, step: 'Put the item by the door.', minutes: 2, wayIn: AWAY },
-  { match: /\b(e-?mails?|mail(en)?|whats ?apps?|appjes?|sms|repl(y|ies)|inbox|messages?|text (back|mum|mom|dad)|appen|berichtje?|beantwoorden|reageren)\b|^text\b/i, step: 'Open the message and type “Hi”.', minutes: 2, wayIn: PHONE },
+  { match: /\b(whats ?apps?|appjes?|sms|repl(y|ies)|inbox|messages?|answer (the |my )?e?-?mails?|text (back|mum|mom|dad)|appen|berichtje?|beantwoorden|reageren)\b|^text\b/i, step: 'Open the message and type “Hi”.', minutes: 2, wayIn: PHONE },
+  { match: /\b(e-?mail(en)?|mail(en)?)\b/i, step: 'Start a new email.', minutes: 1, wayIn: PHONE },
   { match: /\b(appointment|dentist|doctor|reservation|afspraak|huisarts|tandarts|dokter)\b/i, step: 'Search the clinic name on your phone.', minutes: 3, wayIn: PHONE },
   { match: /\b(call|\w*bellen)\b|^(phone|ring)\b/i, step: 'Open your contacts and find them.', minutes: 2, wayIn: PHONE },
   // --- new, after the call template ---
-  { match: /\b(paint(ing)?|schilderen|verven)\b/i, step: 'Get the paint and brush.', minutes: 2, wayIn: AWAY },
-  { match: /\b(photos?|foto'?s)\b/i, step: 'Open your photo app.', minutes: 2, wayIn: PHONE },
+  { match: /^(?!.*\b(buy|order|kopen)\b).*\b(paint(ing)?|schilderen|verven)\b/i, step: 'Get the paint and brush.', minutes: 2, wayIn: AWAY },
+  { match: /\b(sort|organi[sz]e|delete|edit|uitzoeken)\b.*\b(photos?|foto'?s)\b|^(photos|foto'?s)$/i, step: 'Open your photo app.', minutes: 2, wayIn: PHONE },
   { match: /\b(raise|opslag)\b/i, step: 'Write down one reason.', minutes: 2, wayIn: DESK },
   { match: /\breturn tickets?\b/i, step: 'Open the booking app or website.', minutes: 2, wayIn: PHONE },
   { match: /\b(library books?|boeken terug\w*)\b/i, step: 'Put the books by the door.', minutes: 2, wayIn: AWAY },
@@ -31,18 +32,18 @@ const TEMPLATES = [
   { match: /\b(phone|water|gas) bill\b/i, step: 'Open the bill and find the amount.', minutes: 3, wayIn: DESK },
   { match: /\bcharge (my |the )?(phone|laptop)\b|\b(telefoon|laptop) opladen\b/i, step: 'Pick up the charger.', minutes: 1, wayIn: AWAY },
   { match: /\b(ophalen (van )?medicijnen|medicijnen (op)?halen|pick ?up (my )?(meds|prescription))\b/i, step: 'Find your identity card.', minutes: 2, wayIn: AWAY },
-  { match: /\b(meds|medication|pills|medicijnen|pillen)\b/i, step: 'Fill a glass for your pills.', minutes: 1, wayIn: AWAY },
+  { match: /^(?!.*\b(order|buy|bestel|kopen)\b).*\b(meds|medication|pills|medicijnen|pillen)\b/i, step: 'Fill a glass for your pills.', minutes: 1, wayIn: AWAY },
   { match: /\b(shower|douchen)\b/i, step: 'Grab a clean towel.', minutes: 1, wayIn: AWAY },
   { match: /\b(go to bed|naar bed|slapen)\b/i, step: 'Plug your phone in across the room.', minutes: 1, wayIn: AWAY },
-  { match: /\b(wash (the |my )?car|auto wassen|ramen (lappen|wassen)|clean (the )?windows)\b/i, step: 'Fill a bucket with warm water.', minutes: 3, wayIn: AWAY },
+  { match: /\b(wash (the |my )?car|auto wassen|ramen (lappen|wassen)|(clean|wash) (the )?windows)\b/i, step: 'Fill a bucket with warm water.', minutes: 3, wayIn: AWAY },
   { match: /\b(litter|kattenbak)\b/i, step: 'Get the scoop and a bag.', minutes: 2, wayIn: AWAY },
   { match: /\b(feed (the )?(cat|fish|rabbit)|kat (eten geven|voeren))\b/i, step: 'Pick up the food bowl.', minutes: 1, wayIn: AWAY },
   { match: /\b(walk (the |my )?dog|hond uitlaten)\b/i, step: 'Pick up the dog lead.', minutes: 2, wayIn: AWAY },
-  { match: /\b(mow|lawn|gras ?maaien)\b/i, step: 'Get the mower out.', minutes: 3, wayIn: AWAY },
+  { match: /^(?!.*\b(fix|repair)\b).*\b(mow|lawn|gras ?maaien)\b/i, step: 'Get the mower out.', minutes: 3, wayIn: AWAY },
   { match: /\b(vacuum|hoover|stofzuigen)\b/i, step: 'Get the vacuum cleaner out.', minutes: 2, wayIn: AWAY },
   { match: /\b((was )?(op)?vouwen|fold (the )?(laundry|washing|clothes))\b/i, step: 'Put the clean washing on the bed.', minutes: 2, wayIn: AWAY },
   { match: /\b(ironing|strijken)\b/i, step: 'Set up the ironing board.', minutes: 2, wayIn: AWAY },
-  { match: /\b(freezer|fridge|vriezer|koelkast)\b/i, step: 'Take one thing out of it.', minutes: 3, wayIn: AWAY },
+  { match: /^(?!.*\b(fix|repair)\b).*\b(freezer|fridge|vriezer|koelkast)\b/i, step: 'Take one thing out of it.', minutes: 3, wayIn: AWAY },
   { match: /\b(haircut|cut my hair|hairdresser|barber|kapper)\b/i, step: 'Search the hairdresser on your phone.', minutes: 2, wayIn: PHONE },
   { match: /\b(driving licen[cs]e|rijbewijs)\b/i, step: 'Take out your licence.', minutes: 2, wayIn: AWAY },
   { match: /\b(sign (the |a )?contract|contract (onder)?tekenen)\b/i, step: 'Open the contract.', minutes: 3, wayIn: DESK },
@@ -73,6 +74,7 @@ const TEMPLATES = [
   { match: /\b(make (the |my )?bed|bed opmaken)\b/i, step: 'Pull the duvet up.', minutes: 2, wayIn: AWAY },
   { match: /\b(dog|hond)\b/i, step: 'Clip the lead on the dog.', minutes: 2, wayIn: AWAY },
   { match: /\b(clean|tidy|declutter|vacuum|organi[sz]e|room|kitchen|bathroom|garage|desk|schoonmaken|opruimen|stofzuigen|kamer|keuken|badkamer)\b/i, step: 'Put away the five nearest things.', minutes: 4, wayIn: AWAY },
+  { match: /\b(gym|work ?out|training|fitness|sporten)\b/i, step: 'Put your gym clothes on.', minutes: 3, wayIn: AWAY },
   { match: /\b(gym|run|running|exercise|work ?out|training|walk|yoga|sporten|hardlopen|wandelen|fitness)\b/i, step: 'Put your shoes on.', minutes: 2, wayIn: AWAY },
   { match: /\b(groceries|boodschappen)\b/i, step: 'Open the fridge and look inside.', minutes: 2, wayIn: AWAY },
   { match: /\b(order|bestellen)\b/i, step: 'Open the shop on your phone.', minutes: 1, wayIn: PHONE },
@@ -80,12 +82,15 @@ const TEMPLATES = [
   { match: /\b(cook|dinner|lunch|meal(?! plan)|koken|eten maken)\b/i, step: 'Put one ingredient on the counter.', minutes: 1, wayIn: AWAY },
   { match: /\b(pack|packing|suitcase|moving|inpakken|koffer|verhuizen)\b/i, step: 'Put the open bag on the bed.', minutes: 2, wayIn: AWAY },
   { match: /\b(repair|fix|build|paint|assemble|repareren|band plakken|fiets|schilderen|klussen)\b/i, step: 'Put the tools on the table.', minutes: 3, wayIn: AWAY },
+  { match: /\b(maths?|wiskunde|biology|bio|chemistry|physics|coursework)\b/i, step: 'Open your notes to the first page.', minutes: 2, wayIn: AWAY },
   { match: /\b(plan|ideas?|think|decide|prepare|brainstorm|project|nadenken|voorbereiden|plannen)\b/i, step: 'Write three bullet points.', minutes: 4, wayIn: DESK },
 ];
-const FALLBACK = { step: 'Get out one thing you need.', minutes: 2, wayIn: AWAY };
+const FALLBACK = { step: 'Write down the very first bit.', minutes: 1, wayIn: AWAY };
 
 // The steps that follow each first step, so the chain carries on without the AI.
 const THEN = {
+  "Start a new email.": ["Type who it’s for.", "Write one line: what you need.", "Add anything they must know.", "Press send."],
+  "Put your gym clothes on.": ["Put your shoes on.", "Fill a water bottle.", "Pick up your keys and phone.", "Go to where you’ll exercise.", "Do two easy minutes.", "Do your first real exercise."],
   "Open your tax website.": ["Log in.", "Find what it asks for.", "Get one document it needs.", "Fill in one section.", "Fill in the rest.", "Check it and send it."],
   "Get the paint and brush.": ["Open the tin.", "Paint one strip.", "Paint the next strip.", "Wash the brush."],
   "Open your photo app.": ["Delete five bad ones.", "Make one album.", "Move ten photos into it."],
@@ -151,7 +156,7 @@ const THEN = {
   "Put the open bag on the bed.": ["Put in underwear and socks.", "Put in clothes for each day.", "Pack your toothbrush and charger.", "Close the bag."],
   "Put the tools on the table.": ["Look at what’s wrong.", "Do the first small fix.", "Test if it works.", "Put the tools away."],
   "Write three bullet points.": ["Pick the most important one.", "Write the first thing to do.", "Do that thing for two minutes."],
-  "Get out one thing you need.": ["Clear a bit of space.", "Do it for two minutes.", "Do one more part."],
+  "Write down the very first bit.": ["Get what you need for that.", "Do that bit.", "Write down the next bit.", "Do that one too."],
 };
 
 const templateFor = (title) => TEMPLATES.find((template) => template.match.test(title)) ?? FALLBACK;
@@ -169,6 +174,8 @@ export function chainFor(title) {
 
 // Smaller ways into the first step of each kind of task.
 const SMALL = {
+  "Start a new email.": ["Open your mail app.", "Pick up your phone."],
+  "Put your gym clothes on.": ["Get your gym clothes out.", "Open the drawer they’re in."],
   "Search the company name on your phone.": ["Pick up your phone.", "Unlock your phone."],
   "Put the item by the door.": ["Pick up the item.", "Look for the item."],
   "Open the message and type “Hi”.": ["Open the message. Just read it.", "Pick up your phone."],
@@ -233,7 +240,7 @@ const SMALL = {
   "Put the open bag on the bed.": ["Find your bag.", "Stand up."],
   "Put the tools on the table.": ["Pick up one tool.", "Look for the tools."],
   "Write three bullet points.": ["Write just one word.", "Open a blank note."],
-  "Get out one thing you need.": ["Think of one thing you need.", "Stand up."],
+  "Write down the very first bit.": ["Write just one word.", "Open a blank note."],
   "Open your tax website.": ["Just open your browser.", "Open the laptop."],
 };
 // For any step further down a chain.

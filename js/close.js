@@ -53,6 +53,7 @@ export function openClose(current, options = {}) {
 export function timeRanOut() {
   if (ended || timeUp) return;
   timeUp = true;
+  if (!$('close-outcome').hidden) $('keep-going').hidden = false;
 }
 
 // Noticed hours later, nobody knows how long was really spent.
@@ -125,7 +126,13 @@ function chooseOutcome(outcome) {
 
 function chooseReason(reason) {
   saveOutcome(reason === 'interrupted' ? 'interrupted' : 'stuck', reason);
-  if (reason !== 'interrupted') { offerSmallerStep(); return; }
+  if (reason !== 'interrupted') { offerSmallerStep(reason); return; }
+  // With nothing else to do, setting it aside would only make it seem lost.
+  if (task && store.openTasks().length < 2) {
+    if (session.step !== store.usualStep(task)) store.updateTask(task, { frozen_step: session.step });
+    showNext('Saved. It’s still here:');
+    return;
+  }
   if (task) {
     // Keep the very step they were on, so Resume carries on where they left off.
     const step = session.step === store.usualStep(task) ? null : session.step;
@@ -173,15 +180,17 @@ function askWhatIsLeft() {
   $('close-step-input').value = '';
   $('close-step-save').textContent = 'Save new step';
   $('close-step-other').textContent = 'Skip';
-  mainChoice('close-step-other');
-  submitStep = (step) => { addOneMore(task, step); showNext('Next up:'); };
-  otherStep = () => { addOneMore(task); showNext('Next up:'); };
+  mainChoice('close-step-save');
+  submitStep = (step) => saveOwnStep(step);
+  otherStep = () => showNext('Next up:');
   showPart('close-step', 'What’s left to do?');
   growField($('close-step-input'));
+  $('close-step-input').focus();
 }
 
-function offerSmallerStep() {
-  const suggestion = smallerStep(task?.title ?? '', session.step, task ? store.usualStep(task) : undefined);
+function offerSmallerStep(reason) {
+  const suggestion = reason === 'unclear_step' ? 'Write down what’s confusing you.'
+    : smallerStep(task?.title ?? '', session.step, task ? store.usualStep(task) : undefined);
   $('close-step-label').textContent = 'A smaller step. Change it if you like.';
   $('close-step-input').value = suggestion;
   $('close-step-save').textContent = 'Use this step';
@@ -228,6 +237,7 @@ function showNext(heading, extra = '') {
   $('next-add').hidden = Boolean(next);
   const line = store.prefs.get('feedback', true) ? feedbackLine(spent, outcomeSaved) : '';
   const won = outcomeSaved === 'finished';
+  $('keep-going').hidden = true;
   const [later, start] = [$('next-later'), $('next-start')];
   later.textContent = won ? 'Done' : 'Not now';
   later.className = won ? 'primary accent' : 'quiet';
@@ -236,7 +246,7 @@ function showNext(heading, extra = '') {
   if (won) later.parentElement.prepend(later);
   else later.parentElement.append(later);
   showThoughts();
-  showPart('close-next', next ? heading : outcomeSaved === 'finished' ? 'You did it.' : 'Done.', line, extra || streakLine());
+  showPart('close-next', next ? heading : outcomeSaved === 'finished' ? 'You did it.' : 'Saved.', line, extra || streakLine());
 }
 
 // Thoughts saved during this session: make one a task, drop it, or leave it for later.
@@ -295,9 +305,13 @@ export function setUpClose() {
     row.addEventListener('click', () => chooseReason(row.dataset.reason));
   }
   $('keep-going').addEventListener('click', () => {
-    // The same session, with ten more minutes counted from now.
-    const soFar = (Date.now() - Date.parse(session.started_at)) / 60_000;
-    store.updateSession(session, { planned_minutes: Math.round(soFar) + MORE_MINUTES });
+    // The same session, with ten more minutes. Time spent away from the app isn't counted.
+    const used = Math.floor(minutesSpent(session, endTime(session)));
+    store.updateSession(session, {
+      started_at: new Date(Date.now() - used * 60_000).toISOString(),
+      planned_minutes: used + MORE_MINUTES,
+      ended_at: null, actual_minutes: null, outcome: null, stuck_reason: null,
+    });
     unlockSound();
     closeSheet();
     resumeFocus(session);
@@ -305,6 +319,8 @@ export function setUpClose() {
   $('finish-yes').addEventListener('click', () => chooseOutcome('finished'));
   $('finish-more').addEventListener('click', () => {
     saveOutcome('progressed');
+    // Ticked straight away, so closing the next screen can't leave a finished step on the card.
+    if (task) addOneMore(task, task.title);
     askWhatIsLeft();
   });
   $('close-step').addEventListener('submit', (event) => {

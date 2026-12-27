@@ -54,7 +54,8 @@ function render() {
     $('card-step').textContent = steps[Math.min(frozen.index, steps.length - 1)];
     $('card-size').hidden = true;
     $('card-plan').hidden = true;
-    $('card-left').hidden = true;
+    $('card-left').textContent = `For: ${store.usualStep(task)}`;
+    $('card-left').hidden = false;
     $('card-step').scrollIntoView({ block: 'nearest' });
     return;
   }
@@ -69,8 +70,8 @@ function render() {
   const after = sub ? task.substeps.filter((other) => !other.done).length - 1 : 0;
   // Coming back to a task shows where you got to.
   const last = (task.substeps ?? []).filter((other) => other.done).at(-1);
-  $('card-left').hidden = !after && !last;
-  $('card-left').textContent = after === 1 ? 'Then 1 more step.' : after ? `Then ${after} more steps.` : last ? `Last done: ${last.text}` : '';
+  $('card-left').hidden = !task.frozen_step && !after && !last;
+  $('card-left').textContent = task.frozen_step ? `For: ${store.usualStep(task)}` : after === 1 ? 'Then 1 more step.' : after ? `Then ${after} more steps.` : last ? `Last done: ${last.text}` : '';
   $('card-size').hidden = !minutes;
   $('card-size').textContent = minutes ? minutesText(minutes) : '';
 }
@@ -142,7 +143,10 @@ function holdToStart(button) {
 function tapFrozen() {
   const task = store.currentTask();
   if (!frozen) {
-    frozen = { taskId: task.id, index: 0 };
+    // Already on a smaller step: carry on downwards from there.
+    const ladder = frozenSteps(task.title, store.usualStep(task));
+    const at = ladder.indexOf(task.frozen_step);
+    frozen = { taskId: task.id, index: at < 0 ? 0 : Math.min(at + 1, ladder.length - 1) };
     store.updateTask(task, { frozen_count: task.frozen_count + 1 });
   } else {
     // After "That's the smallest one", another tap goes back to the usual step.

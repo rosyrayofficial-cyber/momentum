@@ -176,12 +176,12 @@ let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader
   const near = lastTap && event.timeStamp - lastTap.at < 350 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30;
-  if (near && event.target.closest('#step-done, #sheet-close button')) {
+  if (near && (lastTap.inSheet || event.target.closest('#step-done, #sheet-close button'))) {
     event.stopPropagation();
     event.preventDefault();
     return;
   }
-  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, inSheet: Boolean(event.target.closest('#sheet-close')) };
 }
 
 export function setUpUi() {

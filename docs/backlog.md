@@ -41,3 +41,11 @@ a US tax form for "Do my taxes".
 - Submitting an empty task, step, thought or email shows no message.
 - At 200% text the focus step shrinks to 20px.
 - Stopping and being stuck can take three sheets.
+
+## From the version 18 critics, not fixed yet
+
+- No "later" or "tomorrow" for a task (see docs/ideas.md, idea 2).
+- Tasks > Steps is blank until you add your own; it doesn't list the built-in chain.
+- "Add it" opens a second screen; the box could sit on the first one.
+- "Save a thought" is off by default; two testers wanted it on.
+- Schoolwork steps don't ask which subject or topic (the AI can, when signed in).

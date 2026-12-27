@@ -50,6 +50,10 @@ function render() {
   $('focus-step').textContent = session.step;
   $('focus-lead').textContent = (task && position(task)) || 'Next step';
   $('focus-title').textContent = title === session.step ? '' : title;
+  // A smaller step on its own can be a riddle: say what it leads to.
+  const usual = task?.frozen_step === session.step ? store.usualStep(task) : '';
+  $('focus-for').textContent = `For: ${usual}`;
+  $('focus-for').hidden = !usual || usual === title;
   $('park-open').hidden = !store.prefs.get('thoughts', false);
   // Offered only while working on the task it belongs to.
   const want = store.prefs.get('bundle', false) ? store.findTask(session.task_id)?.want : null;
