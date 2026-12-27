@@ -8,6 +8,7 @@ import { renderAccount, setUpAccount } from './account.js';
 import { canVibrate, chime, feedbackSettings, pulse, unlockSound } from './feedback.js';
 import { canNotify } from './habits.js';
 import { VERSION } from './version.js';
+import { SESSION_MINUTES } from './timer.js';
 
 const SWITCHES = { 'start-sound': 'startSound', 'end-sound': 'endSound', vibrate: 'vibrate', streak: 'streak', bundle: 'bundle' };
 
@@ -21,7 +22,7 @@ function renderReminder() {
     ? 'This phone can’t remind you while the app is closed. You’ll see the reminder on your card when you open it.'
     : allowed
       ? 'A notification may appear while the app is still open in the background. It’s not guaranteed. The reminder on your card always works.'
-      : 'You’ll see it on your card when you open the app. Allow notifications to also be nudged while the app is in the background. Delivery isn’t guaranteed.';
+      : 'You’ll see it when you open the app. If you allow notifications, we may also remind you while the app is in the background. It might not work.';
   $('notify-allow').hidden = !time || !canNotify || Notification.permission !== 'default';
 }
 
@@ -48,6 +49,7 @@ function render() {
     + (cloud.account() ? 'You stay signed in. It can’t be undone.'
       : hasAccountElsewhere() ? 'You’re signed out, so your account keeps its copy and signing in brings it back.'
         : 'It can’t be undone.');
+  $('minutes').value = String(store.prefs.get('minutes', SESSION_MINUTES));
   $('keep-awake').checked = store.prefs.get('keepAwake', true);
   // One line, shown once, if the phone refused to keep the screen on.
   const showHint = store.prefs.get('awakeHint') === 'show';
@@ -128,6 +130,7 @@ function setUpOptions() {
   for (const input of document.querySelectorAll('[data-pref]')) {
     input.addEventListener('change', () => { store.prefs.set(input.dataset.pref, input.checked); render(); });
   }
+  $('minutes').addEventListener('change', (event) => store.prefs.set('minutes', Number(event.target.value)));
   $('weekly-day').addEventListener('change', (event) => store.prefs.set('weeklyDay', Number(event.target.value)));
   $('reminder-on').addEventListener('change', (event) => {
     store.prefs.set('reminder', event.target.checked ? '09:00' : null);

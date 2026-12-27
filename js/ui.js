@@ -171,7 +171,21 @@ function capTextSize() {
   root.classList.toggle('large-text', parseFloat(getComputedStyle(root).fontSize) > 22);
 }
 
+// A double tap must not also press whatever appears under the finger.
+let lastTap = null;
+function ignoreSecondTap(event) {
+  if (!event.detail) return;            // keyboard and screen reader
+  const near = lastTap && event.timeStamp - lastTap.at < 350 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30;
+  if (near && event.target.closest('#step-done, #sheet-close button')) {
+    event.stopPropagation();
+    event.preventDefault();
+    return;
+  }
+  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY };
+}
+
 export function setUpUi() {
+  document.addEventListener('click', ignoreSecondTap, true);
   document.querySelectorAll('dialog.sheet').forEach(setUpSheet);
   document.querySelectorAll('textarea').forEach(setUpGrowingField);
   document.querySelectorAll('#tabs button').forEach((tab) => {

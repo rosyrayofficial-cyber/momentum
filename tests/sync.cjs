@@ -154,6 +154,12 @@ async function phone() {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const page = await context.newPage();
   page.problems = [];
+  // People don't tap twice within a third of a second; neither does the test.
+  const tap = page.tap.bind(page);
+  page.tap = async (selector, options) => {
+    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|keep-going/.test(selector)) await page.waitForTimeout(370);
+    return tap(selector, options);
+  };
   page.on('pageerror', (error) => page.problems.push(error.message));
   page.offline = async (off) => {
     if (off) await context.route('**/api/**', (route) => route.abort());

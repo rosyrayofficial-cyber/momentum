@@ -271,7 +271,6 @@ p.switch-row { margin: 0; }
 /* At very large text sizes, tighten up so the next step isn't hidden behind the buttons. */
 .large-text .card-title { font-size: var(--type-14); }
 .large-text .card-step { font-size: var(--type-20); }
-.large-text .hint { display: none; }
 /* With very large text a circle would crowd out the step, so Start is a wide button. */
 .large-text .primary.hold { width: 100%; height: auto; border-radius: var(--radius); }
 .large-text .hold svg { display: none; }
@@ -522,3 +521,15 @@ select { font: inherit; color: inherit; min-height: var(--tap); padding: var(--s
 /* The last step: what you did, each with a tick. */
 .done-steps { list-style: none; margin: var(--s2) 0 var(--s3); padding: 0; display: grid; gap: var(--s2); max-height: 30vh; overflow-y: auto; }
 .done-steps li::before { content: '✓  '; font-weight: var(--heavy); }
+
+/* At large text sizes nothing sticks over the step: the screen scrolls instead. */
+.large-text .card .actions, .large-text .focus-actions { position: static; }
+
+/* On a short phone the round button would cover the step. */
+@media (max-height: 700px) {
+  .primary.hold { width: 100%; height: auto; border-radius: var(--radius); }
+  .hold svg { display: none; }
+  .hold.holding { filter: brightness(.75); }
+}
+
+input::placeholder, textarea::placeholder { color: var(--ink-soft); opacity: 1; }

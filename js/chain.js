@@ -49,7 +49,8 @@ export function position(task) {
 export async function following(task) {
   const known = planned(task);
   // The last of the person's own steps is the end. Nothing is made up after it.
-  if (!known && !task.frozen_step && store.openSubstep(task)) return { end: true };
+  const own = store.openSubstep(task);
+  if (!known && !task.frozen_step && own && !chainFor(task.title).includes(own.text)) return { end: true };
   let next = known ? { step: known } : null;
   if (!next) {
     prepare(task);
@@ -92,11 +93,11 @@ export async function following(task) {
 }
 
 // "There's more to do" after the last step: tick it, and leave one open step to come back to.
-export function addOneMore(task) {
+export function addOneMore(task, text = 'Do the next small bit.') {
   const current = store.openSubstep(task);
   const steps = task.substeps ?? [];
   const ticked = current
     ? steps.map((step) => (step === current ? { ...step, done: true } : step))
     : [...steps, { text: store.stepOf(task), done: true }].slice(-KEEP);
-  store.updateTask(task, { substeps: ticked, frozen_step: null, first_step: 'Do one more part.', size_estimate: null });
+  store.updateTask(task, { substeps: ticked, frozen_step: null, first_step: text, size_estimate: null });
 }

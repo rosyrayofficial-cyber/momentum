@@ -63,18 +63,11 @@
     <p id="reminder" class="status" hidden>Reminder: one small step today.</p>
   </header>
 
-  <aside id="install" class="install" aria-label="Install Momentum" hidden>
-    <p id="install-text"></p>
-    <div class="install-actions">
-      <button id="install-yes" class="quiet" type="button" hidden>Install</button>
-      <button id="install-dismiss" class="quiet" type="button">Got it</button>
-    </div>
-  </aside>
 
   <article class="card" aria-label="Your card">
     <div id="card-filled" class="card-body">
       <p class="label">Task</p>
-      <h1 id="card-title" class="card-title" tabindex="-1"></h1>
+      <h1 id="card-title" class="card-title" tabindex="-1" aria-describedby="card-lead card-step"></h1>
       <div id="card-next" class="card-next">
         <p id="card-lead" class="label">Next step</p>
         <p id="card-step" class="card-step"></p>
@@ -87,18 +80,18 @@
       <h1 class="card-title" tabindex="-1">What are you putting off?</h1>
     </div>
 
-    <div id="card-undo" class="undo" hidden>
-      <p class="undo-text" role="status"></p>
-      <button class="quiet" type="button">Undo</button>
-    </div>
     <p id="card-note" class="note" role="status"></p>
 
     <div class="actions">
+      <div id="card-undo" class="undo" hidden>
+        <p class="undo-text" role="status"></p>
+        <button class="quiet" type="button">Undo</button>
+      </div>
       <button id="start" class="primary accent hold" type="button">Hold to start
         <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="hold-ring" cx="50" cy="50" r="47" pathLength="1"/></svg>
       </button>
-      <p id="start-time" class="hint"></p>
-      <button id="add-first" class="primary" type="button" hidden>Type it in</button>
+      <p id="start-time" class="hint" role="status"></p>
+      <button id="add-first" class="primary" type="button" hidden>Add it</button>
       <div id="frozen-choice" class="pair" hidden>
         <button id="frozen-use" class="primary" type="button">Use this step</button>
         <button id="frozen-own" class="secondary" type="button">Write my own</button>
@@ -110,6 +103,14 @@
       </div>
     </div>
   </article>
+
+  <aside id="install" class="install" aria-label="Install Momentum" hidden>
+    <p id="install-text"></p>
+    <div class="install-actions">
+      <button id="install-yes" class="quiet" type="button" hidden>Install</button>
+      <button id="install-dismiss" class="quiet" type="button">Got it</button>
+    </div>
+  </aside>
 </main>
 
 <!-- Focus -->
@@ -208,6 +209,9 @@
     </section>
     <section aria-labelledby="focus-heading">
       <h2 id="focus-heading">During focus</h2>
+      <label class="switch-row"><span>Timer length</span>
+        <select id="minutes"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="25">25 minutes</option></select>
+      </label>
       <label class="switch-row">
         <span>Keep screen awake</span>
         <input id="keep-awake" type="checkbox" role="switch">
@@ -231,7 +235,7 @@
     <section aria-labelledby="extras-heading">
       <h2 id="extras-heading">Extras</h2>
       <label class="switch-row"><span>Ask when I’ll do a new task</span><input type="checkbox" role="switch" data-pref="askPlan"></label>
-      <label class="switch-row"><span>“I’m frozen” button</span><input type="checkbox" role="switch" data-pref="frozenButton"></label>
+      <label class="switch-row"><span>“Make it smaller” button</span><input type="checkbox" role="switch" data-pref="frozenButton"></label>
       <label class="switch-row"><span>Offer a two-minute version</span><input type="checkbox" role="switch" data-pref="twoMinute"></label>
       <label class="switch-row"><span>Steps within a task</span><input type="checkbox" role="switch" data-pref="substeps"></label>
       <label class="switch-row"><span>Pair a task with something you enjoy</span><input id="bundle" type="checkbox" role="switch"></label>
@@ -403,6 +407,7 @@
   <p id="close-extra" class="muted" hidden></p>
 
   <div id="close-outcome" class="rows">
+    <button id="keep-going" type="button" hidden>Keep going, 10 more minutes</button>
     <button type="button" data-outcome="finished">I finished the task</button>
     <button type="button" data-outcome="progressed">I did some of it</button>
     <button type="button" data-outcome="stuck">I got stuck</button>

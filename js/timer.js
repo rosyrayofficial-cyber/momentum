@@ -1,7 +1,7 @@
 // Time is always worked out from timestamps, never by counting ticks.
 // That keeps it right after a lock screen, a phone call or a restart.
 
-export const SESSION_MINUTES = 25;
+export const SESSION_MINUTES = 5;      // unless Settings says otherwise
 
 export const endsAt = (session) => Date.parse(session.started_at) + session.planned_minutes * 60_000;
 export const msLeft = (session, now = Date.now()) => Math.max(0, endsAt(session) - now);

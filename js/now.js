@@ -39,17 +39,18 @@ function render() {
   $('not-this').hidden = store.openTasks().length < 2;
   if (!task) return;
 
-  $('start-time').textContent = `${SESSION_MINUTES}-minute timer`;
-  $('start').setAttribute('aria-label', `Hold to start a ${SESSION_MINUTES}-minute timer`);
+  const length = store.prefs.get('minutes', SESSION_MINUTES);
+  $('start-time').textContent = `${length}-minute timer`;
+  $('start').setAttribute('aria-label', `Hold to start a ${length}-minute timer`);
   $('card-title').textContent = task.title;
   $('card-lead').textContent = 'Next step';
   $('card-next').hidden = false;
 
   if (frozen) {
-    const steps = frozenSteps(task.title);
+    const steps = frozenSteps(task.title, store.usualStep(task));
     const smallest = frozen.index >= steps.length;
     $('card-lead').textContent = smallest ? "That’s the smallest one. Try it now." : 'Try this instead:';
-    $('frozen').textContent = smallest ? 'Start again' : 'Smaller still';
+    $('frozen').textContent = smallest ? 'Go back' : 'Smaller still';
     $('card-step').textContent = steps[Math.min(frozen.index, steps.length - 1)];
     $('card-size').hidden = true;
     $('card-plan').hidden = true;
@@ -66,8 +67,10 @@ function render() {
   const sub = store.openSubstep(task);
   const minutes = task.frozen_step ? 1 : sub ? null : task.size_estimate;
   const after = sub ? task.substeps.filter((other) => !other.done).length - 1 : 0;
-  $('card-left').hidden = !after;
-  $('card-left').textContent = after === 1 ? 'Then 1 more step.' : `Then ${after} more steps.`;
+  // Coming back to a task shows where you got to.
+  const last = (task.substeps ?? []).filter((other) => other.done).at(-1);
+  $('card-left').hidden = !after && !last;
+  $('card-left').textContent = after === 1 ? 'Then 1 more step.' : after ? `Then ${after} more steps.` : last ? `Last done: ${last.text}` : '';
   $('card-size').hidden = !minutes;
   $('card-size').textContent = minutes ? minutesText(minutes) : '';
 }
@@ -122,7 +125,7 @@ function holdToStart(button) {
   button.addEventListener('pointerup', () => {
     if (!timer) return;
     letGo();
-    armedUntil = Date.now() + 3000;
+    armedUntil = Infinity;              // the message stays, so the offer does too
     $('start-time').textContent = 'Keep holding, or tap once more.';
   });
   button.addEventListener('pointercancel', letGo);
@@ -142,8 +145,8 @@ function tapFrozen() {
     frozen = { taskId: task.id, index: 0 };
     store.updateTask(task, { frozen_count: task.frozen_count + 1 });
   } else {
-    // After "That's the smallest one", another tap starts again from the top.
-    frozen.index = (frozen.index + 1) % (frozenSteps(task.title).length + 1);
+    // After "That's the smallest one", another tap goes back to the usual step.
+    if (++frozen.index > frozenSteps(task.title, store.usualStep(task)).length) frozen = null;
   }
   render();
   announce(`${$('card-lead').textContent} ${asClause($('card-step').textContent)}`);

@@ -4,13 +4,13 @@ import { $, announce, closeSheet, el, growField, openSheet, openSheetId, refresh
 import * as store from './store.js';
 import { endTime, endsAt, minutesSpent, spentText } from './timer.js';
 import { shrink, smallerStep } from './steps.js';
-import { leaveFocus, startFocus } from './focus.js';
+import { leaveFocus, resumeFocus, startFocus } from './focus.js';
 import { openCapture } from './capture.js';
 import { sessionFinished } from './install.js';
 import { signalEnd, unlockSound } from './feedback.js';
 import { streakLine } from './habits.js';
 import { feedbackLine } from './core.js';
-import { offerUndo } from './undo.js';
+import { dropUndo, offerUndo } from './undo.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
 import { addOneMore } from './chain.js';
 
@@ -25,6 +25,7 @@ let frozenBefore = null;
 let submitStep = () => {};
 let otherStep = () => {};
 
+const MORE_MINUTES = 10;
 const HINT = 'Something you can do right now, in a few words.';
 
 // After the last step: what was done, and one button to finish.
@@ -44,6 +45,7 @@ export function openClose(current, options = {}) {
   outcomeSaved = null;
   frozenBefore = task?.frozen_step ?? null;
   showPart('close-outcome', 'How did it go?', sessionLine());
+  $('keep-going').hidden = !timeUp || longGone();
   openSheet('sheet-close', { onDismiss: dismissed });
 }
 
@@ -96,6 +98,7 @@ function saveOutcome(outcome, reason = null) {
   });
   if (ended) return;
   ended = true;
+  dropUndo();
   // If the clock ran out, the end was already signalled.
   if (!timeUp) {
     unlockSound();
@@ -164,8 +167,21 @@ function mainChoice(id) {
   for (const button of ['close-step-save', 'close-step-other']) $(button).className = button === id ? 'primary' : 'secondary';
 }
 
+// After the last step there's no next one, so ask. Skipping is one tap.
+function askWhatIsLeft() {
+  $('close-step-label').textContent = HINT;
+  $('close-step-input').value = '';
+  $('close-step-save').textContent = 'Save new step';
+  $('close-step-other').textContent = 'Skip';
+  mainChoice('close-step-other');
+  submitStep = (step) => { addOneMore(task, step); showNext('Next up:'); };
+  otherStep = () => { addOneMore(task); showNext('Next up:'); };
+  showPart('close-step', 'What’s left to do?');
+  growField($('close-step-input'));
+}
+
 function offerSmallerStep() {
-  const suggestion = smallerStep(task?.title ?? '', session.step);
+  const suggestion = smallerStep(task?.title ?? '', session.step, task ? store.usualStep(task) : undefined);
   $('close-step-label').textContent = 'A smaller step. Change it if you like.';
   $('close-step-input').value = suggestion;
   $('close-step-save').textContent = 'Use this step';
@@ -208,8 +224,17 @@ function showNext(heading, extra = '') {
   $('next-step-label').hidden = !next;
   $('next-step').textContent = step;
   $('next-start').hidden = !next;
+  document.querySelector('#close-next .offer').hidden = !next;
   $('next-add').hidden = Boolean(next);
   const line = store.prefs.get('feedback', true) ? feedbackLine(spent, outcomeSaved) : '';
+  const won = outcomeSaved === 'finished';
+  const [later, start] = [$('next-later'), $('next-start')];
+  later.textContent = won ? 'Done' : 'Not now';
+  later.className = won ? 'primary accent' : 'quiet';
+  start.textContent = won ? 'Start the next one' : 'Start';
+  start.className = won ? 'secondary' : 'primary accent';
+  if (won) later.parentElement.prepend(later);
+  else later.parentElement.append(later);
   showThoughts();
   showPart('close-next', next ? heading : outcomeSaved === 'finished' ? 'You did it.' : 'Done.', line, extra || streakLine());
 }
@@ -269,11 +294,18 @@ export function setUpClose() {
   for (const row of document.querySelectorAll('[data-reason]')) {
     row.addEventListener('click', () => chooseReason(row.dataset.reason));
   }
+  $('keep-going').addEventListener('click', () => {
+    // The same session, with ten more minutes counted from now.
+    const soFar = (Date.now() - Date.parse(session.started_at)) / 60_000;
+    store.updateSession(session, { planned_minutes: Math.round(soFar) + MORE_MINUTES });
+    unlockSound();
+    closeSheet();
+    resumeFocus(session);
+  });
   $('finish-yes').addEventListener('click', () => chooseOutcome('finished'));
   $('finish-more').addEventListener('click', () => {
     saveOutcome('progressed');
-    if (task) addOneMore(task);
-    showNext('Next up:');
+    askWhatIsLeft();
   });
   $('close-step').addEventListener('submit', (event) => {
     event.preventDefault();

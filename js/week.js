@@ -15,7 +15,9 @@ function render() {
   const asking = store.prefs.get('weekly', true) && new Date().getDay() === store.prefs.get('weeklyDay', 1);
   $('weekly').hidden = !asking;
 
-  $('day-list').replaceChildren(...lastSevenDays(sessions).map(({ date, count }, back) => {
+  // Only today and the days with something in them: a column of empty days reads as failure.
+  const days = lastSevenDays(sessions).map((day, back) => ({ ...day, back })).filter((day) => day.count || !day.back);
+  $('day-list').replaceChildren(...days.map(({ date, count, back }) => {
     const row = el('li', count ? '' : 'quiet-day');
     row.append(el('span', 'day-name', dayName(date, back)), el('span', 'day-count', sessionsText(count)));
     return row;

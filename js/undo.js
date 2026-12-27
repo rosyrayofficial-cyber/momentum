@@ -27,6 +27,9 @@ export function offerUndo(label, seconds, restore, expire = () => {}) {
   paint(label);
 }
 
+// An offer that belongs to something that's over.
+export const dropUndo = () => end('expire');
+
 export function setUpUndo() {
   for (const bar of document.querySelectorAll('.undo')) {
     bar.querySelector('button').addEventListener('click', () => { end('restore'); refresh(); });

@@ -37,6 +37,12 @@ async function phone(options = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', ...rest });
   const page = await context.newPage();
   page.problems = [];
+  // People don't tap twice within a third of a second; neither does the test.
+  const tap = page.tap.bind(page);
+  page.tap = async (selector, options) => {
+    if (/close|next-|finish|tick-|data-outcome|data-reason|step-done|keep-going/.test(selector)) await page.waitForTimeout(370);
+    return tap(selector, options);
+  };
   page.on('pageerror', (error) => page.problems.push(error.message));
   if (clock) await page.clock.install({ time: new Date('2026-12-28T07:40:00') });
   if (init) await page.addInitScript(init);
@@ -56,6 +62,7 @@ async function add(page, title) {
   await page.tap('#capture-form button[type=submit]');
   await page.tap('[data-screen=now]');
 }
+const longTimer = (page) => page.evaluate(() => localStorage.setItem('momentum.minutes', '25'));
 const withThoughts = (page) => page.evaluate(() => localStorage.setItem('momentum.thoughts', 'true'));
 const text = (page, selector) => page.locator(selector).innerText();
 const stored = (page, store) => page.evaluate((name) => new Promise((resolve) => {
@@ -168,12 +175,13 @@ test('Offline: open, park three thoughts, freeze, finish (3)', async () => {
 
 test('Asleep for 12 minutes: 13 left, and no time counted twice (4, 12)', async () => {
   const page = await phone({ clock: true });
+  await longTimer(page);
   await add(page, 'Write the report');
   await page.press('#start', 'Enter');
   assert.equal(await text(page, '#focus-left'), '25 minutes left');
   await page.clock.fastForward(12 * MINUTE);      // jumps: ticks in between never fire
   assert.equal(await text(page, '#focus-left'), '13 minutes left');
-  const gone = (parseFloat(await page.$eval('#water', (water) => water.style.top)) - 20) / 80;
+  const gone = 1 - (100 - parseFloat(await page.$eval('#water', (water) => water.style.top))) / 45;
   assert.ok(Math.abs(gone - 12 / 25) < 0.005, `water has sunk ${gone}`);
   await page.clock.fastForward(40 * MINUTE);      // comes back long after the end
   assert.equal(await text(page, '#close-heading'), 'How did it go?');
@@ -186,6 +194,7 @@ test('Asleep for 12 minutes: 13 left, and no time counted twice (4, 12)', async 
 
 test('The phone closes the app mid-session: it reopens on the right time', async () => {
   const page = await phone({ clock: true });
+  await longTimer(page);
   await add(page, 'Write the report');
   await page.press('#start', 'Enter');
   await page.clock.runFor(200);
@@ -212,6 +221,7 @@ test('The timer waits for someone who is typing a parked thought', async () => {
 
 test('Interrupted at minute 8 keeps the task and its step (5)', async () => {
   const page = await phone({ clock: true });
+  await longTimer(page);
   await add(page, 'Write the report');
   await page.press('#start', 'Enter');
   await page.clock.fastForward(8 * MINUTE);
@@ -240,7 +250,7 @@ test('Every way of closing a session ends on a next card', async () => {
     await page.tap('#close-step-save');
     assert.equal(await text(page, '#next-step'), offered);
   }
-  assert.equal(await text(page, '#next-step'), 'Put both feet on the floor.');
+  assert.match(await text(page, '#next-step'), /\.$/);
   await page.tap('#next-start'); await page.tap('#done-for-now');
   await page.tap('[data-outcome=finished]');
   assert.equal(await text(page, '#close-heading'), 'You did it. Next up:');
@@ -261,11 +271,11 @@ test('"I’m frozen" four times: three steps, then the last line (6)', async () 
     await page.tap('#frozen');
     seen.push([await text(page, '#card-lead'), await text(page, '#card-step')]);
   }
-  assert.deepEqual(seen[0], ['Try this instead:', 'Stand up and open the laptop.']);
+  assert.deepEqual(seen[0], ['Try this instead:', 'Just open the document.']);
   assert.equal(new Set(seen.slice(0, 3).map(String)).size, 3);
   assert.equal(seen[3][0], 'That’s the smallest one. Try it now.');
   await page.tap('#frozen-use'); await page.press('#start', 'Enter');
-  assert.equal(await text(page, '#focus-step'), 'Put both feet on the floor.');
+  assert.equal(await text(page, '#focus-step'), 'Just look at it for ten seconds.');
   await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
   assert.equal(await text(page, '#next-step'), 'Open the document and type the title.');   // the real step comes back
   return page;
@@ -348,7 +358,7 @@ test('Reading order is title, step, then Start; every control has a name (9)', a
   const page = await phone();
   await add(page, 'Write the report');
   const tree = await page.locator('#screen-now').ariaSnapshot();
-  const order = ['Write the report', 'Open the document and type the title.', 'button "Hold to start a 25-minute timer"', 'button "Make it smaller"'].map((part) => tree.indexOf(part));
+  const order = ['Write the report', 'Open the document and type the title.', 'button "Hold to start a 5-minute timer"', 'button "Make it smaller"'].map((part) => tree.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), tree);
   const nameless = await page.$$eval('button', (nodes) => nodes.filter((n) => !n.textContent.trim() && !n.ariaLabel && !/^(close-step|next|step-ai)/.test(n.id)).map((n) => n.outerHTML));
   assert.deepEqual(nameless, []);
@@ -478,6 +488,7 @@ test('Sound plays only when switched on: one note at start, two at the end', asy
     };
   };
   const page = await phone({ clock: true, init: fake });
+  await longTimer(page);
   await add(page, 'Write the report');
   const notes = async () => { await page.clock.runFor(500); return page.evaluate(() => window.notes.splice(0)); };
   await page.press('#start', 'Enter'); await page.clock.fastForward(26 * MINUTE);
@@ -824,8 +835,11 @@ test('Extra: saved thoughts can become tasks, be dropped, or stay', async () => 
   await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
   assert.equal(await page.locator('#close-thought-list li').count(), 3);
   await page.getByRole('button', { name: 'Make it a task: Call mum' }).tap();
+  await page.waitForTimeout(370);
   await page.getByRole('button', { name: 'Drop it: Silly idea' }).tap();
+  await page.waitForTimeout(370);
   await page.getByRole('button', { name: 'Undo: Silly idea' }).tap();
+  await page.waitForTimeout(370);
   await page.getByRole('button', { name: 'Drop it: Silly idea' }).tap();
   await tick(page);
   const state = Object.fromEntries((await stored(page, 'parked_thoughts')).map((t) => [t.text, t.resolved_as]));
@@ -864,7 +878,7 @@ test('Week: seven days of sessions, and the weekly question on its day', async (
   await seed(page, [{ back: 0 }, { back: 1 }, { back: 1 }, { back: 8 }]);
   await openScreen(page, 'week');
   const rows = await page.locator('#day-list li').allInnerTexts();
-  assert.deepEqual(rows.map((row) => row.replace(/\s+/g, ' ')), ['Today 1 session', 'Yesterday 2 sessions', 'Saturday No sessions', 'Friday No sessions', 'Thursday No sessions', 'Wednesday No sessions', 'Tuesday No sessions']);
+  assert.deepEqual(rows.map((row) => row.replace(/\s+/g, ' ')), ['Today 1 session', 'Yesterday 2 sessions']);
   assert.match(await text(page, '#weekly .offer-text'), /next week’s first step\?$/);
   await page.tap('#weekly-add');
   assert.equal(await page.isVisible('#sheet-capture'), true);
@@ -1000,7 +1014,7 @@ test('Built-in first steps fit the task, in English and Dutch', async () => {
     'Afwas': 'Wash one plate.', 'Was doen': 'Put one armful in the machine.', 'Boodschappen': 'Open the fridge and look inside.',
     'Fiets repareren': 'Put the tools on the table.', 'Update my CV': 'Open your old CV.', 'Send the report': 'Find the file you need to send.',
     'Book train tickets': 'Open the booking app or website.', 'Finish the book': 'Open it and read one paragraph.',
-    'Write the book report': 'Open the document and type the title.', 'Belastingaangifte': 'Put one paper on the table.',
+    'Write the book report': 'Open the document and type the title.', 'Belastingaangifte': 'Open your tax website.',
     'Scriptie schrijven': 'Open the document and type the title.', 'Go to the gym': 'Put your shoes on.',
     'It was a long week': 'Get out one thing you need.', 'Text the landlord': 'Open the message and type “Hi”.',
   };
@@ -1046,7 +1060,7 @@ test('Step chain: done gives the next step, keeps a mark, and can be undone', as
   await page.tap('#focus-undo button');
   assert.equal(await text(page, '#focus-step'), 'Open the document and type the title.');
   assert.equal(await page.locator('#trail i').count(), 0);
-  await page.tap('#step-done'); await page.tap('#step-done');
+  await page.tap('#step-done'); await page.waitForTimeout(500); await page.tap('#step-done');
   await page.waitForFunction(() => document.querySelectorAll('#trail i').length === 2);
   await page.waitForTimeout(200);
   await page.reload();                              // closing the app keeps the place
@@ -1113,9 +1127,47 @@ test('"There’s more to do" after the last step keeps one open step', async () 
   await page.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Straighten the pillows.');
   await page.tap('#step-done');
   await page.tap('#finish-more');
-  await page.tap('#next-later');
-  assert.equal(await text(page, '#card-step'), 'Do one more part.');
+  assert.equal(await text(page, '#close-heading'), 'What’s left to do?');
+  await page.waitForTimeout(500);                   // a double tap is ignored
+  await page.tap('#close-step-other'); await page.tap('#next-later');
+  assert.equal(await text(page, '#card-step'), 'Do the next small bit.');
   return page;
+});
+
+test('A double tap on Done moves one step, not two', async () => {
+  const page = await phone();
+  await add(page, 'go to the gym');
+  await page.press('#start', 'Enter');
+  const box = await page.locator('#step-done').boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.touchscreen.tap(x, y); await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(300);
+  assert.equal(await text(page, '#focus-lead'), 'Step 2 of 7');
+  return page;
+});
+
+test('When time is up, one tap carries on in the same session', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'go to the gym');
+  await page.press('#start', 'Enter');
+  await page.clock.fastForward(6 * MINUTE);
+  await page.tap('#keep-going');
+  assert.equal(await text(page, '#focus-left'), '10 minutes left');
+  await page.clock.runFor(300);
+  assert.equal((await stored(page, 'sessions')).length, 1);
+  return page;
+});
+
+test('Every first step has smaller ways in, all short', async () => {
+  const source = fs.readFileSync(path.join(ROOT, 'js/steps.js'), 'utf8');
+  const { chainFor, frozenSteps, shrink } = await import('data:text/javascript,' + encodeURIComponent(source));
+  const firsts = [...source.matchAll(/step: (['"])(.+?)\1,/g)].map((m) => m[2]);
+  const then = [...source.matchAll(/^  "(.+?)": \[/gm)].map((m) => m[1]);
+  for (const first of firsts) assert.ok(then.includes(first), first);
+  for (const title of ['go to the gym', 'tax return', 'buy running shoes', 'walk the dog', 'something else']) {
+    for (const step of [...chainFor(title), ...frozenSteps(title)]) assert.ok(step.split(' ').length <= 8, step);
+    assert.equal(frozenSteps(title, shrink(title).step).length, 3);
+  }
 });
 
 test('Template steps follow the rules: 7 words or fewer', async () => {

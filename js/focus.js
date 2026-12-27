@@ -7,14 +7,15 @@ import { allowSleep, keepAwake } from './wakelock.js';
 import { openClose, openFinish, timeRanOut } from './close.js';
 import { signalEnd, signalStart } from './feedback.js';
 import { following, position, prepare } from './chain.js';
-import { offerUndo } from './undo.js';
+import { dropUndo, offerUndo } from './undo.js';
 
 let session = null;
 let ticking = null;
 let timeUp = false;
 
-export function startFocus(task, minutes = SESSION_MINUTES) {
+export function startFocus(task, minutes = store.prefs.get('minutes', SESSION_MINUTES)) {
   signalStart();          // first, while we're still inside the tap that allows sound
+  dropUndo();
   resumeFocus(store.startSession(task, minutes));
   $('screen-focus').classList.add('flood');
   announce(`Session started. ${minutes} minutes.`);
@@ -108,7 +109,7 @@ async function stepDone() {
 function tick() {
   if (!session) return;
   const left = msLeft(session);
-  $('water').style.top = `${(100 - 80 * fractionLeft(session)).toFixed(2)}%`;
+  $('water').style.top = `${(100 - 45 * fractionLeft(session)).toFixed(2)}%`;
   $('water').hidden = left <= 0;
   $('focus-state').textContent = 'Timer ended';
   $('focus-state').hidden = left > 0;       // the countdown already says it is running

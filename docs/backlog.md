@@ -33,3 +33,11 @@ the code, not reproduced. Nothing here is fixed yet.
 ## AI step quality (applied with the step chain)
 The stricter instructions and checks are in. Still seen: the AI sometimes guesses details, such as
 a US tax form for "Do my taxes".
+
+## From the version 17 critics, not fixed yet
+
+- Focus jumps to the top of the page after saving a task or step, Undo, and removing a step.
+- "Step added", "Deleted" and "Dropped" are not read out while a sheet is open.
+- Submitting an empty task, step, thought or email shows no message.
+- At 200% text the focus step shrinks to 20px.
+- Stopping and being stuck can take three sheets.
