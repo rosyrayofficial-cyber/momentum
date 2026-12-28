@@ -54,3 +54,38 @@ export const PROVIDERS: Record<string, Provider> = {
     })),
   },
 };
+
+// ---------- Writing down speech, and speaking (Vercel AI Gateway) ----------
+
+const gateway = async (kind: 'transcription' | 'speech', model: string, body: unknown, { key, signal }: { key: string; signal: AbortSignal }) => {
+  const response = await fetch(`https://ai-gateway.vercel.sh/v4/ai/${kind}-model`, {
+    method: 'POST',
+    signal,
+    headers: {
+      authorization: `Bearer ${key}`,
+      'content-type': 'application/json',
+      'ai-gateway-protocol-version': '0.0.1',
+      [`ai-${kind}-model-specification-version`]: '4',
+      'ai-model-id': model,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    // Only the kind of error. Never any words.
+    const type = await response.json().then((data) => data?.error?.type, () => null);
+    console.error(`AI ${kind} refused: ${response.status} ${type ?? ''}`);
+    return { status: response.status, data: null };
+  }
+  return { status: 200, data: await response.json() };
+};
+
+export async function transcribe(audio: string, mediaType: string, options: { key: string; signal: AbortSignal }) {
+  const { status, data } = await gateway('transcription', 'openai/gpt-4o-mini-transcribe', { audio, mediaType }, options);
+  return { status, text: typeof data?.text === 'string' ? data.text : '' };
+}
+
+// Gives the words as mp3 in base64, or null.
+export async function speech(text: string, options: { key: string; signal: AbortSignal }) {
+  const { data } = await gateway('speech', 'openai/tts-1', { text, voice: 'sage', outputFormat: 'mp3', speed: 0.95 }, options);
+  return typeof data?.audio === 'string' ? data.audio as string : null;
+}

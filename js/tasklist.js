@@ -1,0 +1,25 @@
+// Turns a spoken or typed ramble into separate tasks, on the phone itself. Used when
+// there's no AI to ask. It splits only where it is fairly sure a new task starts.
+
+const VERBS = 'answer|ask|book|bring|buy|call|cancel|change|check|clean|clear|cook|do|draft|empty|email|fill|find|finish|fix|fold|get|go|hand|hang|make|mail|message|order|organise|organize|pack|pay|phone|pick|plan|post|practise|practice|prepare|print|read|renew|reply|return|review|revise|send|sort|start|study|submit|take|text|tidy|update|vacuum|wash|water|work|write';
+const BREAKS = new RegExp([
+  '[\\n;!?]+',
+  '\\.(?:\\s+|$)',                                                     // not the dot in "sam@school.nl"
+  '(?:,\\s*|\\s+)(?:and\\s+then|and\\s+also|then|also)\\s+',
+  `(?:,\\s*(?:and\\s+)?|\\s+and\\s+)(?=(?:${VERBS})\\b)`,
+  `,\\s*(?=i\\s+(?:also\\s+)?(?:need|have|want|should|must)\\b)`,
+].join('|'), 'i');
+const FILLER = /^(?:and|then|also|so|okay|ok|um+|uh+|please|well|maybe|oh|i\s+(?:also\s+|really\s+)?(?:need|have|want|got|should|must)(?:\s+to|\s+have\s+to)?|i(?:'|’)?ve\s+got\s+to|i\s+gotta|i(?:'|’)?ll\s+have\s+to)\b[\s,]*/i;
+
+export function splitTasks(text) {
+  const tasks = [];
+  for (let part of String(text).split(BREAKS)) {
+    part = (part ?? '').trim();
+    for (let before = ''; before !== part;) { before = part; part = part.replace(FILLER, '').trim(); }
+    part = part.replace(/[\s,.:]+$/, '').slice(0, 120);
+    if (part.length < 2) continue;
+    const title = part[0].toUpperCase() + part.slice(1);
+    if (!tasks.some((other) => other.toLowerCase() === title.toLowerCase())) tasks.push(title);
+  }
+  return tasks.slice(0, 10);
+}

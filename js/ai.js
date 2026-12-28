@@ -14,19 +14,15 @@ export async function suggest(title, notes = '', done = []) {
   return { failed: true };
 }
 
-// The steps that follow a first step. Gives [{ step, minutes }] or null.
-export async function plan(title, notes, first) {
-  if (!navigator.onLine) return null;
+// What was said or typed, as tasks and a short answer. Gives { text, tasks, reply, audio },
+// { care: true } or { failed: true }. `limit` says today's requests are used up.
+export async function talk(body) {
+  if (!navigator.onLine) return { failed: true };
   try {
-    const data = await cloud.invoke('shrink', { mode: 'plan', title, notes: notes ?? '', done: [first] }, 20_000);
-    return Array.isArray(data?.steps) && data.steps.length ? data.steps : null;
-  } catch { return null; }
-}
-
-// The coach's answer to what was typed, or null. Only those words and one title are sent.
-export async function ask(message, title) {
-  try {
-    const data = await cloud.invoke('shrink', { mode: 'coach', message, title });
-    return typeof data?.reply === 'string' ? data.reply : null;
-  } catch { return null; }
+    const data = await cloud.invoke('shrink', { mode: 'voice', ...body }, 45_000);
+    if (data?.care || Array.isArray(data?.tasks)) return data;
+  } catch (error) {
+    return { failed: true, limit: error.status === 429 };
+  }
+  return { failed: true };
 }

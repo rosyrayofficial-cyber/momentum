@@ -16,9 +16,3 @@ export function leftText(ms) {
   const minutes = Math.ceil(ms / 60_000);
   return minutes === 1 ? 'Last minute' : `${minutes} minutes left`;
 }
-
-export function spentText(minutes) {
-  const whole = Math.round(minutes);
-  if (whole < 1) return 'Under a minute.';
-  return whole === 1 ? '1 minute.' : `${whole} minutes.`;
-}

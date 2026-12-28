@@ -16,7 +16,7 @@ export async function keepAwake() {
     lock = granted;
     lock.addEventListener('release', () => { lock = null; });
   } catch {
-    if (prefs.get('awakeHint') === null) prefs.set('awakeHint', 'show');
+    /* the screen may dim; the timer still runs from the clock */
   } finally {
     asking = false;
   }

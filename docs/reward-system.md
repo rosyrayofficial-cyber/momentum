@@ -1,5 +1,8 @@
 # The owner's reward system request (27 December 2026)
 
+> Superseded on looks by [DESIGN.md](DESIGN.md) (28 December 2026). The moments per step and per task
+> and the sounds remain.
+
 Asked for in their words, below. They added: "just remove dark mode, just pick one style and ace it",
 and, with a mock-up picture, "make it feel like this, only the design part it is". Where this clashes
 with the brief or the add-on, it is newer and wins.

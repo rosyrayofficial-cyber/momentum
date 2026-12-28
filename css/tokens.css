@@ -4,39 +4,17 @@
 :root {
   color-scheme: light;      /* one look, on every phone */
 
-  /* "Celestial": warm ivory, soft clouds, champagne gold. */
-  --desk: #FAF5EE;          /* the page, and the paper the pictures are painted on */
-  --card: #FFFDF9;
-  --ivory: #F5EEE3;
-  --beige: #EEE4D4;
-  --gold: #C9A979;          /* fills. Too faint to write with. */
-  --gold-soft: #EBDFC8;     /* the thin edge of a card */
-  --edge-gold: #8C6F40;     /* progress, the current thing, and fields */
-  --line: #9C7E4E;          /* the outline of anything else you can tap */
-  --ink: #3B342A;
-  --ink-soft: #6B6356;      /* the brand's #948A7C, darkened until small text is readable */
-  --title: #6E5D43;         /* serif headings */
-  --on-gold: #2E2417;
-  --pill-top: #E4CDA4;
-  --pill-foot: #C9A676;
-  --glow: #FFE6B0;          /* light on the ribbon and from the summit */
-  --pressed: #EEE4D4;
-  --scrim: #5C4A2C59;
-  --dusk: #4A3A2233;        /* the sky before a goal is celebrated */
-  --veil: #FFFDF9E6;        /* a card laid over artwork */
-  --wash: #FAF5EEF2;        /* behind the moment a step is done */
-  --shadow: 0 10px 28px #7A5A2A1C;
-
-  /* Painted light. app.css may not make gradients of its own. */
-  --pill: linear-gradient(180deg, var(--pill-top), var(--pill-foot));
-  --halo: radial-gradient(closest-side, #FFF0CBE6, #FBE4B666 55%, transparent);
-  --spark: radial-gradient(closest-side, #FFFDF5 20%, #E6C27C 60%, transparent);
-  --sunlight: radial-gradient(70% 45% at 55% 25%, #FFE9B8CC, transparent 70%);
-
-  /* Masks that melt the artwork into the page. */
-  --fade-down: linear-gradient(#000 55%, transparent);
-  --fade-foot: linear-gradient(#000 calc(100% - 32px), transparent);   /* "there is more below" */
-  --fade-window: linear-gradient(transparent, #000 16%, #000 80%, transparent);
+  /* Flat pastel pages, black ink, black pills: the owner's picture. */
+  --peach: #F9E6D5;         /* Home */
+  --lime: #F6FBE2;          /* the timer and Tasks */
+  --pink: #F3DBD7;          /* Profile and talking */
+  --white: #FFFFFF;
+  --ink: #1C1D20;
+  --ink-soft: #4C4D52;
+  --faint: #1C1D2033;       /* progress segments not reached yet */
+  --pressed: #ECE5E1;
+  --scrim: #1C1D2073;
+  --shadow: 0 12px 32px #1C1D2024;
 
   /* Spacing */
   --s1: 4px;
@@ -54,26 +32,23 @@
   --type-28: 1.75rem;
   --type-34: 2.125rem;
   --type-48: min(3rem, 13vw);
-  --type-bar: min(1rem, 20px);     /* header text stops growing early */
-  --type-tab: min(.875rem, 17px);  /* five tabs have to fit side by side */
+  --type-tab: min(.875rem, 17px);
 
-  --serif: "Cormorant Garamond", Georgia, serif;
-  --sans: "Hanken Grotesk", system-ui, sans-serif;
+  /* One font, everywhere. */
+  --font: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
 
   --regular: 400;
   --medium: 500;
-  --bold: 600;
-  --leading-body: 1.5;
+  --bold: 650;
+  --leading-body: 1.45;
   --leading-heading: 1.2;
+  --leading-tight: 1.05;
 
   --radius: 16px;
   --radius-card: 24px;
   --radius-pill: 999px;
-  --hair: 1px;
-  --edge: 1px;
-  --thick: 3px;
-  --mark: 2px;              /* the edge of the current thing */
+  --edge: 2px;              /* the outline of anything you can tap, and of cards */
   --tap: 48px;
   --tap-large: 56px;
-  --dial: min(60vw, 232px);
+  --dial: min(58vw, 224px);
 }

@@ -1,47 +1,32 @@
-// Starts the app: load what's on the phone, then show the card (or the running session).
+// Starts the app: load what's on the phone, then show the next step (or the running timer).
 
 import { note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js';
 import * as store from './store.js';
-import { renderStatus, setUpNow } from './now.js';
-import { resumeFocus, setUpFocus } from './focus.js';
-import { setUpClose } from './close.js';
+import { setUpNow } from './now.js';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js';
 import { setUpCapture } from './capture.js';
-import { setUpStepSheet } from './stepsheet.js';
 import { setUpTasks } from './tasks.js';
 import { applyMotion, setUpSettings } from './settings.js';
 import { setUpSound } from './sound.js';
-import { setUpCelebration } from './celebration.js';
 import { setUpInstall } from './install.js';
 import { startSync } from './sync.js';
-import { startReminders } from './habits.js';
-import { setUpPlan } from './plan.js';
 import { setUpUndo } from './undo.js';
-import { setUpSubsteps } from './substeps.js';
-import { setUpWeek } from './week.js';
-import { setUpBreakdown } from './breakdown.js';
-import { setUpReady } from './ready.js';
-import { setUpCoach } from './coach.js';
+import { introDue, setUpIntro, showIntro } from './intro.js';
+import { setUpVoice } from './voice.js';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
 setUpUi();
 applyMotion();
 setUpSound();
-setUpCelebration();
 setUpInstall();
 setUpNow();
 setUpFocus();
-setUpClose();
 setUpCapture();
-setUpStepSheet();
 setUpTasks();
-setUpWeek();
-setUpBreakdown();
-setUpReady();
-setUpCoach();
-setUpSubsteps();
 setUpSettings();
-setUpPlan();
+setUpIntro();
+setUpVoice();
 setUpUndo();
 
 const cantSave = () => note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', "Couldn’t save on this phone. Try again.");
@@ -51,22 +36,23 @@ store.whenSaveFails(cantSave);
 // say so, and fill it in if the answer does arrive.
 const loading = store.load();
 const tooSlow = Symbol();
+let loaded = false;
 try {
   const first = await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, 3000, tooSlow))]);
   if (first === tooSlow) {
     loading.then(refresh, cantSave);
     setTimeout(() => note('card-note', 'Still opening your tasks. If nothing appears, close the app and open it again.'));
-  }
+  } else loaded = true;
 } catch {
   setTimeout(cantSave);      // private browsing can block storage; the app still runs
 }
 
 store.purgeWaiting();
 const running = store.runningSession();
-if (running) resumeFocus(running);
+if (running && !closeForgotten(running)) resumeFocus(running);
+// The first visit only. Never if storage didn't answer: there may be tasks we can't see yet.
+else if (loaded && introDue()) showIntro();
 else show('now', { moveFocus: false });
-// The mountain is painted first. The distance and the clouds follow it.
-requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('loaded')));
 
 store.whenOtherTabChanges(refresh);
 
@@ -75,9 +61,8 @@ startSync({
   changed: refresh,
   state(state, waiting) {
     if (screenName() === 'settings') refresh();
-    if (screenName() === 'now') renderStatus();
     if (state === 'ok') warned = false;
-    if (state === 'signed_out') note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again in Settings.');
+    if (state === 'signed_out') note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again in Profile.');
     // Said once each time the connection drops, and only if something is waiting.
     if ((state === 'offline' || state === 'error') && waiting && !warned) {
       warned = true;
@@ -86,12 +71,6 @@ startSync({
   },
 });
 
-// The date on the card is stale if the app was left open overnight.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && screenName() === 'now') refresh();
-});
-
-startReminders();
 keepUpToDate();
 
 // A home screen app can stay open for days, so look for a new version each time it

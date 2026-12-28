@@ -4,18 +4,16 @@
   <meta charset="utf-8">
   <title>Momentum</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Less overwhelm. More momentum.">
+  <meta name="description" content="Your helper for getting tasks done.">
   <!-- Nothing loads from another site. The only place data can be sent is Supabase. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#FAF5EE">
+  <meta name="theme-color" content="#F9E6D5">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-title" content="Momentum">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="preload" href="fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="public/images/summit-peak.webp" as="image" type="image/webp">
+  <link rel="preload" href="fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="modulepreload" href="js/store.js">
@@ -26,232 +24,235 @@
   <link rel="modulepreload" href="js/ai.js">
   <link rel="modulepreload" href="js/days.js">
   <link rel="modulepreload" href="js/sound.js">
-  <link rel="modulepreload" href="js/route.js">
-  <link rel="modulepreload" href="js/particles.js">
-  <link rel="modulepreload" href="js/ribbon.js">
-  <link rel="modulepreload" href="js/mountain.js">
   <link rel="modulepreload" href="js/completion.js">
   <link rel="modulepreload" href="js/celebration.js">
-  <link rel="modulepreload" href="js/habits.js">
   <link rel="modulepreload" href="js/db.js">
   <link rel="modulepreload" href="js/steps.js">
   <link rel="modulepreload" href="js/timer.js">
   <link rel="modulepreload" href="js/ui.js">
   <link rel="modulepreload" href="js/now.js">
   <link rel="modulepreload" href="js/focus.js">
-  <link rel="modulepreload" href="js/close.js">
   <link rel="modulepreload" href="js/capture.js">
-  <link rel="modulepreload" href="js/stepsheet.js">
   <link rel="modulepreload" href="js/tasks.js">
   <link rel="modulepreload" href="js/settings.js">
+  <link rel="modulepreload" href="js/intro.js">
   <link rel="modulepreload" href="js/install.js">
   <link rel="modulepreload" href="js/wakelock.js">
   <link rel="modulepreload" href="js/version.js">
   <link rel="modulepreload" href="js/core.js">
   <link rel="modulepreload" href="js/undo.js">
-  <link rel="modulepreload" href="js/stepcheck.js">
-  <link rel="modulepreload" href="js/plan.js">
-  <link rel="modulepreload" href="js/records.js">
-  <link rel="modulepreload" href="js/week.js">
-  <link rel="modulepreload" href="js/substeps.js">
   <link rel="modulepreload" href="js/chain.js">
-  <link rel="modulepreload" href="js/breakdown.js">
   <link rel="modulepreload" href="js/care.js">
-  <link rel="modulepreload" href="js/ready.js">
-  <link rel="modulepreload" href="js/coach.js">
+  <link rel="modulepreload" href="js/tasklist.js">
+  <link rel="modulepreload" href="js/voice.js">
+  <link rel="modulepreload" href="js/week.js">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
 
 <div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
 
+<!-- Icons and doodles, drawn here so nothing extra has to load. -->
 <svg class="sprite" width="0" height="0" aria-hidden="true">
-  <symbol id="logo" viewBox="0 0 64 64">
-    <circle class="logo-halo" cx="32" cy="25" r="19"/>
-    <circle class="logo-sun" cx="32" cy="25" r="14"/>
-    <path class="logo-mountain" d="M5 49 22 33l6-10 4-3 4 3 6 10 17 16Z"/>
-    <path class="logo-shade" d="m32 20 4 3 6 10 17 16H44l-7-12-3-11Z"/>
-    <path class="logo-snow" d="m32 20-4 3-3 6 3 1 2-2 2 4 2-5 2 3 2-3 3 0-5-4Z"/>
-    <path class="logo-line" d="M3 46c10-7 19 5 31 3s15-9 27-7"/>
-    <path class="logo-line" d="M5 55c9-4 17 3 28 2s16-7 27-6"/>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5M6 9.5V20h12V9.5"/></symbol>
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M11 7h9M11 12h9M11 17h9M3.5 6.5 5 8l3-3M3.5 12.5 5 14l3-3M4.5 18h2"/></symbol>
+  <symbol id="i-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+
+  <!-- A mountain with no path yet, and a question. -->
+  <symbol id="d-mountain" viewBox="0 0 240 200">
+    <path class="d-black" d="M22 176C48 140 70 108 96 66c8-12 22-13 30-1 26 40 52 78 88 111-62-7-126-6-192 0Z"/>
+    <path class="d-white" d="M82 89c8-13 16-26 24-31 8-4 15-2 20 6 6 9 11 17 16 24l-12-4-8 12-11-13-10 14-8-13Z"/>
+    <circle class="d-dot" cx="66" cy="152" r="3"/><circle class="d-dot" cx="82" cy="138" r="2.5"/><circle class="d-dot" cx="164" cy="150" r="3"/><circle class="d-dot" cx="150" cy="162" r="2.5"/>
+    <path class="d-line" d="M8 182c52-5 150-3 222-2"/>
+    <path class="d-line" d="M176 44c-2-18 26-22 28-6 1 14-18 13-17 30"/><circle class="d-ink" cx="188" cy="84" r="5"/>
+    <path class="d-line d-fine" d="M106 34l-6-15M119 32l2-18M131 36l10-13"/>
+    <path class="d-line d-fine" d="M30 62c18-18 36 2 22 13-13 9-22-9-7-15s31 7 31 15"/>
   </symbol>
-  <!-- The gold that rings, bars and the ribbon are drawn with. -->
-  <linearGradient id="gilt" x1="0" y1="0" x2="1" y2="1">
-    <stop class="gilt-deep" offset="0"/><stop class="gilt-light" offset=".5"/><stop class="gilt-deep" offset="1"/>
-  </linearGradient>
-  <linearGradient id="gilt-bar" x1="0" y1="0" x2="0" y2="1">
-    <stop class="bar-light" offset="0"/><stop class="bar-deep" offset="1"/>
-  </linearGradient>
+
+  <!-- The same mountain, now with stairs up it. -->
+  <symbol id="d-stairs" viewBox="0 0 240 200">
+    <path class="d-white" d="M46 178c30-42 52-80 80-122 8-11 18-11 26-1 24 36 48 80 70 123-60-6-118-5-176 0Z"/>
+    <path class="d-black" d="M14 160h34v22H14Z"/>
+    <path class="d-white" d="M48 138h30v44H48ZM78 116h30v66H78ZM108 94h28v88h-28Z"/>
+    <circle class="d-dot" cx="24" cy="168" r="2.5"/><circle class="d-dot" cx="36" cy="175" r="2.5"/>
+    <path class="d-line" d="M138 70V26"/><path class="d-black" d="M140 27c14-4 20 8 34 3l-6 18c-12 4-18-6-28-2Z"/>
+    <path class="d-line" d="M8 184c70-3 150-2 224 0"/>
+    <path class="d-line d-fine" d="M14 142l-8-11M30 138l0-15M45 142l9-10"/>
+    <path class="d-line d-fine" d="M200 70c16-14 34 2 21 12-12 8-21-8-7-14 13-5 27 6 26 16"/>
+  </symbol>
+
+  <!-- Saying what you want done. -->
+  <symbol id="d-bubble" viewBox="0 0 240 200">
+    <path class="d-white" d="M42 42c46-20 132-17 160 11 24 28 10 78-30 89-20 6-48 6-64 4l-46 31 12-38c-32-9-50-32-48-56 1-18 6-31 16-41Z"/>
+    <path class="d-line d-wave" d="M62 68q10-11 20 0t20 0 20 0 20 0 20 0"/>
+    <path class="d-line d-wave" d="M62 93q10-11 20 0t20 0 20 0 20 0"/>
+    <path class="d-line d-wave" d="M62 118q10-11 20 0t20 0 20 0"/>
+    <path class="d-black" d="M160 168l44-48 18 17-44 48-21 5Z"/>
+    <path class="d-white d-fine" d="M196 129l18 17"/><circle class="d-dot" cx="180" cy="160" r="2.5"/><circle class="d-dot" cx="190" cy="148" r="2.5"/>
+    <path class="d-line d-fine" d="M112 16l-4-12M128 15l3-13M143 19l11-9"/>
+    <path class="d-line d-fine" d="M14 120c-12-16 6-30 15-17 8 12-7 21-13 8s5-29 14-29"/>
+  </symbol>
+
+  <!-- Listening. -->
+  <symbol id="d-ear" viewBox="0 0 240 200">
+    <path class="d-white" d="M126 46c38-10 70 14 68 50-2 26-24 32-30 50-6 22-22 36-42 30-15-5-18-20-13-32C100 120 92 62 126 46Z"/>
+    <path class="d-line" d="M132 72c18-10 38 1 36 20-2 16-18 18-20 32"/><path class="d-line d-fine" d="M140 96c9-7 19 0 13 10"/>
+    <path class="d-black" d="M112 138c-8 0-15-6-15-15s6-15 15-14c10 1 14 8 13 17-1 8-6 12-13 12Z"/><circle class="d-dot" cx="108" cy="119" r="3"/>
+    <path class="d-line d-wave d-wave1" d="M84 82c-10 16-10 36 0 52"/>
+    <path class="d-line d-wave d-wave2" d="M64 66c-18 25-18 58 0 84"/>
+    <path class="d-line d-wave d-wave3" d="M43 50c-27 36-27 80 0 116"/>
+    <path class="d-line d-fine" d="M190 28l9-12M202 42l15-6M180 20l2-15"/>
+    <path class="d-line d-fine" d="M200 150c18-8 30 12 17 18-12 5-17-13-4-17 10-3 20 8 19 18"/>
+  </symbol>
+
+  <!-- A flag on the first step. -->
+  <symbol id="d-flag" viewBox="0 0 240 200">
+    <path class="d-white" d="M58 130l26-22h100l-26 22ZM158 130l26-22v46l-26 24Z"/>
+    <path class="d-black" d="M58 130h100v48H58Z"/>
+    <circle class="d-dot" cx="72" cy="144" r="3"/><circle class="d-dot" cx="86" cy="160" r="2.5"/><circle class="d-dot" cx="140" cy="166" r="3"/>
+    <path class="d-line" d="M120 119V34"/>
+    <path class="d-white" d="M122 38c22-9 32 13 58 4v36c-26 9-36-13-58-4Z"/>
+    <path class="d-line d-fine" d="M122 26l0-10M134 28l9-10M108 28l-8-11"/>
+    <path class="d-line d-fine" d="M40 112l-14-8M36 128l-17-1M42 97l-10-13"/>
+    <path class="d-line d-fine" d="M196 162c18-4 26 16 13 21-12 4-15-13-3-17 10-2 22 9 20 17"/>
+    <path class="d-line" d="M14 184c70-3 140-2 212 0"/>
+  </symbol>
+
+  <!-- Done. -->
+  <symbol id="d-party" viewBox="0 0 240 200">
+    <path class="d-black" d="M80 96h80c0 40-14 62-40 62S80 136 80 96Z"/>
+    <path class="d-line" d="M80 106c-24-4-24 30 8 32M160 106c24-4 24 30-8 32M120 158v18"/>
+    <path class="d-white" d="M96 176h48v12H96Z"/>
+    <circle class="d-dot" cx="98" cy="114" r="3"/><circle class="d-dot" cx="104" cy="132" r="2.5"/>
+    <path class="d-white" d="M120 40l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z"/>
+    <path class="d-black" d="M52 42l14 4-4 14-14-4ZM184 58l13-7 7 13-13 7Z"/>
+    <circle class="d-white" cx="72" cy="78" r="6"/><circle class="d-ink" cx="170" cy="32" r="5"/>
+    <path class="d-line d-fine" d="M34 78c10-10 18 4 8 8-8 4-12-8-2-10M196 100c10 6 6 18-2 12-7-5 0-15 8-10"/>
+    <path class="d-line d-fine" d="M88 36c-6-10 4-18 10-10M150 22c10-4 14 8 6 12"/>
+    <path class="d-line d-fine" d="M120 26V8M98 30 88 16M142 30l10-14M40 120l-18 6M200 130l18 4"/>
+  </symbol>
 </svg>
 
-<!-- Home -->
-<main id="screen-now" class="screen home" hidden>
-  <div id="home-first" class="home-first">
-    <header class="hero">
-      <div id="home-mountain"></div>
-      <p class="brand"><svg class="logo-small" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span id="now-date"></span></p>
-      <p id="greeting" class="greeting"></p>
-      <p id="cheer" class="cheer"></p>
-      <button id="today" class="today" type="button">
-        <span class="today-ring" aria-hidden="true">
-          <svg class="ring" viewBox="0 0 120 120"><circle class="ring-track" cx="60" cy="60" r="52"/><circle id="today-fill" class="ring-fill" cx="60" cy="60" r="52" pathLength="1"/></svg>
-          <span id="today-count" class="today-count"></span>
-          <svg class="today-mark" viewBox="0 0 64 64"><use href="#logo"/></svg>
-        </span>
-        <span id="today-text"></span>
-      </button>
-      <p id="reminder" class="status" hidden>Reminder: one small step today.</p>
-    </header>
-
-    <article class="card" aria-label="Your next step">
-      <div id="card-filled" class="card-body">
-        <div class="card-head">
-          <h1 id="card-title" class="card-title" tabindex="-1" aria-describedby="card-lead card-step"></h1>
-          <button id="card-steps" class="chip" type="button">Steps<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-        </div>
-        <div id="card-next" class="card-next">
-          <p id="card-lead" class="label">Next step</p>
-          <p id="card-step" class="card-step"></p>
-        </div>
-        <p id="card-size" class="size"></p>
-        <p id="card-left" class="plan"></p>
-        <p id="card-plan" class="plan"></p>
-      </div>
-      <div id="card-empty" class="card-body" hidden>
-        <h1 class="card-title big" tabindex="-1">What are you putting off?</h1>
-        <p class="label">Add one thing, or try one of these.</p>
-        <div class="examples">
-          <button type="button" data-example>Study for my final exams</button>
-          <button type="button" data-example>Clean my room</button>
-          <button type="button" data-example>Reply to an email</button>
-        </div>
-        <button id="resume-aside" class="quiet" type="button" hidden>Resume your task</button>
-      </div>
-
-      <p id="card-note" class="note" role="status"></p>
-
-      <div class="actions">
-        <div id="card-undo" class="undo" hidden>
-          <p class="undo-text" role="status"></p>
-          <button class="quiet" type="button">Undo</button>
-        </div>
-        <button id="start" class="primary" type="button">Start focusing</button>
-        <button id="add-first" class="primary" type="button" hidden>Add my own task</button>
-        <div id="frozen-choice" class="pair" hidden>
-          <button id="frozen-use" class="primary" type="button">Use this step</button>
-          <button id="frozen-own" class="secondary" type="button">Write my own</button>
-        </div>
-        <button id="two-minute" class="quiet" type="button" hidden>Try the two-minute version</button>
-        <div id="card-quiet" class="spread">
-          <button id="frozen" class="quiet" type="button">Make it smaller</button>
-          <button id="not-this" class="quiet" type="button">Not this one</button>
-        </div>
-      </div>
-    </article>
-    <p id="sync-line" class="status"></p>
+<!-- The first visit: what it does, then one real task. -->
+<main id="screen-intro" class="screen intro" hidden>
+  <div class="intro-top">
+    <p class="progress" aria-hidden="true"><i></i><i></i><i></i></p>
+    <p id="intro-count" class="visually-hidden"></p>
+    <button id="intro-signin" class="small" type="button">Sign in</button>
   </div>
 
-  <section id="today-plan" class="home-section" aria-labelledby="today-plan-heading">
-    <h2 id="today-plan-heading">Today’s plan</h2>
-    <ol id="today-list" class="plan-list"></ol>
+  <section id="intro-1" class="intro-page">
+    <h1 class="display" tabindex="-1">Big<br>Task?</h1>
+    <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-mountain"/></svg>
+    <p class="lead">With a big task, it can be <strong>hard to know where to begin</strong>. Momentum helps you find the first step.</p>
+    <div class="intro-actions">
+      <button id="intro-next-1" class="primary" type="button">Show me how</button>
+      <button class="link intro-skip" type="button">In a hurry? <strong>Skip</strong></button>
+    </div>
   </section>
 
-  <div class="home-section">
-    <button id="coach-open" class="coach-card" type="button">
-      <img src="public/images/flowing-cloud.png" alt="" width="144" height="48">
-      <span class="coach-title">Ask your coach</span>
-      <span class="label">Stuck, behind or unsure what to do?</span>
-    </button>
-  </div>
-
-  <aside id="install" class="install" aria-label="Install Momentum" hidden>
-    <p id="install-text"></p>
-    <div class="install-actions">
-      <button id="install-yes" class="quiet" type="button" hidden>Install</button>
-      <button id="install-dismiss" class="quiet" type="button">Got it</button>
+  <section id="intro-2" class="intro-page" hidden>
+    <h1 class="display" tabindex="-1">Small<br>Steps</h1>
+    <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-stairs"/></svg>
+    <p class="lead">You get <strong>one small next step</strong>. Start a short timer and go step by step. Every finished task is celebrated.</p>
+    <div class="intro-actions">
+      <button id="intro-next-2" class="primary" type="button">Try it</button>
+      <button class="link intro-skip" type="button">In a hurry? <strong>Skip</strong></button>
     </div>
-  </aside>
+  </section>
+
+  <section id="intro-3" class="intro-page" hidden>
+    <h1 class="display" tabindex="-1">How Can<br>I Help?</h1>
+    <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-bubble"/></svg>
+    <p class="lead">Tell me <strong>one thing you want done</strong>. No account needed.</p>
+    <form id="intro-form" novalidate>
+      <input id="intro-input" type="text" maxlength="120" placeholder="Type it here" aria-label="What do you want done?" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+      <div class="chips">
+        <button type="button" data-idea>Clean my room</button>
+        <button type="button" data-idea>Reply to an email</button>
+        <button type="button" data-idea>Study for a test</button>
+      </div>
+      <div id="intro-care" class="offer" role="alert" hidden></div>
+      <div class="intro-actions">
+        <button class="primary" type="submit">Show my first step</button>
+        <button class="link intro-skip" type="button">Just looking? <strong>Not now</strong></button>
+      </div>
+    </form>
+  </section>
+
+  <section id="intro-4" class="intro-page" hidden>
+    <h1 class="display" tabindex="-1">First<br>Step</h1>
+    <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-flag"/></svg>
+    <div class="card intro-card">
+      <p class="label">Task</p>
+      <p id="intro-task"></p>
+      <p class="label">Next step</p>
+      <p id="intro-step" class="intro-step"></p>
+      <button id="intro-smaller" type="button">Make it smaller</button>
+    </div>
+    <div class="intro-actions">
+      <button id="intro-start" class="primary" type="button">Start 5 minutes</button>
+      <button id="intro-later" class="link" type="button">Not now? <strong>Keep it for later</strong></button>
+    </div>
+  </section>
 </main>
 
-<!-- One task, broken into small steps -->
-<main id="screen-steps" class="screen steps" hidden>
-  <div class="scroll">
-    <button id="steps-back" class="back" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Home</button>
-    <p class="label">Your goal</p>
-    <h1 id="steps-title" class="screen-title" tabindex="-1"></h1>
-    <p class="facts label"><span id="steps-count"></span><span id="steps-time"></span><span id="steps-level"></span></p>
-    <div id="steps-mountain"></div>
-    <div class="bar" aria-hidden="true"><span id="steps-bar"></span></div>
-    <p id="steps-progress" class="label"></p>
-    <p id="steps-status" class="muted" role="status"></p>
-    <ol id="steps-list" class="timeline"></ol>
+<!-- Home: one thing to do. -->
+<main id="screen-now" class="screen home" hidden>
+  <div id="card-filled" class="home-body">
+    <p id="card-lead" class="label">Next step</p>
+    <h1 id="card-step" class="headline" tabindex="-1"></h1>
+    <p id="card-for" class="for">Task: <span id="card-title"></span></p>
+    <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-stairs"/></svg>
   </div>
-  <div class="actions pinned">
-    <button id="steps-start" class="primary" type="button">Let’s begin</button>
+  <div id="card-empty" class="home-body" hidden>
+    <h1 class="display" tabindex="-1">What shall we get done?</h1>
+    <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-bubble"/></svg>
+    <p class="lead">Say it or type it. I’ll give you <strong>one small step</strong> to start.</p>
+  </div>
+
+  <p id="card-note" class="note" role="status"></p>
+
+  <div class="actions">
+    <div id="card-undo" class="undo" hidden>
+      <p class="undo-text" role="status"></p>
+      <button class="small" type="button">Undo</button>
+    </div>
+    <button id="start" class="primary" type="button">Start 5-minute timer</button>
+    <button id="frozen" class="secondary" type="button">Make it smaller</button>
+    <button id="say-first" class="primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</button>
+    <button id="add-first" class="secondary" type="button">Type a task</button>
   </div>
 </main>
 
-<!-- Focus, before a session -->
-<main id="screen-ready" class="screen ready" hidden>
-  <div class="scroll">
-    <h1 class="screen-title" tabindex="-1">Focus</h1>
-    <div id="ready-full">
-      <div class="panel">
-        <p id="ready-title" class="label"></p>
-        <p id="ready-step" class="ready-step"></p>
-      </div>
-      <div class="dial">
-        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="54"/><circle class="ring-mark" cx="60" cy="60" r="47"/><circle class="ring-fill" cx="60" cy="60" r="54" pathLength="1"/></svg>
-        <p class="dial-text"><span id="ready-minutes" class="dial-number"></span><span>minutes</span></p>
-      </div>
-      <div class="choices" role="radiogroup" aria-label="Timer length">
-        <label><input type="radio" name="length" value="5"><span>5 min</span></label>
-        <label><input type="radio" name="length" value="10"><span>10 min</span></label>
-        <label><input type="radio" name="length" value="25"><span>25 min</span></label>
-      </div>
-      <img class="lotus ready-lotus" src="public/images/lotus.webp" alt="" width="240" height="168">
-    </div>
-    <div id="ready-empty" class="empty" hidden>
-      <img class="lotus" src="public/images/lotus.webp" alt="" width="240" height="168">
-      <p>Nothing is waiting. Add one thing when you’re ready.</p>
-      <button id="ready-aside" class="secondary" type="button" hidden>Resume your task</button>
-    </div>
-  </div>
-  <div class="actions pinned">
-    <button id="ready-start" class="primary" type="button">Start focusing</button>
-    <button id="ready-add" class="primary" type="button" hidden>Add a task</button>
-  </div>
-</main>
-
-<!-- Focus, during a session -->
+<!-- The timer. -->
 <main id="screen-focus" class="screen focus" hidden>
   <div class="focus-text">
-    <p id="trail" class="trail"><span class="visually-hidden"></span></p>
-    <p id="focus-title" class="focus-title"></p>
     <p id="focus-lead" class="label">Next step</p>
-    <h1 id="focus-step" class="focus-step" tabindex="-1"></h1>
-    <p id="focus-for" class="label" hidden></p>
+    <h1 id="focus-step" class="headline" tabindex="-1"></h1>
+    <p id="focus-for" class="for">Task: <span id="focus-title"></span></p>
   </div>
-  <div class="dial focus-dial">
-    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="54"/><circle class="ring-mark" cx="60" cy="60" r="47"/><circle id="ring-left" class="ring-fill" cx="60" cy="60" r="54" pathLength="1"/></svg>
-    <div class="dial-text">
-      <p id="focus-left" class="focus-left"></p>
-      <p id="focus-state" class="label" hidden></p>
-    </div>
+  <div class="dial">
+    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+      <path class="ring-scribble" d="M60 3C92 2 118 28 117 60c-1 33-27 58-58 57C27 116 3 90 3 59 4 29 30 4 63 5"/>
+      <circle class="ring-track" cx="60" cy="60" r="50"/>
+      <circle id="ring-left" class="ring-fill" cx="60" cy="60" r="50" pathLength="1"/>
+    </svg>
+    <p id="focus-left" class="focus-left"></p>
   </div>
-  <p id="focus-cheer" class="focus-cheer"></p>
-  <p id="focus-want" class="focus-cheer" hidden></p>
   <p id="focus-note" class="note" role="status"></p>
-  <div id="focus-art" class="focus-art" aria-hidden="true"></div>
-  <div class="focus-actions">
+  <div class="actions">
     <div id="focus-undo" class="undo" hidden>
       <p class="undo-text" role="status"></p>
-      <button class="quiet" type="button">Undo</button>
+      <button class="small" type="button">Undo</button>
     </div>
     <button id="step-done" class="primary" type="button">Done, next step</button>
-    <div class="spread">
-      <button id="park-open" class="secondary" type="button">Save a thought</button>
-      <button id="done-for-now" class="secondary" type="button">Stop</button>
+    <button id="keep-going" class="secondary" type="button" hidden>5 more minutes</button>
+    <div class="row">
+      <button id="done-for-now" type="button">Stop for now</button>
+      <button id="task-done" type="button">Whole task done</button>
     </div>
   </div>
 </main>
@@ -259,84 +260,63 @@
 <!-- Tasks -->
 <main id="screen-tasks" class="screen" hidden>
   <div class="scroll">
-    <h1 class="screen-title" tabindex="-1">Tasks</h1>
-    <section id="resume-section" aria-labelledby="resume-heading">
-      <h2 id="resume-heading">Resume</h2>
-      <p class="muted section-help">Tasks you set aside or got pulled away from.</p>
-      <ul id="resume-list" class="list"></ul>
-    </section>
-    <section aria-labelledby="open-heading">
-      <h2 id="open-heading">To do</h2>
-      <ul id="open-list" class="list"></ul>
-      <p id="open-empty" class="muted">Nothing to do yet.</p>
-    </section>
-    <section aria-labelledby="thought-heading">
-      <h2 id="thought-heading">Saved thoughts</h2>
-      <p class="muted section-help">Things that popped up while you were working.</p>
-      <ul id="thought-list" class="list"></ul>
-      <p id="thought-empty" class="muted">None.</p>
-    </section>
-  </div>
-  <div id="tasks-undo" class="undo" hidden>
-      <p class="undo-text" role="status"></p>
-      <button class="quiet" type="button">Undo</button>
+    <h1 class="display" tabindex="-1">Your tasks</h1>
+    <ul id="open-list" class="list"></ul>
+    <div id="open-empty" class="empty">
+      <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-flag"/></svg>
+      <p class="lead">Nothing here yet.</p>
     </div>
-  <div class="actions pinned">
-    <button id="add-task" class="primary" type="button">Add a task</button>
+  </div>
+  <div class="actions">
+    <div id="tasks-undo" class="undo" hidden>
+      <p class="undo-text" role="status"></p>
+      <button class="small" type="button">Undo</button>
+    </div>
+    <div class="row">
+      <button id="say-task" class="primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</button>
+      <button id="add-task" class="secondary" type="button">Type a task</button>
+    </div>
   </div>
 </main>
 
-<!-- Insights -->
-<main id="screen-week" class="screen insights" hidden>
+<!-- Profile: your week, the settings, and your data. -->
+<main id="screen-settings" class="screen profile" hidden>
   <div class="scroll">
-    <h1 class="screen-title" tabindex="-1">Insights</h1>
-    <div id="weekly" class="offer" hidden>
-      <p class="offer-text">What’s next week’s first step?</p>
-      <button id="weekly-add" class="secondary" type="button">Add a task</button>
-    </div>
-    <p id="example-note" class="example-note" hidden>This is an example week. Yours appears after your first session.</p>
-    <div id="week-summary">
-      <p class="headline"><span id="stat-minutes"></span> <span id="stat-minutes-label"></span></p>
+    <h1 class="display" tabindex="-1">Profile</h1>
+
+    <aside id="install" class="install" aria-label="Install Momentum" hidden>
+      <p id="install-text"></p>
+      <button id="install-yes" class="secondary" type="button" hidden>Install</button>
+    </aside>
+
+    <section class="card" aria-labelledby="week-heading">
+      <h2 id="week-heading">Last 7 days</h2>
       <ul id="stats" class="stats">
-        <li><span id="stat-sessions" class="stat-number"></span><span id="stat-sessions-label" class="label"></span></li>
+        <li><span id="stat-minutes" class="stat-number"></span><span id="stat-minutes-label" class="label"></span></li>
         <li><span id="stat-done" class="stat-number"></span><span id="stat-done-label" class="label"></span></li>
         <li><span id="stat-days" class="stat-number"></span><span id="stat-days-label" class="label"></span></li>
       </ul>
       <svg id="chart" class="chart" viewBox="0 0 280 120" role="img"></svg>
-    </div>
-    <div id="quiet-week" class="empty" hidden>
-      <img class="lotus" src="public/images/lotus.webp" alt="" width="240" height="168">
-      <p>A quiet week so far. One small session is enough to begin.</p>
-    </div>
-    <section id="days-section" aria-labelledby="days-heading">
-      <h2 id="days-heading">Last seven days</h2>
-      <ul id="day-list" class="days"></ul>
+      <p id="week-empty" class="muted">Your week shows up here after your first timer.</p>
     </section>
-    <section id="badge-section" aria-labelledby="badge-heading">
-      <h2 id="badge-heading">Achievements</h2>
-      <ul id="badge-list" class="list"></ul>
-    </section>
-    <section id="review-section" aria-labelledby="review-heading">
-      <h2 id="review-heading">What seems to work for you</h2>
-      <ul id="review-list" class="list"></ul>
-      <p id="review-note" class="muted"></p>
-    </section>
-    <img class="bridge" src="public/images/bridge.webp" alt="" width="780" height="364" loading="lazy">
-  </div>
-</main>
 
-<!-- Profile: the account and every setting -->
-<main id="screen-settings" class="screen profile" hidden>
-  <div class="scroll">
-    <h1 class="screen-title" tabindex="-1">Profile</h1>
-    <div class="identity">
-      <svg class="logo-large" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
-      <p class="wordmark">Momentum</p>
-      <p class="label">Less overwhelm. More momentum.</p>
-    </div>
-    <section aria-labelledby="sync-heading">
+    <section class="card" aria-labelledby="length-heading">
+      <h2 id="length-heading">Timer length</h2>
+      <div class="choices" role="radiogroup" aria-labelledby="length-heading">
+        <label><input type="radio" name="length" value="5"><span>5 min</span></label>
+        <label><input type="radio" name="length" value="10"><span>10 min</span></label>
+        <label><input type="radio" name="length" value="25"><span>25 min</span></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <label class="switch-row"><span>Sounds</span><input id="effects" type="checkbox" role="switch"></label>
+    </section>
+
+    <section class="card" aria-labelledby="sync-heading">
       <h2 id="sync-heading">Use on more than one phone</h2>
       <p id="account-status"></p>
+      <p id="sync-line" class="muted"></p>
       <div id="account-signed-out" class="stack" hidden>
         <button id="account-open" class="secondary" type="button">Sign in</button>
       </div>
@@ -344,313 +324,111 @@
         <button id="signout-open" class="secondary" type="button">Sign out</button>
       </div>
     </section>
-    <section aria-labelledby="focus-heading">
-      <h2 id="focus-heading">During focus</h2>
-      <label class="switch-row"><span>Timer length</span>
-        <select id="minutes"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="25">25 minutes</option></select>
-      </label>
-      <label class="switch-row">
-        <span>Keep the screen on</span>
-        <input id="keep-awake" type="checkbox" role="switch">
-      </label>
-      <p id="awake-hint" class="muted" hidden>Your phone didn’t allow this last time. The timer still keeps the right time.</p>
-      <label id="vibrate-row" class="switch-row"><span>Vibrate at start and end</span><input id="vibrate" type="checkbox" role="switch"></label>
-      <p id="vibrate-none-row" class="switch-row">Vibration<span id="vibrate-none" class="muted"></span></p>
-    </section>
-    <section aria-labelledby="sound-heading">
-      <h2 id="sound-heading">Sound and motion</h2>
-      <label class="switch-row"><span>Sound effects</span><input id="effects" type="checkbox" role="switch"></label>
-      <label class="switch-row"><span>Background music</span><input id="music" type="checkbox" role="switch"></label>
-      <label class="range-row"><span>Sound volume</span><input id="volume" type="range" min="0" max="100" step="10"></label>
-      <p class="muted small">Silent mode on your phone may mute sounds.</p>
-      <label class="switch-row"><span>Celebrations</span><input id="celebrate-on" type="checkbox" role="switch" data-pref="celebrate"></label>
-      <label class="switch-row"><span>Reduce motion</span><input id="calm" type="checkbox" role="switch" data-pref="calm"></label>
-    </section>
-    <section aria-labelledby="habit-heading">
-      <h2 id="habit-heading">Streak and reminder</h2>
-      <label class="switch-row"><span>Show a streak</span><input id="streak" type="checkbox" role="switch"></label>
-      <label class="switch-row"><span>Daily reminder</span><input id="reminder-on" type="checkbox" role="switch"></label>
-      <label id="reminder-time-row" class="switch-row" hidden><span>Remind me at</span><input id="reminder-time" type="time"></label>
-      <p id="reminder-help" class="muted small"></p>
-      <div class="stack"><button id="notify-allow" class="secondary" type="button" hidden>Allow notifications</button></div>
-    </section>
-    <section aria-labelledby="extras-heading">
-      <h2 id="extras-heading">Extras</h2>
-      <label class="switch-row"><span>Ask when I’ll do a new task</span><input type="checkbox" role="switch" data-pref="askPlan"></label>
-      <label class="switch-row"><span>“Make it smaller” button</span><input type="checkbox" role="switch" data-pref="frozenButton"></label>
-      <label class="switch-row"><span>Offer a two-minute version</span><input type="checkbox" role="switch" data-pref="twoMinute"></label>
-      <label class="switch-row"><span>Steps within a task</span><input type="checkbox" role="switch" data-pref="substeps"></label>
-      <label class="switch-row"><span>Pair a task with something you enjoy</span><input id="bundle" type="checkbox" role="switch"></label>
-      <label class="switch-row"><span>Save a thought while focusing</span><input type="checkbox" role="switch" data-pref="thoughts"></label>
-      <label class="switch-row"><span>A line after each session</span><input type="checkbox" role="switch" data-pref="feedback"></label>
-      <label class="switch-row"><span>What seems to work for you</span><input type="checkbox" role="switch" data-pref="review"></label>
-      <label class="switch-row"><span>Badges</span><input type="checkbox" role="switch" data-pref="badges"></label>
-      <div id="badge-choices" class="sub-choices">
-      <label class="switch-row"><span>First finished task</span><input type="checkbox" role="switch" data-pref="badge-first"></label>
-      <label class="switch-row"><span>Ten sessions</span><input type="checkbox" role="switch" data-pref="badge-ten"></label>
-      <label class="switch-row"><span>Seven days with a session</span><input type="checkbox" role="switch" data-pref="badge-week"></label>
+
+    <details id="more" class="fold">
+      <summary>More settings</summary>
+      <div class="card">
+        <label class="switch-row"><span>Read answers aloud</span><input id="spoken" type="checkbox" role="switch" data-pref="spoken"></label>
+        <label class="switch-row"><span>Background music</span><input id="music" type="checkbox" role="switch"></label>
+        <label class="range-row"><span>Sound volume</span><input id="volume" type="range" min="0" max="100" step="10"></label>
+        <label id="vibrate-row" class="switch-row"><span>Vibrate at start and end</span><input id="vibrate" type="checkbox" role="switch"></label>
+        <label class="switch-row"><span>Reduce motion</span><input id="calm" type="checkbox" role="switch" data-pref="calm"></label>
       </div>
-      <label class="switch-row"><span>A weekly question</span><input type="checkbox" role="switch" data-pref="weekly"></label>
-      <label id="weekly-day-row" class="switch-row"><span>Ask it on</span>
-        <select id="weekly-day">
-          <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
-          <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
-        </select>
-      </label>
-    </section>
-    <section aria-labelledby="data-heading">
-      <h2 id="data-heading">Your data</h2>
-      <p>Without an account, your words stay on this phone.</p>
-      <p>With an account, your tasks, saved thoughts and timer history are also saved online, by a company called Supabase. The person who runs this app can read them.</p>
-      <p>With an account, a task’s name, your answers and its steps also go to an AI service, to suggest steps. So does what you write to the coach, and your task’s name. A company called Vercel passes it on.</p>
-      <p>Delete my data removes everything on this phone. If you are signed in, it also removes your account and online copy. It can’t take back words already sent to the AI. Other phones keep their copy.</p>
-      <div class="stack">
-        <button id="over-open" class="secondary" type="button">Start over</button>
-        <button id="export" class="secondary" type="button">Export my data</button>
-        <button id="delete-open" class="secondary" type="button">Delete my data</button>
+    </details>
+
+    <details id="data" class="fold">
+      <summary>Your data</summary>
+      <div class="card">
+        <p>Without an account, your words stay on this phone.</p>
+        <p>With an account, your tasks and timer history are also saved online, by a company called Supabase. The person who runs this app can read them.</p>
+        <p>With an account, a task’s name and its steps also go to an AI service, to suggest steps. When you talk to Momentum, the recording goes there too, to be written down. A company called Vercel passes it on. Momentum doesn’t keep the recording.</p>
+        <p>Delete my data removes everything on this phone. If you are signed in, it also removes your account and online copy. It can’t take back words already sent to the AI. Other phones keep their copy.</p>
+        <div class="stack">
+          <button id="export" class="secondary" type="button">Export my data</button>
+          <button id="over-open" class="secondary" type="button">Start over</button>
+          <button id="delete-open" class="secondary" type="button">Delete my data</button>
+        </div>
+        <p id="version" class="muted"></p>
       </div>
-      <p id="settings-note" class="note" role="status"></p>
-      <p id="version" class="muted small"></p>
-    </section>
+    </details>
+    <p id="settings-note" class="note" role="status"></p>
   </div>
 </main>
 
-<!-- Coach -->
-<main id="screen-coach" class="screen coach" hidden>
-  <div id="chat-scroll" class="scroll">
-    <button id="coach-back" class="back" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Home</button>
-    <h1 class="screen-title" tabindex="-1">Coach</h1>
-    <ul id="chat" class="chat" aria-live="polite"></ul>
+<!-- Talking to Momentum. -->
+<main id="screen-voice" class="screen voice" hidden>
+  <div class="voice-top">
+    <button id="voice-close" class="small" type="button"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Close</button>
   </div>
-  <div class="composer">
-    <div class="asks">
-      <button type="button" data-ask="start">I can’t get started</button>
-      <button type="button" data-ask="next">What now?</button>
-      <button type="button" data-ask="big">It’s too big</button>
-      <button type="button" data-ask="behind">I’m behind</button>
-    </div>
-    <form id="coach-form" novalidate>
-      <input id="coach-input" type="text" maxlength="300" aria-label="Write to your coach" placeholder="Write to your coach" autocomplete="off" autocapitalize="sentences" enterkeyhint="send">
-      <button class="secondary" type="submit">Send</button>
+  <div class="scroll">
+    <h1 id="voice-heading" class="display" tabindex="-1"></h1>
+    <svg id="voice-art" class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-ear"/></svg>
+    <p id="voice-line" class="lead"></p>
+    <form id="voice-form" novalidate hidden>
+      <label for="voice-text" class="visually-hidden">Your tasks</label>
+      <textarea id="voice-text" rows="3" maxlength="600" placeholder="Clean my room, then email Sam" autocapitalize="sentences"></textarea>
+      <div id="voice-care" class="offer" role="alert" hidden></div>
+      <button class="primary" type="submit">Make my list</button>
     </form>
-    <p id="coach-privacy" class="muted small"></p>
+    <ul id="voice-list" class="list"></ul>
+  </div>
+  <div class="actions">
+    <button id="voice-stop" class="primary" type="button">I’m done talking</button>
+    <button id="voice-start" class="primary" type="button">Start the first one</button>
+    <div class="row">
+      <button id="voice-again" type="button">Say more</button>
+      <button id="voice-typed" type="button">Type instead</button>
+      <button id="voice-replay" type="button">Hear it again</button>
+      <button id="voice-signin" type="button">Sign in to talk</button>
+    </div>
   </div>
 </main>
 
 <nav id="tabs" class="tabs" aria-label="Main" hidden>
-  <button type="button" data-screen="now"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5M5.5 9.5V20h13V9.5M10 20v-5h4v5"/></svg>Home</button>
-  <button type="button" data-screen="tasks"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></svg>Tasks</button>
-  <button type="button" data-screen="ready"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/></svg>Focus</button>
-  <button type="button" data-screen="week"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V5M16 20v-6M22 20H2"/></svg>Insights</button>
-  <button id="open-settings" type="button" data-screen="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-4 4-5.5 7.5-5.5s6.3 1.5 7.5 5.5"/></svg>Profile</button>
+  <button type="button" data-screen="now"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+  <button type="button" data-screen="tasks"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg>Tasks</button>
+  <button id="open-settings" type="button" data-screen="settings"><svg class="icon" aria-hidden="true"><use href="#i-profile"/></svg>Profile</button>
 </nav>
 
-<!-- Bottom sheets. Each is a native dialog, so focus stays inside and Android’s back button closes it. -->
+<!-- Sheets. Each is a native dialog, so focus stays inside and Android’s back button closes it. -->
 
 <dialog id="sheet-capture" class="sheet" aria-labelledby="capture-heading">
   <div class="sheet-top">
-    <h2 id="capture-heading">Add one thing</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="capture-heading">Add a task</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <form id="capture-form" novalidate>
-    <label for="capture-title">What are you putting off?</label>
-    <input id="capture-title" type="text" maxlength="120" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
-    <label id="capture-ai-row" class="switch-row">
-      <span>Suggest a first step</span>
-      <input id="capture-shrink" type="checkbox" role="switch" checked>
-    </label>
-    <p id="capture-ai" class="muted small" hidden></p>
+    <label for="capture-title">What do you want done?</label>
+    <input id="capture-title" type="text" maxlength="120" placeholder="Clean my room" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <p id="capture-ai" class="muted small" hidden>The task’s name goes to an AI service through Vercel.</p>
     <div id="capture-care" class="offer" role="alert" hidden></div>
-    <button id="capture-save" class="primary" type="submit">Show my first step</button>
+    <button id="capture-save" class="primary" type="submit">Add task</button>
   </form>
 </dialog>
 
-<dialog id="sheet-step" class="sheet" aria-labelledby="step-heading">
+<dialog id="sheet-finish" class="sheet" aria-labelledby="finish-heading">
   <div class="sheet-top">
-    <h2 id="step-heading"></h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="finish-heading">That was the last step.</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
-  <p id="step-live" class="visually-hidden" role="status"></p>
-  <p id="step-status" class="muted small" role="status"></p>
-  <div id="step-ai" class="offer" hidden>
-    <p id="step-ai-label" class="label"></p>
-    <p id="step-ai-text" class="offer-text"></p>
-    <button id="step-ai-use" class="secondary" type="button"></button>
-  </div>
-  <form id="step-form" novalidate>
-    <label id="step-label" for="step-input"></label>
-    <textarea id="step-input" rows="1" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></textarea>
-    <div class="pair">
-      <button id="step-save" class="primary" type="submit">Use this step</button>
-      <button id="step-other" class="secondary" type="button">Write my own</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="sheet-plan" class="sheet" aria-labelledby="plan-heading">
-  <div class="sheet-top">
-    <h2 id="plan-heading">When will you do the first step?</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="rows">
-    <button type="button" data-plan="time">At a set time</button>
-    <button type="button" data-plan="after">After something I already do</button>
-    <button type="button" data-plan="place">In a place</button>
-  </div>
-  <form id="plan-form" novalidate hidden>
-    <label id="plan-label" for="plan-input"></label>
-    <input id="plan-input" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
-    <button class="primary" type="submit">Save plan</button>
-  </form>
-  <div class="stack"><button id="plan-skip" class="quiet" type="button">Skip</button></div>
-</dialog>
-
-<dialog id="sheet-task" class="sheet" aria-labelledby="task-heading">
-  <div class="sheet-top">
-    <h2 id="task-heading"></h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="rows">
-    <button id="task-see" type="button">See the steps</button>
-    <button id="task-edit" type="button">Edit the steps</button>
-    <button id="task-aside" type="button">Set aside for later</button>
-    <button id="task-delete" type="button">Delete</button>
-  </div>
-</dialog>
-
-<dialog id="sheet-substeps" class="sheet" aria-labelledby="substeps-heading">
-  <div class="sheet-top">
-    <h2 id="substeps-heading"></h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div id="substeps-part">
-    <ul id="substep-list" class="substeps"></ul>
-    <div id="substeps-undo" class="undo" hidden>
-      <p class="undo-text" role="status"></p>
-      <button class="quiet" type="button">Undo</button>
-    </div>
-    <form id="substep-form" novalidate>
-      <label for="substep-input">Add a step</label>
-      <textarea id="substep-input" rows="1" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></textarea>
-      <button class="primary" type="submit">Add step</button>
-    </form>
-  </div>
-  <form id="want-form" novalidate hidden>
-    <label for="want-input">Something you enjoy, saved for this task only</label>
-    <input id="want-input" type="text" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
-    <button class="secondary" type="submit">Save treat</button>
-    <p id="want-status" class="note" role="status"></p>
-  </form>
-</dialog>
-
-<dialog id="sheet-park" class="sheet" aria-labelledby="park-heading">
-  <div class="sheet-top">
-    <h2 id="park-heading">Save a thought</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <form id="park-form" novalidate>
-    <label for="park-text">What popped into your head? Write it down, then keep working.</label>
-    <input id="park-text" type="text" maxlength="300" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
-    <p id="park-status" class="note" role="status"></p>
-    <div id="park-care" class="offer" role="alert" hidden></div>
-    <button class="primary" type="submit">Save for later</button>
-  </form>
-</dialog>
-
-<dialog id="sheet-end" class="sheet" aria-labelledby="end-heading">
-  <div class="sheet-top">
-    <h2 id="end-heading">End this session?</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
+  <p id="finish-title" class="muted"></p>
   <div class="stack">
-    <button id="end-no" class="primary" type="button">Keep going</button>
-    <button id="end-yes" class="secondary" type="button">End session</button>
+    <button id="finish-yes" class="primary" type="button">Task finished</button>
+    <button id="finish-more" class="secondary" type="button">There’s more to do</button>
   </div>
 </dialog>
 
-<dialog id="sheet-close" class="sheet" aria-labelledby="close-heading" aria-describedby="close-line">
-  <div class="sheet-top">
-    <h2 id="close-heading" tabindex="-1" aria-describedby="close-line"></h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <p id="close-line" class="muted"></p>
-  <p id="close-extra" class="muted" hidden></p>
-
-  <div id="close-outcome" class="rows">
-    <button id="keep-going" class="primary" type="button" hidden>Keep going, 10 more minutes</button>
-    <button id="step-finished" type="button">I finished this step</button>
-    <button type="button" data-outcome="finished">I finished the whole task</button>
-    <button type="button" data-outcome="progressed">I did some of it</button>
-    <button type="button" data-outcome="stuck">I got stuck</button>
-    <button id="back-to-timer" class="quiet" type="button">Back to the timer</button>
-  </div>
-
-  <div id="close-finish" hidden>
-    <ul id="finish-steps" class="done-steps"></ul>
-    <div class="stack">
-      <button id="finish-yes" class="primary accent" type="button">I finished it</button>
-      <button id="finish-more" class="quiet" type="button">There’s more to do</button>
-    </div>
-  </div>
-
-  <div id="close-reason" class="rows" hidden>
-    <button type="button" data-reason="unclear_step">I don’t know the next step</button>
-    <button type="button" data-reason="too_big">It’s too big</button>
-    <button type="button" data-reason="mood">I’m not in the mood</button>
-    <button type="button" data-reason="interrupted">Something interrupted me</button>
-    <button type="button" data-reason="other">Something else</button>
-  </div>
-
-  <form id="close-step" novalidate hidden>
-    <label id="close-step-label" for="close-step-input"></label>
-    <textarea id="close-step-input" rows="1" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"></textarea>
-    <div class="pair">
-      <button id="close-step-save" class="primary" type="submit"></button>
-      <button id="close-step-other" class="secondary" type="button"></button>
-    </div>
-  </form>
-
-  <div id="close-next" hidden>
-    <img id="close-lotus" class="lotus" src="public/images/lotus.webp" alt="" width="240" height="168" hidden>
-    <div id="close-undo" class="undo" hidden>
-      <p class="undo-text" role="status"></p>
-      <button class="quiet" type="button">Undo</button>
-    </div>
-    <div id="close-thoughts" hidden>
-      <p class="label">Thoughts you saved. Leave any you want to keep for later.</p>
-      <ul id="close-thought-list" class="list"></ul>
-    </div>
-    <div class="offer">
-      <p id="next-task-label" class="label">Task</p>
-      <p id="next-title" class="next-title"></p>
-      <p id="next-step-label" class="label">Next step</p>
-      <p id="next-step" class="next-step"></p>
-    </div>
-    <div class="stack">
-      <button id="next-start" class="primary accent" type="button">Start</button>
-      <button id="next-add" class="primary" type="button">Add a task</button>
-      <button id="next-later" class="quiet" type="button">Not now</button>
-    </div>
-  </div>
-</dialog>
-
-<dialog id="celebrate" class="sheet celebrate" aria-labelledby="celebrate-heading" aria-describedby="celebrate-line">
-  <div id="celebrate-scene"></div>
-  <div class="celebrate-glow" aria-hidden="true"></div>
-  <div class="sheet-top">
-    <p id="celebrate-goal" class="celebrate-goal"></p>
-  </div>
-  <div class="celebrate-words">
-    <h2 id="celebrate-heading">You made it.</h2>
-    <p id="celebrate-line">Every small step brought you here.</p>
-    <button class="primary" type="button" data-close>Continue</button>
-  </div>
+<dialog id="celebrate" class="sheet celebrate" aria-labelledby="celebrate-heading" aria-describedby="celebrate-goal">
+  <h2 id="celebrate-heading" class="display" tabindex="-1">You Did<br>It.</h2>
+  <svg class="doodle" viewBox="0 0 240 200" aria-hidden="true"><use href="#d-party"/></svg>
+  <p id="celebrate-goal" class="lead"></p>
+  <button id="celebrate-continue" class="primary" type="button" data-close>Continue</button>
 </dialog>
 
 <dialog id="sheet-delete" class="sheet" aria-labelledby="delete-heading">
   <div class="sheet-top">
     <h2 id="delete-heading">Delete everything?</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <p id="delete-text"></p>
   <div class="stack">
@@ -662,7 +440,7 @@
 <dialog id="sheet-over" class="sheet" aria-labelledby="over-heading">
   <div class="sheet-top">
     <h2 id="over-heading">Start over?</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <p id="over-text"></p>
   <div class="stack">
@@ -674,7 +452,7 @@
 <dialog id="sheet-account" class="sheet" aria-labelledby="account-heading">
   <div class="sheet-top">
     <h2 id="account-heading">Sign in</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <form id="account-form" novalidate>
     <label for="account-email">Email</label>
@@ -683,7 +461,7 @@
     <input id="account-password" type="password" autocomplete="current-password" enterkeyhint="done">
     <p class="muted small">Tasks on this phone will be saved online too. The person who runs this app can read them.</p>
     <p id="account-error" class="note" role="status"></p>
-    <div class="pair">
+    <div class="row">
       <button id="account-submit" class="primary" type="submit">Sign in</button>
       <button id="account-create" class="secondary" type="button">Create account</button>
     </div>
@@ -693,7 +471,7 @@
 <dialog id="sheet-signout" class="sheet" aria-labelledby="signout-heading">
   <div class="sheet-top">
     <h2 id="signout-heading">Sign out?</h2>
-    <button class="icon-button" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <p id="signout-text"></p>
   <div class="stack">

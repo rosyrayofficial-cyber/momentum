@@ -130,3 +130,58 @@ export function signalEnd() {
   play('focus_complete');
   pulse();
 }
+
+// ---------- Momentum's voice ----------
+
+let voiceSource = null;
+
+// iPhones need the microphone and the speaker set up differently. Elsewhere this does nothing.
+const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* leave it */ } };
+export const recordingSound = (on) => session(on ? 'play-and-record' : 'ambient');
+
+// Call from inside a tap, so the answer can be played when it arrives.
+export function unlockVoice() {
+  const Context = window.AudioContext ?? window.webkitAudioContext;
+  if (!Context) return;
+  try {
+    context ??= new Context();
+    context.resume().catch(() => {});
+  } catch { /* no sound on this phone */ }
+}
+
+export function quiet() {
+  if (voiceSource) {
+    try { voiceSource.stop(); } catch { /* already over */ }
+    voiceSource = null;
+    session('ambient');
+  }
+  globalThis.speechSynthesis?.cancel();
+}
+
+// Plays the spoken answer sent by the server, as base64.
+export async function say(base64) {
+  quiet();
+  if (!context) return;
+  try {
+    session('playback');                   // asked for, so it is heard even on silent
+    const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
+    const buffer = await context.decodeAudioData(bytes.buffer);
+    await Promise.race([context.resume(), wait(600)]);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.onended = () => { if (voiceSource === source) { voiceSource = null; session('ambient'); } };
+    voiceSource = source;
+    source.start();
+  } catch { session('ambient'); }
+}
+
+// The phone's own voice, a little slower than usual, for when there's no AI.
+export function speak(text) {
+  quiet();
+  if (!globalThis.speechSynthesis) return;
+  const words = new SpeechSynthesisUtterance(text);
+  words.lang = 'en-GB';
+  words.rate = 0.92;
+  speechSynthesis.speak(words);
+}

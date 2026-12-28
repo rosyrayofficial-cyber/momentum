@@ -1,75 +1,54 @@
-// The moment a step is done: the step floats away, a gold ring closes a little further,
-// sparks rise and a line says so. About a second and a half, and it never blocks a tap.
+// The moment a step is done: a hand-drawn burst and two words. It lasts a second and
+// a half and never blocks a tap.
 
-import { calm, el } from './ui.js';
-import * as store from './store.js';
+import { el } from './ui.js';
 import { play } from './sound.js';
-import { svg } from './ribbon.js';
-import { burst } from './particles.js';
 
-const LASTS = 1600;
-
-export const celebrations = () => store.prefs.get('celebrate', true);
-
-// Taken before the screen changes: how an element looks right now, to float it away after.
-export function snapshot(node) {
-  const rect = node.getBoundingClientRect();
-  if (!rect.width) return null;
-  const copy = node.cloneNode(true);
-  copy.removeAttribute('id');
-  copy.removeAttribute('tabindex');
-  for (const inner of copy.querySelectorAll('[id]')) inner.removeAttribute('id');
-  return { copy, rect };
-}
-
+const LASTS = 1500;
+const NS = 'http://www.w3.org/2000/svg';
 let showing = null;
 
-function ring(from, to) {
-  const art = svg('svg', { viewBox: '0 0 120 120', class: 'completion-ring' });
-  const track = svg('circle', { cx: 60, cy: 60, r: 50, class: 'ring-track' });
-  const fill = svg('circle', { cx: 60, cy: 60, r: 50, class: 'ring-fill', pathLength: 1 });
-  const tick = svg('path', { d: 'M40 62 54 76 82 46', class: 'completion-tick', pathLength: 1 });
-  art.append(track, fill, tick);
-  fill.style.strokeDashoffset = String(1 - to);
-  if (!calm()) {
-    fill.animate([{ strokeDashoffset: 1 - from }, { strokeDashoffset: 1 - to }], { duration: 800, delay: 120, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'backwards' });
-    tick.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 420, delay: 380, easing: 'ease-out', fill: 'backwards' });
+// Short rays in a ring, each a little uneven, as if drawn by hand.
+function burst(size) {
+  const art = document.createElementNS(NS, 'svg');
+  art.setAttribute('viewBox', '-100 -100 200 200');
+  art.setAttribute('class', 'burst');
+  art.setAttribute('width', size);
+  art.setAttribute('height', size);
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2 + (i % 3) * 0.08;
+    const [from, to] = [70 + (i % 2) * 8, 88 + (i % 3) * 6];
+    const point = (r, turn = 0) => `${(Math.cos(angle + turn) * r).toFixed(1)} ${(Math.sin(angle + turn) * r).toFixed(1)}`;
+    const ray = document.createElementNS(NS, 'path');
+    ray.setAttribute('d', `M${point(from)}Q${point((from + to) / 2, 0.06)} ${point(to)}`);
+    ray.setAttribute('pathLength', '1');
+    art.append(ray);
   }
   return art;
 }
 
 // done and total are counted after this step, `was` is done before it. `at` is the element
-// the ring appears over. `counted` says the number of steps is really known.
-export function celebrateStep({ done = 0, total = 0, was = done - 1, counted = true, ghost = null, at = null } = {}) {
+// the burst appears around. `counted` says the number of steps is really known.
+export function celebrateStep({ done = 0, total = 0, was = done - 1, counted = true, at = null } = {}) {
   const halfway = total >= 4 && was * 2 < total && done * 2 >= total;
   play(halfway ? 'milestone' : 'task_complete');
-  showing?.remove();
-  if (!celebrations()) return;
+  clearCelebration();
 
   const layer = el('div', 'completion');
   layer.setAttribute('aria-hidden', 'true');          // the screen already says what's next
-  const mark = el('div', 'completion-mark');
-  const [from, to] = total > 1 ? [was / total, Math.min(1, done / total)] : [0, 1];
-  mark.append(el('div', 'completion-glow'), ring(from, to));
-  const words = el('div', 'completion-words');
-  words.append(el('p', 'completion-title', 'Beautifully done.'));
-  if (counted && total > 1) words.append(el('p', 'completion-count', `${done} of ${total} steps`));
-  layer.append(mark, words);
-
-  if (ghost && !calm()) {
-    ghost.copy.classList.add('completion-ghost');
-    Object.assign(ghost.copy.style, { left: `${ghost.rect.left}px`, top: `${ghost.rect.top}px`, width: `${ghost.rect.width}px` });
-    layer.append(ghost.copy);
-  }
+  const place = at?.getBoundingClientRect();
+  const size = (place?.width || 200) * 1.55;                // the rays start outside the ring
+  const x = place?.width ? place.left + place.width / 2 : window.innerWidth / 2;
+  const y = place?.height ? place.top + place.height / 2 : window.innerHeight * 0.45;
+  const art = burst(size);
+  Object.assign(art.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px` });
+  const words = el('p', 'completion-words', counted && total > 1 ? `Beautifully done. ${done} of ${total}` : 'Beautifully done.');
+  words.style.top = `${Math.min((place?.height ? place.bottom : y + 40) - 28, window.innerHeight - 80)}px`;
+  layer.append(art, words);
   // Inside an open sheet, or it would be drawn behind it.
   (document.querySelector('dialog[open]') ?? document.body).append(layer);
   showing = layer;
-
-  const place = at?.getBoundingClientRect();
-  const x = place?.width ? place.left + place.width / 2 : window.innerWidth / 2;
-  const y = place?.height ? place.top + place.height / 2 : window.innerHeight * 0.44;
-  Object.assign(mark.style, { left: `${x}px`, top: `${y}px` });
-  words.style.top = `${y + 74}px`;
-  burst(layer, x, y, { count: 18, reach: 110, time: 1100, lift: 30 });
   setTimeout(() => { layer.remove(); }, LASTS);
 }
+
+export const clearCelebration = () => showing?.remove();

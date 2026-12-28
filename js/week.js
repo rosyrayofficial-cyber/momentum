@@ -1,102 +1,57 @@
-// Insights: this week's focus, what got finished, and what seems to work.
+// "Last 7 days", at the top of Profile: what got done. Nothing is counted as zero,
+// and a quiet week is never drawn as a row of empty bars.
 
-import { $, defineScreen, el } from './ui.js';
+import { $ } from './ui.js';
 import * as store from './store.js';
-import { openCapture } from './capture.js';
-import { dayKey } from './days.js';
-import { BADGES, ENOUGH, daysWithSessions, lastSevenDays, streakOf, whatWorks } from './records.js';
+import { dayKey, daysAgo } from './days.js';
 
-const dayName = (date, back) => (back === 0 ? 'Today' : back === 1 ? 'Yesterday'
-  : date.toLocaleDateString('en-GB', { weekday: 'long' }));
-const sessionsText = (count) => (count === 0 ? 'No sessions' : count === 1 ? '1 session' : `${count} sessions`);
+const NS = 'http://www.w3.org/2000/svg';
+const make = (name, attributes, text) => {
+  const node = document.createElementNS(NS, name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text) node.textContent = text;
+  return node;
+};
+const weekday = (date, style) => date.toLocaleDateString('en-GB', { weekday: style });
 
-// Shown, and marked as an example, until there's a real week to show.
-const EXAMPLE = { minutes: [10, 5, 0, 15, 5, 20, 10], sessions: 9, finished: 3, run: 4 };
-
-function chart(days, minutes, example) {
-  const svg = $('chart');
-  const make = (name, attributes, text) => {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
-    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-    if (text) node.textContent = text;
-    return node;
-  };
+function chart(days, minutes) {
   const most = Math.max(10, ...minutes);
-  const nodes = [make('line', { x1: 0, x2: 280, y1: 100.5, y2: 100.5 })];
-  days.forEach(({ date }, i) => {
-    const tall = Math.round(82 * minutes[i] / most);
+  const nodes = days.flatMap((date, i) => {
+    const tall = Math.round(78 * minutes[i] / most);
     const x = 8 + i * 40;
-    if (tall) nodes.push(make('rect', { x, y: 100 - tall, width: 24, height: tall, rx: 6, class: i === 6 ? 'today-bar' : '' }));
-    if (minutes[i]) nodes.push(make('text', { x: x + 12, y: 94 - tall }, String(minutes[i])));
-    nodes.push(make('text', { x: x + 12, y: 115 }, date.toLocaleDateString('en-GB', { weekday: 'short' })));
+    const bar = make('rect', { x, y: 98 - Math.max(tall, 3), width: 24, height: Math.max(tall, 3), rx: Math.min(8, Math.max(tall, 3) / 2), class: tall ? '' : 'none' });
+    const label = make('text', { x: x + 12, y: 114 }, weekday(date, 'short'));
+    return tall ? [bar, label, make('text', { x: x + 12, y: 92 - tall }, String(minutes[i]))] : [bar, label];
   });
-  svg.replaceChildren(...nodes);
-  const said = days.map(({ date }, i) => `${date.toLocaleDateString('en-GB', { weekday: 'long' })} ${minutes[i]}`).join(', ');
-  svg.setAttribute('aria-label', `${example ? 'Example. ' : ''}Focus minutes, last seven days: ${said}.`);
+  $('chart').replaceChildren(...nodes);
+  $('chart').setAttribute('aria-label', `Minutes on the timer, last seven days: ${days.map((date, i) => `${weekday(date, 'long')} ${minutes[i]}`).join(', ')}.`);
 }
 
-function render() {
-  const sessions = store.countedSessions();
-  const example = sessions.length === 0;
-  const week = lastSevenDays(sessions).map((day, back) => ({ ...day, back }));
-  const inWeek = new Set(week.map((day) => dayKey(day.date)));
-  const recent = sessions.filter((session) => inWeek.has(dayKey(new Date(session.started_at))));
-  const oldestFirst = [...week].reverse();
-  const minutes = example ? EXAMPLE.minutes : oldestFirst.map(({ date }) => Math.round(recent
-    .filter((session) => dayKey(new Date(session.started_at)) === dayKey(date))
+export function renderWeek() {
+  const days = [6, 5, 4, 3, 2, 1, 0].map((back) => daysAgo(back));
+  const keys = days.map(dayKey);
+  const since = new Date(days[0].getFullYear(), days[0].getMonth(), days[0].getDate()).getTime();
+  const sessions = store.countedSessions().filter((session) => keys.includes(dayKey(new Date(session.started_at))));
+  const finished = store.finishedSince(since);
+  const minutes = keys.map((key) => Math.round(sessions
+    .filter((session) => dayKey(new Date(session.started_at)) === key)
     .reduce((sum, session) => sum + (session.actual_minutes ?? 0), 0)));
-
-  const asking = store.prefs.get('weekly', true) && new Date().getDay() === store.prefs.get('weeklyDay', 1);
-  $('weekly').hidden = !asking;
-
-  $('example-note').hidden = !example;
-  const run = example ? EXAMPLE.run : streakOf(daysWithSessions(sessions));
-  const active = week.filter((day) => day.count).length;
-  const finished = new Set(recent.filter((session) => session.outcome === 'finished').map((session) => session.task_id));
-  // A week with nothing in it isn't drawn as a row of zeros.
-  const quiet = !example && !recent.length;
-  $('week-summary').hidden = quiet;
-  $('days-section').hidden = quiet || example;              // an example has no days of its own
-  $('quiet-week').hidden = !quiet;
+  const active = new Set([
+    ...sessions.map((session) => dayKey(new Date(session.started_at))),
+    ...finished.map((task) => dayKey(new Date(task.field_times.status))),
+  ]).size;
   const total = minutes.reduce((a, b) => a + b, 0);
-  $('stat-minutes').textContent = total || '';
-  $('stat-minutes-label').textContent = !total ? 'You’ve started this week.'
-    : total === 1 ? 'minute of focus this week' : 'minutes of focus this week';
-  const number = (id, count, one, many) => {
+
+  const stat = (id, count, one, many) => {
+    $(id).parentElement.hidden = !count;
     $(id).textContent = count;
     $(`${id}-label`).textContent = count === 1 ? one : many;
   };
-  number('stat-sessions', example ? EXAMPLE.sessions : recent.length, 'session', 'sessions');
-  number('stat-done', example ? EXAMPLE.finished : finished.size, 'task finished', 'tasks finished');
-  $('stat-done').parentElement.hidden = !example && !finished.size;     // a zero is never counted out loud
-  // A run is shown once there is one. A broken run is never mentioned.
-  if (run > 1 && store.prefs.get('streak', false)) number('stat-days', run, 'day streak', 'day streak');   // one rest day a week is free
-  else number('stat-days', active, 'active day', 'active days');
-  $('chart').toggleAttribute('hidden', !total);                // no bars, no empty frame
-  chart(oldestFirst, minutes, example);
-
-  // Only today and the days with something in them: a column of empty days reads as failure.
-  $('day-list').replaceChildren(...week.filter((day) => day.count || !day.back).map(({ date, count, back }) => {
-    const row = el('li', count ? '' : 'quiet-day');
-    row.append(el('span', 'day-name', dayName(date, back)), el('span', 'day-count', sessionsText(count)));
-    return row;
-  }));
-
-  const badges = BADGES.filter((badge) => store.prefs.get(`badge-${badge.id}`, true) && badge.earned(sessions));
-  $('badge-section').hidden = !store.prefs.get('badges', true) || !badges.length;
-  $('badge-list').replaceChildren(...badges.map((badge) => el('li', 'badge', badge.name)));
-
-  $('review-section').hidden = !store.prefs.get('review', true);
-  const lines = whatWorks(store.doneSessions());
-  $('review-list').replaceChildren(...lines.map((line) => el('li', 'finding', line)));
-  $('review-note').textContent = lines.length
-    ? 'This is only your own record, and some of it may be chance.'
-    : store.doneSessions().length < ENOUGH
-      ? `There isn’t enough to compare yet. It takes ${ENOUGH} sessions.`
-      : 'Nothing stands out so far.';
-}
-
-export function setUpWeek() {
-  defineScreen('week', render);
-  $('weekly-add').addEventListener('click', () => openCapture());
+  stat('stat-minutes', total, 'minute', 'minutes');
+  stat('stat-done', finished.length, 'task finished', 'tasks finished');
+  stat('stat-days', active, 'active day', 'active days');
+  $('stats').hidden = !active;
+  $('chart').toggleAttribute('hidden', !total);
+  chart(days, minutes);
+  $('week-empty').hidden = active > 0;
 }

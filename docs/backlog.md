@@ -1,5 +1,8 @@
 # For later
 
+The version 25 redesign removed several of the screens and files named below (steps editor, close
+sheet, Insights). Items about them no longer apply.
+
 Found by reviewers on 27 December 2026. The owner asked to park these. "Read" means found by reading
 the code, not reproduced. Nothing here is fixed yet.
 

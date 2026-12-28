@@ -1,6 +1,6 @@
 # Make it yours
 
-The finish animation, the celebration and the sounds are built. These are the easy ways to change
+The moments, the celebration and the sounds are built. These are the easy ways to change
 them.
 
 ## Your own sounds
@@ -17,12 +17,13 @@ public app.
 | `goal_complete.mp3` | A whole task is finished | up to 6 seconds |
 | `ambient.mp3` | Background music, on a loop | about 30 seconds, loops cleanly |
 
-A prompt for an AI sound tool: *"Calm Chinese-inspired wind chimes and soft glass bells, a warm
-singing bowl, a little bamboo flute, airy and peaceful, no drums, no voices."*
+A prompt for an AI sound tool: *"Calm, soft chimes and warm glass bells, airy and peaceful, no drums,
+no voices."*
 
-## Your own pictures
+## Your own drawings
 
-See [artwork.md](artwork.md).
+The doodles are small SVG drawings inside `index.html`. The app icons are in `icons/`. Send a picture
+and it can be traced into the same style.
 
 ## Colours
 

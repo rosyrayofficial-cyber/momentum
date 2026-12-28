@@ -16,11 +16,16 @@ Stop after each part of the add-on so the owner can try it on a phone.
 
 ## Owner's later choices
 
-- Look: "Celestial" (`docs/design-direction.md`, rules in `docs/DESIGN.md`), newer than the brief and
-  add-on on looks and features. The owner wants a wow effect.
-- The step chain ("Done, next step") was approved as an addition to the brief.
-- The reward system (`docs/reward-system.md`): a mountain that fills as steps are done, a small
-  moment per step, a celebration per task, and sounds. It wins over the add-on's "no ceremonies".
+- **Look** (28 December 2026, replaces "Celestial"): follow the owner's picture, "make it just like
+  that": flat pastels, huge headlines, black doodles and pills, one clean font. Rules in
+  `docs/DESIGN.md`.
+- **Helper, not judge.** Never make anyone feel like a procrastinator. Simple and clear.
+- **Declutter:** one thing on the first screen. Tabs are Home, Tasks, Profile. No date, no Focus tab,
+  no coach, plan, streak, badges or "how did it go?" questions. They are in git history.
+- **Talking:** say your tasks to a calm voice that makes the list (needs sign-in for the AI voice).
+- **First visit:** a short onboarding with one real task.
+- The step chain ("Done, next step") was approved, with a small moment per step, a celebration per
+  task and sounds (`docs/reward-system.md`; its mountain art went with "Celestial").
 - One look only. No dark theme.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 

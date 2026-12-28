@@ -1,4 +1,4 @@
-// The "Sync between phones" part of Settings, and its two sheets.
+// The account part of Profile, and its two sheets.
 
 import { $, closeSheet, note, openSheet, refresh, show } from './ui.js';
 import * as cloud from './cloud.js';
@@ -15,7 +15,7 @@ const MESSAGES = {
   signup_disabled: 'New accounts are switched off. Ask the app owner.',
   confirm_email_on: "The account can’t be used yet. Ask the app owner to turn off “Confirm email”.",
   email_address_not_authorized: "The account can’t be used yet. Ask the app owner to turn off “Confirm email”.",
-  other_account: "This phone holds another account’s tasks. Delete them in Settings first.",
+  other_account: "This phone holds another account’s tasks. Delete them in Profile first.",
   offline: 'No connection. Try again when you’re online.',
   over_request_rate_limit: 'Too many tries. Wait a minute.',
 };
@@ -68,13 +68,15 @@ async function askToSignOut() {
   openSheet('sheet-signout');
 }
 
+export function openAccount() {
+  $('account-email').value = '';
+  $('account-password').value = '';
+  $('account-error').textContent = '';
+  openSheet('sheet-account', { focus: $('account-email') });
+}
+
 export function setUpAccount() {
-  $('account-open').addEventListener('click', () => {
-    $('account-email').value = '';
-    $('account-password').value = '';
-    $('account-error').textContent = '';
-    openSheet('sheet-account', { focus: $('account-email') });
-  });
+  $('account-open').addEventListener('click', openAccount);
   $('account-form').addEventListener('submit', (event) => { event.preventDefault(); submit(false); });
   // The keyboard's "next" key moves on to the password instead of signing in.
   $('account-email').addEventListener('keydown', (event) => {

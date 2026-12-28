@@ -37,10 +37,10 @@ function themes() {
 const tests = [];
 const test = (name, run) => tests.push({ name, run });
 
-const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => ['--desk', '--card', '--ivory', '--beige', '--pressed'].map((paper) => [ink, paper])), ['--on-gold', '--gold'],
-  ['--title', '--desk'], ['--title', '--card'], ['--on-gold', '--pill-top'], ['--on-gold', '--pill-foot']];
+const PAGES = ['--peach', '--lime', '--pink', '--white'];
+const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => [...PAGES, '--pressed'].map((paper) => [ink, paper])), ['--white', '--ink']];
 // Outlines of things you can tap, progress rings and focus rings.
-const SHAPES = [...['--edge-gold', '--line', '--ink'].flatMap((line) => ['--desk', '--card', '--ivory'].map((paper) => [line, paper]))];
+const SHAPES = PAGES.map((paper) => ['--ink', paper]);
 
 test('Contrast: text 4.5 to 1, outlines, rings and icons 3 to 1 (11)', () => {
   const colour = themes();
@@ -61,9 +61,10 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
     .replace(/\b(calc|max|min)\b|[()+,\s-]|\b(auto|0|0px)\b/g, '') === '';
   const rules = {
     'margin|padding|gap|row-gap|column-gap|margin-\\w+|padding-[\\w-]+': spacing,
-    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|48|bar|tab)\)|max\(var\(--type-16\), 16px\)|12px)$/.test(v),        // 12px: chart labels, drawn in the chart's own units
+    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|48|tab)\)|max\(var\(--type-16\), 16px\)|12px)$/.test(v),        // 12px: chart labels, drawn in the chart's own units
     'font-weight': (v) => /^var\(--(regular|medium|bold)\)$/.test(v),
-    'line-height': (v) => /^var\(--leading-(body|heading)\)$/.test(v),
+    'line-height': (v) => /^var\(--leading-(body|heading|tight)\)$/.test(v),
+    'font-family': (v) => v === 'var(--font)' || v === '"Schibsted Grotesk"',      // one font, everywhere
     'border-radius': (v) => v.split(/\s+/).every((part) => /^(0|50%|var\(--radius(-card|-pill)?\))$/.test(part)),
     'box-shadow': (v) => v === 'var(--shadow)' || v === 'none',
     'text-transform|letter-spacing': () => false,
@@ -79,16 +80,18 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
   assert.deepEqual(off, []);
 });
 
-test('Words are never written in the faint champagne or taupe', () => {
+test('Words are never written in a colour made for lines or backgrounds', () => {
   const css = bare(read('css/app.css'));
-  assert.deepEqual(css.match(/(?<![\w-])color:\s*var\(--(gold|gold-soft|taupe|sage|beige)\)/g) ?? [], []);
+  assert.deepEqual(css.match(/(?<![\w-])color:\s*var\(--(faint|pressed|peach|lime|pink)\)/g) ?? [], []);
 });
 
 test('The colours copied outside the token file match it', () => {
-  const day = themes()('--desk');
+  const colour = themes();
+  const day = colour('--peach');
   assert.ok(read('index.html').includes(`<meta name="theme-color" content="${day}">`), day);
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.deepEqual([manifest.theme_color, manifest.background_color], [day, day]);
+  for (const tone of ['peach', 'lime', 'pink']) assert.ok(read('js/ui.js').includes(`${tone}: '${colour(`--${tone}`)}'`), tone);
 });
 
 // Words a person can see: text and labels in the page, and sentences in the scripts.
@@ -108,6 +111,13 @@ test('Copy: no shouting, no blame, no capitals-only labels', () => {
   const allowed = /^(AI|CV|JSON|POST|PATCH|DELETE|GET|HTML|SW)$/;
   const bad = copy().filter((text) => /!(?!=)|\bfailed\b|\berrors?\b|overdue|you(’|')?re behind/i.test(text)
     || (text.match(/\b[A-Z]{2,}\b/g) ?? []).some((word) => !allowed.test(word)));
+  assert.deepEqual(bad, []);
+});
+
+// The owner: the app is a helper. It must never make anyone feel like a procrastinator.
+test('Copy: nothing calls the person a procrastinator', () => {
+  const bad = copy().concat(JSON.parse(read('manifest.webmanifest')).description)
+    .filter((text) => /procrastinat|putting (it |this |things )?off|put (it |this |things )off|\blazy\b|can(’|')?t (get )?start/i.test(text));
   assert.deepEqual(bad, []);
 });
 

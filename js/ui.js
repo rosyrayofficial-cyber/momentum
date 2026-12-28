@@ -18,30 +18,11 @@ export function el(tag, className, text) {
 // read, so a sheet brings its own region.
 export function announce(text, region = 'live') { $(region).textContent = text; }
 
-// Makes a one-line field as tall as its words, so large text is never cut off.
-export function growField(field) {
-  field.style.height = 'auto';
-  if (field.scrollHeight) field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
-}
-
-// A field for one short line that wraps. Enter saves, as in an ordinary field.
-function setUpGrowingField(field) {
-  field.addEventListener('input', () => {
-    if (field.value.includes('\n')) field.value = field.value.replace(/\s*\n\s*/g, ' ');
-    growField(field);
-  });
-  field.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    field.form.requestSubmit();
-  });
-}
-
 // An empty field says what to type, at the top of its form.
 export function needWords(field, text = 'Type a few words first.') {
   let line = field.form.querySelector('.need');
   if (!line) {
-    line = el('p', 'need');
+    line = el('p', 'need note');
     line.setAttribute('role', 'alert');
     field.form.prepend(line);
     field.addEventListener('input', () => { line.textContent = ''; });
@@ -64,8 +45,20 @@ const screens = {};
 let currentScreen = null;
 
 // Screens without their own tab light up the tab they came from.
-const PARENT = { steps: 'now', coach: 'now' };
+const PARENT = { voice: 'now' };
 export const setParent = (name, parent) => { PARENT[name] = parent; };
+const NO_TABS = ['focus', 'voice', 'intro'];
+// Each screen's flat colour, shared with the phone's own bars.
+const TONES = { now: 'peach', focus: 'lime', tasks: 'lime', settings: 'pink', voice: 'pink' };
+const COLOURS = { peach: '#F9E6D5', lime: '#F6FBE2', pink: '#F3DBD7' };
+
+export function setTone(tone) {
+  document.documentElement.dataset.tone = tone;
+  document.querySelector('meta[name="theme-color"]').content = COLOURS[tone];
+}
+
+const leaving = {};
+export const whenLeft = (name, callback) => { leaving[name] = callback; };
 
 export function defineScreen(name, render) { screens[name] = render; }
 export const screenName = () => currentScreen;
@@ -74,9 +67,11 @@ export function show(name, { moveFocus = true } = {}) {
   const moved = currentScreen !== name;
   // Later screens fade in. The first one is simply there, so it shows sooner.
   if (moved && currentScreen) document.documentElement.classList.add('moved');
+  if (moved) leaving[currentScreen]?.();
   currentScreen = name;
   for (const key of Object.keys(screens)) $(`screen-${key}`).hidden = key !== name;
-  $('tabs').hidden = name === 'focus';
+  $('tabs').hidden = NO_TABS.includes(name);
+  if (TONES[name]) setTone(TONES[name]);
   for (const tab of document.querySelectorAll('#tabs button')) {
     if (tab.dataset.screen === (PARENT[name] ?? name)) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
@@ -84,7 +79,7 @@ export function show(name, { moveFocus = true } = {}) {
   screens[name]();
   // A new screen starts at its top.
   if (moved) for (const part of [$(`screen-${name}`), $(`screen-${name}`).querySelector('.scroll')]) if (part) part.scrollTop = 0;
-  if (moveFocus) [...$(`screen-${name}`).querySelectorAll('h1[tabindex]')].find((title) => !title.closest('[hidden]'))?.focus();
+  if (moveFocus) [...$(`screen-${name}`).querySelectorAll('h1[tabindex]')].find((title) => !title.closest('[hidden]'))?.focus({ preventScroll: true });
   guardBack();
 }
 export function refresh() { screens[currentScreen]?.(); }
@@ -128,7 +123,9 @@ function setUpSheet(dialog) {
   // Chrome may close a dialog on a second back press even when "cancel" is prevented.
   dialog.addEventListener('close', () => { if (sheet?.dialog === dialog && !dialog.open) dismissSheet(); });
 
+  // Swiping the top of a sheet down closes it.
   const top = dialog.querySelector('.sheet-top');
+  if (!top) return;
   let startY = null;
   const distance = (event) => Math.max(0, event.clientY - startY);
   top.addEventListener('pointerdown', (event) => {
@@ -154,9 +151,9 @@ function setUpSheet(dialog) {
 // While there is something to go back from, one extra history entry catches the back action.
 let guarded = false;
 let onFocusBack = () => {};
-let onHomeBack = () => false;          // closes something open on Home; false if nothing was
+let onIntroBack = () => false;          // steps back a page; false on the first one
 export function whenBackDuringFocus(callback) { onFocusBack = callback; }
-export function whenBackOnHome(callback) { onHomeBack = callback; }
+export function whenBackOnIntro(callback) { onIntroBack = callback; }
 
 export function holdBack() {
   if (guarded) return;
@@ -173,8 +170,9 @@ function goBack() {
   guarded = false;
   if (sheet) dismissSheet();
   else if (currentScreen === 'focus') onFocusBack();
+  else if (currentScreen === 'intro') { if (!onIntroBack()) { history.back(); return; } }
   else if (currentScreen !== 'now') show(PARENT[currentScreen] ?? 'now');
-  else if (!onHomeBack()) { history.back(); return; }      // nothing left to close: really go back
+  else { history.back(); return; }      // nothing left to close: really go back
   guardBack();
 }
 
@@ -206,7 +204,7 @@ function capTextSize() {
 }
 
 // A double tap must not also press whatever appears under the finger.
-const ONCE = '#step-done, #done-for-now, #park-open, #steps-start, #not-this, #sheet-close button, #celebrate button';
+const ONCE = '#step-done, #done-for-now, #task-done, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop';
 let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader
@@ -218,13 +216,12 @@ function ignoreSecondTap(event) {
     event.preventDefault();
     return;
   }
-  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, button, inSheet: Boolean(event.target.closest('#sheet-close, #celebrate')) };
+  lastTap = { at: event.timeStamp, x: event.clientX, y: event.clientY, button, inSheet: Boolean(event.target.closest('#sheet-finish, #celebrate')) };
 }
 
 export function setUpUi() {
   document.addEventListener('click', ignoreSecondTap, true);
   document.querySelectorAll('dialog.sheet').forEach(setUpSheet);
-  document.querySelectorAll('textarea').forEach(setUpGrowingField);
   document.querySelectorAll('#tabs button').forEach((tab) => {
     tab.addEventListener('click', () => show(tab.dataset.screen));
   });

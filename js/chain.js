@@ -67,27 +67,6 @@ export function stepsOf(task) {
   return { done: done.map((step) => ({ text: step.text, minutes: minutesOf(step) })), open: left };
 }
 
-// The whole road as a list that can be edited: what's ticked, then everything still to do.
-export function listOf(task) {
-  if (store.openSubstep(task)) return task.substeps;
-  const { open } = stepsOf(task);
-  const real = open.filter((step) => step.text !== store.FINISH_STEP && step.text !== 'Whatever is left' && step.text !== task.title);
-  return [...finished(task), ...real.map(({ text, minutes }) => ({ text, minutes, done: false }))];
-}
-
-// Puts your own words on the step that's showing. The rest of the road stays.
-export function setStep(task, text) {
-  const changes = { frozen_step: null, size_estimate: null };
-  if (!store.prefs.get('substeps', true)) changes.first_step = text;
-  else {
-    const list = listOf(task);
-    const at = list.findIndex((step) => !step.done);
-    const own = { text, done: false, kept: true };
-    changes.substeps = at < 0 ? [...list, own] : list.map((step, i) => (i === at ? own : { ...step, kept: true }));
-  }
-  store.updateTask(task, changes);
-}
-
 // The same road, counted: how many steps are behind you, out of how many.
 export function progressOf(task) {
   const { done, open } = stepsOf(task);
@@ -151,7 +130,7 @@ export async function following(task) {
 }
 
 // "There's more to do" after the last step: tick it, and leave one open step to come back to.
-export function addOneMore(task, text = 'Do the next small bit.') {
+export function addOneMore(task, text) {
   const current = store.openSubstep(task);
   const steps = task.substeps ?? [];
   const ticked = current

@@ -2,8 +2,7 @@
 // Every change is also written to IndexedDB in the background.
 
 import * as db from './db.js';
-import { dayKey } from './days.js';
-import { byNext, picked, previousOf, skipped } from './core.js';
+import { byNext, picked, previousOf } from './core.js';
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
@@ -81,10 +80,13 @@ function change(table, record, fields) {
 
 const save = (table, record) => db.put(table, record).then(() => tell('data')).catch(() => onSaveError());
 
+let lastMade = 0;          // several made at once (a spoken list) must keep their order
+
 function create(table, fields) {
+  lastMade = Math.max(Date.now(), lastMade + 1);
   const record = {
     id: crypto.randomUUID(),
-    created_at: new Date().toISOString(),
+    created_at: new Date(lastMade).toISOString(),
     device_id: deviceId(),
     field_times: {},
   };
@@ -120,8 +122,6 @@ function reversibly(table, record, fields) {
 export const makeCurrent = (task) => {
   if (currentTask() !== task) updateTask(task, picked(openTasks()));
 };
-export const sendToBack = (task) => reversibly('tasks', task, skipped(openTasks()));
-export const parkTask = (task) => updateTask(task, { status: 'parked' });
 
 // ---------- Deleting ----------
 
@@ -142,7 +142,6 @@ function softDelete(table, record, fields) {
   };
 }
 export const deleteTask = (task) => softDelete('tasks', task, { status: 'done' });
-export const deleteThought = (thought) => softDelete('parked_thoughts', thought, { resolved_as: 'dropped' });
 
 export function purge(id) {
   const queue = prefs.get('purge', []);
@@ -170,9 +169,12 @@ export const stepOf = (task) => task.frozen_step ?? usualStep(task);
 
 // Once every step is ticked, what's left is to look it over. Never back to step one.
 export const FINISH_STEP = 'Check that it’s finished.';
-export function afterTicking(task) {
-  const steps = task.substeps ?? [];
-  if (steps.length && steps.every((step) => step.done)) change('tasks', task, { first_step: FINISH_STEP, size_estimate: 1, frozen_step: null });
+
+// Tasks finished since a moment. A deleted task also reads as done, so those are left out.
+export function finishedSince(time) {
+  const deleted = new Set(prefs.get('purge', []).map((item) => item.id));
+  return tables.tasks.filter((task) => task.status === 'done' && task.title && !deleted.has(task.id)
+    && Date.parse(task.field_times.status) >= time);
 }
 
 // ---------- Sessions ----------
@@ -192,7 +194,7 @@ export function startSession(task, minutes) {
     cue_used: task.if_then_plan,
     sound_on: prefs.get('effects', !(prefs.get('startSound') === false && prefs.get('endSound') === false)) || prefs.get('music', false),
     vibration_on: prefs.get('vibrate', false) && /Android/.test(navigator.userAgent),
-    streak_setting: prefs.get('streak', false),
+    streak_setting: false,
     theme: 'light',
     time_of_day: hour < 5 ? 'night' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening',
     device_type: /iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : /Android/.test(navigator.userAgent) ? 'android' : 'other',
@@ -200,28 +202,16 @@ export function startSession(task, minutes) {
 }
 export const updateSession = (session, fields) => change('sessions', session, fields);
 export const endedSessions = () => tables.sessions.filter((session) => session.ended_at);
-export const doneSessions = () => endedSessions().filter((session) => session.outcome);      // and answered
-export const startedOn = (day) => tables.sessions.some((session) => dayKey(new Date(session.started_at)) === day);
 // A real start: something got done, or at least a minute was spent. A tap on Start and
 // straight back out again isn't counted as anything.
 export const counted = (session) => session.outcome === 'finished' || session.outcome === 'progressed' || session.actual_minutes >= 1;
 export const countedSessions = () => endedSessions().filter(counted);
-export const startsOn = (day) => countedSessions().filter((session) => dayKey(new Date(session.started_at)) === day).length;
 
 // A session with no end is still running, even if the app was closed in between.
 // Only this phone's sessions count: one running on another phone must not take over here.
 export const runningSession = () => tables.sessions
   .filter((session) => !session.ended_at && session.device_id === deviceId())
   .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))[0] ?? null;
-
-// ---------- Parked thoughts ----------
-
-export const parkedThoughts = () => tables.parked_thoughts.filter((thought) => thought.resolved_as === 'pending');
-export function parkThought(text, session) {
-  create('parked_thoughts', { text, session_id: session?.id ?? null, resolved_as: 'pending' });
-  if (session) updateSession(session, { parked_count: session.parked_count + 1 });
-}
-export const resolveThought = (thought, as) => change('parked_thoughts', thought, { resolved_as: as });
 
 // ---------- Syncing ----------
 

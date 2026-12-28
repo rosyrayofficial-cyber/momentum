@@ -1,36 +1,28 @@
-// A goal reached: the sky dims, the ribbon runs to the summit, the clouds part and the
-// temple lights up. Continue is there from the start, so nobody has to wait for it.
+// A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, calm, openSheet } from './ui.js';
+import { $, openSheet, refresh } from './ui.js';
+import * as store from './store.js';
 import { play } from './sound.js';
-import { celebrations } from './completion.js';
-import { createMountain } from './mountain.js';
+import { offerUndo } from './undo.js';
 
-let mountain = null;
-let arrive = () => {};
-
-export function celebrateGoal({ id, title, total, from }, onDone) {
-  if (!celebrations()) { play('task_complete'); onDone(); return; }
-  const dialog = $('celebrate');
-  const steps = Math.max(total, 1);
-  dialog.classList.remove('arrived');
-  $('celebrate-goal').textContent = title;
-  openSheet('celebrate', { onDismiss: onDone });
-  mountain ??= createMountain($('celebrate-scene'), 'celebrate');
-  let done = false;
-  arrive = () => {
-    if (done) return;
-    done = true;
-    dialog.classList.add('arrived');
-    mountain.show({ id, done: steps, total: steps, ms: 0 });
-    mountain.crown();
-  };
+// Marks the task done at once, then celebrates. `then` runs when the celebration closes,
+// and `undoAlso` takes back anything else that belonged to finishing it.
+export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) {
+  const before = { status: task.status, frozen_step: task.frozen_step };
+  store.updateTask(task, { status: 'done', frozen_step: null });
+  refresh();                          // the screen underneath shows what's next
   play('goal_complete');
-  if (calm()) { arrive(); return; }
-  // Starting short of the top, so there's always a last climb to watch.
-  mountain.show({ id, done: steps, total: steps, from: Math.min(from, 0.8), ms: 2500, trail: true }).then(arrive);
-}
-
-export function setUpCelebration() {
-  $('celebrate-scene').addEventListener('click', () => arrive());        // a tap skips ahead
+  $('celebrate-goal').textContent = task.title;
+  $('celebrate-continue').textContent = store.currentTask() ? 'Show my next task' : 'Back to Home';
+  openSheet('celebrate', {
+    focus: $('celebrate-heading'),
+    onDismiss: () => {
+      then();
+      offerUndo('Done.', 10, () => {
+        undoAlso();
+        store.updateTask(task, before);
+        refresh();
+      });
+    },
+  });
 }
