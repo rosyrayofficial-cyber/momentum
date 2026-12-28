@@ -75,5 +75,7 @@ export function planLine(kind, text) {
   const words = text.trim().replace(/\s+/g, ' ');
   if (!words) return null;
   if (/^(at|after|in|on|when)\b/i.test(words)) return words[0].toUpperCase() + words.slice(1);
+  // "At" reads wrong before words that aren't a time, such as "tomorrow".
+  if (kind === 'time' && !/^(\d|half|quarter|noon|midnight)/i.test(words)) return words[0].toUpperCase() + words.slice(1);
   return `${OPENING[kind]} ${words}`;
 }

@@ -37,6 +37,19 @@ function setUpGrowingField(field) {
   });
 }
 
+// An empty field says what to type, at the top of its form.
+export function needWords(field, text = 'Type a few words first.') {
+  let line = field.form.querySelector('.need');
+  if (!line) {
+    line = el('p', 'need');
+    line.setAttribute('role', 'alert');
+    field.form.prepend(line);
+    field.addEventListener('input', () => { line.textContent = ''; });
+  }
+  line.textContent = text;
+  field.focus();
+}
+
 // A small line of text that clears itself.
 export function note(id, text) {
   const line = $(id);
@@ -52,6 +65,7 @@ let currentScreen = null;
 
 // Screens without their own tab light up the tab they came from.
 const PARENT = { steps: 'now', coach: 'now' };
+export const setParent = (name, parent) => { PARENT[name] = parent; };
 
 export function defineScreen(name, render) { screens[name] = render; }
 export const screenName = () => currentScreen;
@@ -159,7 +173,7 @@ function goBack() {
   guarded = false;
   if (sheet) dismissSheet();
   else if (currentScreen === 'focus') onFocusBack();
-  else if (currentScreen !== 'now') show('now');
+  else if (currentScreen !== 'now') show(PARENT[currentScreen] ?? 'now');
   else if (!onHomeBack()) { history.back(); return; }      // nothing left to close: really go back
   guardBack();
 }

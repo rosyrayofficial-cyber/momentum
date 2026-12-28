@@ -4,6 +4,7 @@ import { $, closeSheet, note, openSheet, refresh, show } from './ui.js';
 import * as cloud from './cloud.js';
 import * as store from './store.js';
 import { signIn, signOut, syncNow, syncState } from './sync.js';
+import { dropUndo } from './undo.js';
 
 const MESSAGES = {
   invalid_credentials: "That email and password don’t match.",
@@ -55,7 +56,11 @@ async function submit(create) {
   }
 }
 
+// Half-typed words belong to whoever typed them.
+export const forgetTyped = () => { for (const form of document.querySelectorAll('dialog form')) form.reset(); };
+
 async function askToSignOut() {
+  dropUndo();
   await syncNow();
   $('signout-text').textContent = store.hasUnsynced()
     ? "Some changes haven’t synced yet. Signing out now would lose them."
@@ -83,6 +88,7 @@ export function setUpAccount() {
   $('signout-yes').addEventListener('click', async () => {
     closeSheet();
     await signOut();
+    forgetTyped();
     show('now');
     note('card-note', 'Signed out.');
   });

@@ -1,6 +1,6 @@
 // One task, broken into small steps: what's done, what's next, and one button to begin.
 
-import { $, defineScreen, el, screenName, show } from './ui.js';
+import { $, defineScreen, el, screenName, setParent, show } from './ui.js';
 import * as store from './store.js';
 import { stepsOf } from './chain.js';
 import { aiState, plan } from './ai.js';
@@ -14,8 +14,13 @@ const asked = new Set();
 
 export function openSteps(task) {
   taskId = task.id;
+  // Back leads to wherever these were opened from.
+  const from = screenName() === 'tasks' ? 'tasks' : 'now';
+  setParent('steps', from);
+  $('steps-back').lastChild.textContent = from === 'tasks' ? 'Tasks' : 'Home';
   show('steps');
   askForPlan(task);
+  requestAnimationFrame(() => $('steps-list').querySelector('.current')?.scrollIntoView({ block: 'nearest' }));
 }
 
 // Signed in, the AI writes the rest of the steps once. They're kept on the task, so they sync.
@@ -56,6 +61,7 @@ function render() {
   $('steps-level').textContent = levelOf(total);
   $('steps-bar').style.width = `${Math.round(100 * done.length / total)}%`;
   $('steps-progress').textContent = `${done.length} of ${total} done`;
+  $('steps-progress').hidden = $('steps-bar').parentElement.hidden = !done.length;      // no empty bar
   $('steps-status').textContent = writing ? 'Writing the rest of your steps…' : '';
   mountain.show({ id: task.id, done: done.length, total });
 
@@ -72,13 +78,13 @@ function render() {
     ...done.map((step, i) => item(step, i, 'done')),
     ...open.map((step, i) => item(step, done.length + i, i === 0 ? 'current' : '')),
   );
-  $('steps-start').textContent = done.length ? 'Carry on' : 'Let’s begin';
+  $('steps-start').textContent = done.length ? 'Continue' : 'Let’s begin';
 }
 
 export function setUpBreakdown() {
   mountain = createMountain($('steps-mountain'), 'full');
   defineScreen('steps', render);
-  $('steps-back').addEventListener('click', () => show('now'));
+  $('steps-back').addEventListener('click', () => show($('steps-back').lastChild.textContent === 'Tasks' ? 'tasks' : 'now'));
   $('steps-start').addEventListener('click', () => {
     const task = store.findTask(taskId);
     if (!task) return;

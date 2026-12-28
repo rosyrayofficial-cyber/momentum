@@ -483,6 +483,7 @@ p.switch-row { margin: 0; }
 .badge::before { content: "✦  "; color: var(--edge-gold); }
 #review-note { margin-top: var(--s2); }
 #weekly { margin-bottom: var(--s4); }
+#weekly .offer-text { font-size: var(--type-16); }      /* Insights keeps to three sizes */
 /* A painted bridge at the foot of the page. */
 .bridge { display: block; width: calc(100% + var(--s8)); max-width: none; height: auto; margin-inline: calc(0px - var(--s4)); margin-top: var(--s6); }
 
@@ -782,3 +783,32 @@ html:not(.loaded) .mountain-scene > :is(.m-far, .m-halo, .m-cloud, .m-birds) { o
   .focus .focus-step { font-size: var(--type-28); }
   .composer .asks { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ---------- Fixes from the lazy-user review ---------- */
+
+/* What to type, when a field is left empty. */
+.need { font-weight: var(--bold); }
+.need:empty { display: none; }
+a.call { display: grid; place-items: center; padding: var(--s2) var(--s4); border: var(--edge) solid var(--line); text-decoration: none; }
+.sheet-top, h1, h2 { user-select: none; -webkit-user-select: none; }
+.today { border-color: var(--line); }
+/* A task's title is context: two lines say which one it is. */
+.card-title:not(.big), .focus-title, #ready-title, .celebrate-goal, #next-title, .plan-title, .row-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+#task-heading, #substeps-heading { font-size: var(--type-20); }
+/* The step to do and "Let's begin" are on the first screen. */
+.steps .screen-title { padding-bottom: 0; margin-bottom: var(--s3); font-size: var(--type-28); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#steps-mountain { height: clamp(120px, calc(100dvh - 552px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 240px); }
+#open-list, #resume-list { gap: var(--s2); }
+/* No empty panel while the ribbon climbs. */
+.celebrate:not(.arrived) .celebrate-words { background: transparent; box-shadow: none; }
+/* Large text: the step and the main button come first. */
+.large-text .today, .large-text .home-first:not(.first-run) .greeting, .large-text .lotus, .large-text .coach .screen-title { display: none; }
+.large-text .card-head { display: contents; }
+.large-text .card-head .card-title { flex: none; }
+.large-text .card-head .chip { order: 1; align-self: flex-start; margin-top: var(--s2); }
+.large-text .screen-title, .large-text .headline, .large-text .completion-title, .large-text .sheet-top h2,
+.large-text .scroll h2, .large-text .home-section h2, .large-text .wordmark, .large-text .coach-title,
+.large-text .card-title.big { font-size: var(--type-20); }
+.large-text #card-quiet .quiet, .large-text .asks button { font-size: var(--type-16); }

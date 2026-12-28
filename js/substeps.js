@@ -5,14 +5,17 @@ import { $, announce, el, growField, openSheet, refresh } from './ui.js';
 import * as store from './store.js';
 import { offerUndo } from './undo.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
+import { clearCare, inCrisis, showCare } from './care.js';
 import { shrink } from './steps.js';
-import { progressOf } from './chain.js';
+import { listOf, progressOf } from './chain.js';
 import { celebrateStep, snapshot } from './completion.js';
 
 const MOST = 30;          // steps for one task
 let task = null;
 
-function save(steps) {
+// Once edited, the list is the person's own: nothing is added after its last step.
+function save(list) {
+  const steps = list.map((step) => ({ ...step, kept: true }));
   store.updateTask(task, { substeps: steps.length ? steps : null });
   if (steps.length || task.first_step !== store.FINISH_STEP) { store.afterTicking(task); return; }
   const standard = shrink(task.title);                    // no steps left at all: start over
@@ -27,7 +30,7 @@ function row(step, index) {
   box.checked = step.done;
   box.addEventListener('change', () => {
     const [was, ghost] = [progressOf(task).done, box.checked ? snapshot(item) : null];
-    save(task.substeps.map((other, at) => (at === index ? { ...other, done: box.checked } : other)));
+    save(listOf(task).map((other, at) => (at === index ? { ...other, done: box.checked } : other)));
     refresh();
     list();
     $('substep-list').querySelectorAll('input')[index]?.focus();
@@ -38,9 +41,11 @@ function row(step, index) {
   remove.type = 'button';
   remove.setAttribute('aria-label', `Remove: ${step.text}`);
   remove.addEventListener('click', () => {
-    const before = task.substeps;
-    save(before.filter((_, at) => at !== index));
-    offerUndo('Deleted.', 10, () => { save(before); list(); });
+    // Undo puts back exactly what was there, in this task even if another is open by then.
+    const mine = task;
+    const before = { substeps: mine.substeps, first_step: mine.first_step, size_estimate: mine.size_estimate, frozen_step: mine.frozen_step };
+    save(listOf(mine).filter((_, at) => at !== index));
+    offerUndo('Deleted.', 10, () => { store.updateTask(mine, before); if (task === mine) list(); });
     refresh();
     list();
     announce('Deleted.');
@@ -50,7 +55,7 @@ function row(step, index) {
 }
 
 function list() {
-  const steps = task.substeps ?? [];
+  const steps = listOf(task);
   $('substep-list').replaceChildren(...steps.map(row));
   $('substep-form').hidden = steps.length >= MOST;
 }
@@ -64,6 +69,7 @@ export function openSubsteps(forTask) {
   $('want-input').value = task.want ?? '';
   $('want-status').textContent = '';
   hideStepCheck($('substep-input'));
+  clearCare($('want-form'));
   list();
   openSheet('sheet-substeps');
   growField($('substep-input'));
@@ -73,7 +79,7 @@ export function setUpSubsteps() {
   $('substep-form').addEventListener('submit', (event) => {
     event.preventDefault();
     checkTyped($('substep-input'), task.title, (text) => {
-      save([...(task.substeps ?? []), { text, done: false }]);
+      save([...listOf(task), { text, done: false }]);
       $('substep-input').value = '';
       growField($('substep-input'));
       $('substep-input').focus();
@@ -85,6 +91,7 @@ export function setUpSubsteps() {
   $('want-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const want = $('want-input').value.trim() || null;
+    if (want && inCrisis(want)) { showCare($('want-form'), want); return; }
     store.updateTask(task, { want });
     $('want-status').textContent = want ? 'Saved.' : 'Removed.';
   });

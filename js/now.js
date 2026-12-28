@@ -14,7 +14,7 @@ import { syncStatus } from './core.js';
 import { offerUndo } from './undo.js';
 import { dayKey } from './days.js';
 import { openSteps } from './breakdown.js';
-import { progressOf, stepsOf } from './chain.js';
+import { progressOf, setStep, stepsOf } from './chain.js';
 import { createMountain } from './mountain.js';
 
 // Which "I'm frozen" step is showing. null means the normal card.
@@ -23,24 +23,23 @@ let mountain = null;
 
 const minutesText = (minutes) => `About ${minutes} min`;
 
-const SMALL_WINS = 3;           // a gentle measure of a day: three sessions
 const greetingFor = (hour) => (hour < 5 ? 'Good evening' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
 
 function renderHeader(task) {
   const now = new Date();
   const count = store.startsOn(dayKey(now));
-  const wins = Math.min(count, SMALL_WINS);
   $('home-first').classList.toggle('first-run', !task);
   $('now-date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   $('greeting').textContent = greetingFor(now.getHours());
   $('cheer').textContent = !task ? 'Less overwhelm. More momentum.'
     : count ? 'You’ve already begun today.' : 'One small step is enough today.';
   $('today').hidden = !task && !count;
-  $('today-text').textContent = count ? `${wins} of ${SMALL_WINS} small wins today` : 'Your first small win is waiting';
-  $('today-fill').style.strokeDashoffset = 1 - wins / SMALL_WINS;
-  $('today-fill').style.opacity = wins ? 1 : 0;
-  $('today-count').textContent = wins ? `${wins}/${SMALL_WINS}` : '';
-  $('today').classList.toggle('none-yet', !wins);
+  // One start fills the ring: there is no target to fall short of.
+  $('today-text').textContent = count === 1 ? '1 start today' : count ? `${count} starts today` : 'Today is open';
+  $('today-fill').style.strokeDashoffset = count ? 0 : 1;
+  $('today-fill').style.opacity = count ? 1 : 0;
+  $('today-count').textContent = count || '';
+  $('today').classList.toggle('none-yet', !count);
 }
 
 // The first few tasks in order, each with its next step. Tapping one shows all its steps.
@@ -55,7 +54,7 @@ function renderPlan() {
     const words = el('span');
     words.append(
       el('span', 'plan-title', task.title),
-      el('span', 'plan-step', `${store.stepOf(task).replace(/\.$/, '')} · about ${open.reduce((sum, step) => sum + step.minutes, 0)} min left`),
+      el('span', 'plan-step', `${store.stepOf(task) === task.title ? '' : `${store.stepOf(task).replace(/\.$/, '')} · `}about ${open.reduce((sum, step) => sum + step.minutes, 0)} min left`),
     );
     const arrow = el('span', 'plan-arrow', '›');
     arrow.setAttribute('aria-hidden', 'true');
@@ -94,8 +93,8 @@ function render() {
   $('not-this').hidden = store.openTasks().length < 2;
   if (!task) return;
 
-  const length = store.prefs.get('minutes', SESSION_MINUTES);
-  $('start').textContent = `Start focusing · ${length} min`;
+  const length = task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES);
+  $('start').textContent = `Start focusing · ${length} min timer`;
   $('start').setAttribute('aria-label', `Start focusing, ${length}-minute timer`);
   if (!frozen && atSmallest(task)) $('frozen').textContent = 'Back to the full step';
   $('card-title').textContent = task.title;
@@ -237,10 +236,10 @@ export function setUpNow() {
   $('frozen-own').addEventListener('click', () => {
     const task = store.currentTask();
     askForStep({
-      heading: 'Your first step',
+      heading: 'Your next step',
       title: task.title,
       onSave(step) {
-        store.setStep(task, step);
+        setStep(task, step);
         frozen = null;
         refresh();
       },

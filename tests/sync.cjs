@@ -306,7 +306,7 @@ test('Conflicts: different fields both survive, the later change to one field wi
   await a.offline(false);                                    // then older: it must lose
   await within10s(a, '#card-step', 'Newer step');
   await settled(a);
-  assert.equal(psql(`select first_step from public.tasks where user_id = (select id from auth.users where email = 'clash@test.dev')`), 'Newer step');
+  assert.equal(psql(`select substeps->0->>'text' from public.tasks where user_id = (select id from auth.users where email = 'clash@test.dev')`), 'Newer step');
 
   await a.offline(true); await b.offline(true);
   await ownStep(a, 'Step from A');                           // a changes the step
@@ -314,7 +314,7 @@ test('Conflicts: different fields both survive, the later change to one field wi
   await more(b, 'Set aside for later', 'Write the report');
   await a.offline(false); await a.waitForTimeout(6500);
   await b.offline(false); await b.waitForTimeout(6500);
-  const row = psql(`select first_step || '|' || status from public.tasks where user_id = (select id from auth.users where email = 'clash@test.dev')`);
+  const row = psql(`select (substeps->0->>'text') || '|' || status from public.tasks where user_id = (select id from auth.users where email = 'clash@test.dev')`);
   assert.equal(row, 'Step from A|parked');
   await a.waitForSelector('#card-empty:not([hidden])', { timeout: 10_000 });
   await b.waitForFunction(() => document.querySelector('#resume-list').textContent.includes('Step from A'), null, { timeout: 10_000 });
@@ -417,11 +417,11 @@ test('Steps within a task reach a second phone, and a tick there comes back', as
   await a.fill('#substep-input', 'Open the file'); await a.tap('#substep-form button[type=submit]');
   await a.fill('#substep-input', 'Type the title'); await a.tap('#substep-form button[type=submit]');
   await a.goBack(); await a.tap('[data-screen=now]');
-  await within10s(b, '#card-step', 'Open the file');
+  await within10s(b, '#card-left', 'Then 6 more steps.');        // the five standard steps and two of their own
   await b.tap('[data-screen=tasks]');
   await more(b, 'Edit the steps', 'Write the report');
   await b.locator('#substep-list input').first().tap();
-  await within10s(a, '#card-step', 'Type the title');
+  await within10s(a, '#card-step', 'Write three bullet points.');
 });
 
 // ---------- AI first steps ----------

@@ -146,6 +146,7 @@ export async function signIn(email, password, { create = false } = {}) {
   }
   generation++;
   store.prefs.set('owner', user.id);
+  store.prefs.set('hadAccount', true);      // kept after signing out, so deleting can say the truth
   store.prefs.set('syncedUpTo', null);
   store.markAllUnsynced();        // includes everything added before there was an account
   syncNow();

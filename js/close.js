@@ -14,7 +14,7 @@ import { streakLine } from './habits.js';
 import { feedbackLine } from './core.js';
 import { dropUndo, offerUndo } from './undo.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
-import { addOneMore, position, progressOf } from './chain.js';
+import { addOneMore, following, position, progressOf, setStep } from './chain.js';
 
 let session = null;
 let task = null;
@@ -28,13 +28,19 @@ let submitStep = () => {};
 let otherStep = () => {};
 
 const MORE_MINUTES = 10;
+const RESTED = 'Finished. Rest if you like.';
 const HINT = 'Something you can do right now, in a few words.';
 
 // After the last step: what was done, and one button to finish.
 export function openFinish(current) {
   openClose(current);
+  showFinish();
+}
+
+function showFinish() {
   const done = (task?.substeps ?? []).filter((step) => step.done).map((step) => step.text);
-  $('finish-steps').replaceChildren(...[...done, current.step].slice(-8).map((step) => el('li', '', step)));
+  const all = done.includes(session.step) ? done : [...done, session.step];
+  $('finish-steps').replaceChildren(...all.slice(-8).map((step) => el('li', '', step)));
   showPart('close-finish', 'That was the last step.', task?.title ?? '');
 }
 
@@ -46,16 +52,22 @@ export function openClose(current, options = {}) {
   end = endTime(session);
   outcomeSaved = null;
   frozenBefore = task?.frozen_step ?? null;
+  showOutcomes();
+  openSheet('sheet-close', { onDismiss: dismissed });
+}
+
+function showOutcomes() {
   showPart('close-outcome', 'How did it go?', sessionLine());
   $('keep-going').hidden = !timeUp || longGone();
-  openSheet('sheet-close', { onDismiss: dismissed });
+  $('back-to-timer').hidden = timeUp || ended;
+  $('step-finished').hidden = !task || ended;
 }
 
 // The clock hit zero while the sheet was already open.
 export function timeRanOut() {
   if (ended || timeUp) return;
   timeUp = true;
-  if (!$('close-outcome').hidden) $('keep-going').hidden = false;
+  if (!$('close-outcome').hidden) showOutcomes();
 }
 
 // Noticed hours later, nobody knows how long was really spent.
@@ -71,7 +83,7 @@ function showPart(id, heading, line = '', extra = '') {
   $('close-extra').textContent = extra;
   $('close-extra').hidden = !extra;
   hideStepCheck($('close-step-input'));
-  for (const part of ['close-outcome', 'close-finish', 'close-reason', 'close-step', 'close-tick', 'close-next']) $(part).hidden = part !== id;
+  for (const part of ['close-outcome', 'close-finish', 'close-reason', 'close-step', 'close-next']) $(part).hidden = part !== id;
   $('close-heading').textContent = heading;
   $('close-line').textContent = line;
   $('close-line').hidden = !line;
@@ -79,9 +91,12 @@ function showPart(id, heading, line = '', extra = '') {
 }
 
 function dismissed() {
-  // Closed before choosing: with time left, the session simply carries on.
-  if (!ended && !timeUp) return;
-  if (!ended) saveOutcome(null);
+  // Closed without choosing: the session is over, with no answer. No timer is left running.
+  // After the last step, with time left, it was only a look, and the session carries on.
+  if (!ended) {
+    if (!timeUp && !$('close-finish').hidden) return;
+    saveOutcome(session.outcome);
+  }
   leaveToNow();
 }
 
@@ -109,20 +124,21 @@ function saveOutcome(outcome, reason = null) {
     else signalEnd();
   }
   leaveFocus();
-  if (task?.frozen_step) store.updateTask(task, { frozen_step: null });
+  // A smaller step stays on the card until something has been done with it.
+  if (task?.frozen_step && (outcome === 'finished' || outcome === 'progressed')) store.updateTask(task, { frozen_step: null });
   if (outcome) sessionFinished();
 }
 
 // The task is done: celebrate it, then come back with what's next.
 function finishGoal() {
-  if (!task) { showNext('You did it. Next up'); return; }
+  if (!task) { showNext(RESTED); return; }
   const { done, total } = progressOf(task);
   const goal = { id: task.id, title: task.title, total, from: total ? done / total : 0 };
   const offer = finishTask();
   celebrateGoal(goal, () => {
     if (openSheetId() !== 'sheet-close') openSheet('sheet-close', { onDismiss: dismissed });
     offer();
-    showNext('You did it. Next up');
+    showNext(RESTED);
   });
 }
 
@@ -131,12 +147,25 @@ function chooseOutcome(outcome) {
   if (outcome === 'finished') {
     finishGoal();
   } else if (outcome === 'progressed') {
-    // Working through ticked steps, the only question is whether this one is done.
-    if (task && store.openSubstep(task)?.text === session.step) showPart('close-tick', 'Is that step done?', session.step);
-    else showNext('Next up');        // the step on screen stays; no typing needed
+    showNext('Next up');        // the step on screen stays; no typing needed
   } else {
     showPart('close-reason', 'What got in the way?');
   }
+}
+
+// The step was done, but the timer ran out or Stop was pressed before saying so.
+async function finishStep() {
+  const [mine, its] = [session, task];
+  const smaller = Boolean(its.frozen_step);       // only the way in was done; the step is still to do
+  saveOutcome('progressed');
+  if (smaller) { showNext('Next up'); return; }
+  const next = await following(its);
+  if (session !== mine || openSheetId() !== 'sheet-close' || $('close-outcome').hidden) return;
+  if (next.end) { showFinish(); return; }
+  const was = progressOf(its).done;
+  next.apply();
+  showNext('Next up');
+  celebrateStep({ ...progressOf(its), was, counted: Boolean(position(its)) });
 }
 
 function chooseReason(reason) {
@@ -166,7 +195,7 @@ function finishTask() {
       store.updateSession(done, { outcome: null, stuck_reason: null });
       store.updateTask(its, before);
       // Still in the sheet for that session: ask again.
-      if (session === done && openSheetId() === 'sheet-close') showPart('close-outcome', 'How did it go?', sessionLine());
+      if (session === done && openSheetId() === 'sheet-close') showOutcomes();
       else refresh();
     });
     announce('Done.');
@@ -230,18 +259,8 @@ function offerSmallerStep(reason) {
   growField($('close-step-input'));
 }
 
-function tickStep() {
-  const current = store.openSubstep(task);
-  const minutes = current?.minutes ?? task.size_estimate;
-  const was = progressOf(task).done;
-  store.updateTask(task, { substeps: task.substeps.map((step) => (step === current ? { ...step, done: true, ...(minutes ? { minutes } : {}) } : step)) });
-  store.afterTicking(task);
-  showNext('Next up');
-  celebrateStep({ ...progressOf(task), was, counted: Boolean(position(task)) || !store.openSubstep(task) });
-}
-
 function saveOwnStep(step) {
-  store.setStep(task, step);
+  setStep(task, step);
   showNext('Next up');
 }
 
@@ -262,7 +281,7 @@ function showNext(heading, extra = '') {
   $('close-lotus').hidden = !won && outcomeSaved !== 'progressed';
   $('keep-going').hidden = true;
   const [later, start] = [$('next-later'), $('next-start')];
-  later.textContent = won ? 'Done' : 'Not now';
+  later.textContent = won ? 'I’m done for now' : 'Not now';
   later.className = won && next ? 'primary accent' : 'quiet';        // with nothing next, "Add a task" leads
   start.textContent = won ? 'Start the next one' : 'Start';
   start.className = won ? 'secondary' : 'primary accent';
@@ -339,11 +358,13 @@ export function setUpClose() {
     closeSheet();
     resumeFocus(session);
   });
+  $('back-to-timer').addEventListener('click', closeSheet);
+  $('step-finished').addEventListener('click', finishStep);
   $('finish-yes').addEventListener('click', () => chooseOutcome('finished'));
   $('finish-more').addEventListener('click', () => {
     saveOutcome('progressed');
     // Ticked straight away, so closing the next screen can't leave a finished step on the card.
-    if (task) addOneMore(task, task.title);
+    if (task) addOneMore(task, 'Write down what’s left.');
     askWhatIsLeft();
   });
   $('close-step').addEventListener('submit', (event) => {
@@ -351,8 +372,6 @@ export function setUpClose() {
     checkTyped($('close-step-input'), task?.title ?? '', (step) => submitStep(step));
   });
   $('close-step-other').addEventListener('click', () => otherStep());
-  $('tick-yes').addEventListener('click', tickStep);
-  $('tick-no').addEventListener('click', () => showNext('Next up'));
   $('next-start').addEventListener('click', () => {
     closeSheet();
     startFocus(store.currentTask());

@@ -335,7 +335,7 @@
       <p class="label">Less overwhelm. More momentum.</p>
     </div>
     <section aria-labelledby="sync-heading">
-      <h2 id="sync-heading">Sync between phones</h2>
+      <h2 id="sync-heading">Use on more than one phone</h2>
       <p id="account-status"></p>
       <div id="account-signed-out" class="stack" hidden>
         <button id="account-open" class="secondary" type="button">Sign in</button>
@@ -350,7 +350,7 @@
         <select id="minutes"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="25">25 minutes</option></select>
       </label>
       <label class="switch-row">
-        <span>Keep screen awake</span>
+        <span>Keep the screen on</span>
         <input id="keep-awake" type="checkbox" role="switch">
       </label>
       <p id="awake-hint" class="muted" hidden>Your phone didn’t allow this last time. The timer still keeps the right time.</p>
@@ -400,10 +400,10 @@
     </section>
     <section aria-labelledby="data-heading">
       <h2 id="data-heading">Your data</h2>
-      <p>What you type is saved on this phone.</p>
-      <p>If you sign in, it’s also copied to your account on Supabase, a database service. The person who runs this app can see that database.</p>
-      <p>If you’re signed in, a task’s title, any answer you give about it and its steps go to an AI service, through Vercel, to suggest steps. So does what you type to the coach.</p>
-      <p>Delete my data removes it all.</p>
+      <p>Without an account, your words stay on this phone.</p>
+      <p>With an account, your tasks, saved thoughts and timer history are also saved online, by a company called Supabase. The person who runs this app can read them.</p>
+      <p>With an account, a task’s name, your answers and its steps also go to an AI service, to suggest steps. So does what you write to the coach, and your task’s name. A company called Vercel passes it on.</p>
+      <p>Delete my data removes everything on this phone. If you are signed in, it also removes your account and online copy. It can’t take back words already sent to the AI. Other phones keep their copy.</p>
       <div class="stack">
         <button id="over-open" class="secondary" type="button">Start over</button>
         <button id="export" class="secondary" type="button">Export my data</button>
@@ -578,9 +578,11 @@
 
   <div id="close-outcome" class="rows">
     <button id="keep-going" class="primary" type="button" hidden>Keep going, 10 more minutes</button>
-    <button type="button" data-outcome="finished">I finished the task</button>
+    <button id="step-finished" type="button">I finished this step</button>
+    <button type="button" data-outcome="finished">I finished the whole task</button>
     <button type="button" data-outcome="progressed">I did some of it</button>
     <button type="button" data-outcome="stuck">I got stuck</button>
+    <button id="back-to-timer" class="quiet" type="button">Back to the timer</button>
   </div>
 
   <div id="close-finish" hidden>
@@ -607,11 +609,6 @@
       <button id="close-step-other" class="secondary" type="button"></button>
     </div>
   </form>
-
-  <div id="close-tick" class="stack" hidden>
-    <button id="tick-yes" class="primary" type="button">Yes, tick it off</button>
-    <button id="tick-no" class="secondary" type="button">Not yet</button>
-  </div>
 
   <div id="close-next" hidden>
     <img id="close-lotus" class="lotus" src="public/images/lotus.webp" alt="" width="240" height="168" hidden>
@@ -684,7 +681,7 @@
     <input id="account-email" type="email" autocomplete="username" autocapitalize="none" enterkeyhint="next">
     <label for="account-password">Password, at least 8 characters</label>
     <input id="account-password" type="password" autocomplete="current-password" enterkeyhint="done">
-    <p class="muted small">Tasks already on this phone are added to the account. The person who runs this app can read what syncs.</p>
+    <p class="muted small">Tasks on this phone will be saved online too. The person who runs this app can read them.</p>
     <p id="account-error" class="note" role="status"></p>
     <div class="pair">
       <button id="account-submit" class="primary" type="submit">Sign in</button>

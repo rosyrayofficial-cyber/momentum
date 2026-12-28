@@ -267,7 +267,7 @@ test('Every way of closing a session ends on a next card', async () => {
   assert.match(await text(page, '#next-step'), /\.$/);
   await page.tap('#next-start'); await page.tap('#done-for-now');
   await finish(page);
-  assert.equal(await text(page, '#close-heading'), 'You did it. Next up');
+  assert.equal(await text(page, '#close-heading'), 'Finished. Rest if you like.');
   assert.equal(await text(page, '#next-step'), 'Wash one plate.');
   await page.tap('#next-start'); await page.tap('#done-for-now');
   await finish(page);
@@ -402,7 +402,8 @@ test('Back during focus asks first; back closes sheets, then screens (13)', asyn
   assert.equal(await page.isVisible('#sheet-end'), true);
   await page.tap('#end-yes');
   assert.equal(await text(page, '#close-heading'), 'How did it go?');
-  await page.tap('#sheet-close [data-close]');               // changed their mind
+  await page.waitForTimeout(370);                            // a double tap is ignored
+  await page.tap('#back-to-timer');                          // changed their mind
   assert.equal(await page.isVisible('#screen-focus'), true);
   await page.tap('#done-for-now'); await finish(page); await page.tap('#next-later');
   await page.tap('[data-screen=tasks]'); await page.tap('#add-task');
@@ -544,6 +545,7 @@ test('Sounds: effects on and music off at first, and each switch works on its ow
 test('Sounds: a session picked up after reopening still chimes', async () => {
   const page = await phone({ init: fakeAudio });
   await page.tap('[data-example]'); await page.tap('#capture-save'); await page.tap('#steps-start');
+  await page.waitForTimeout(150);                    // the session is written in the background
   await page.reload();
   await heard(page);
   await page.tap('#step-done');
@@ -999,23 +1001,23 @@ test('Extra: steps within a task are shown one at a time and ticked off', async 
   await add(page, 'Write the report');
   await openScreen(page, 'tasks');
   await more(page, 'Edit the steps', 'Write the report');
+  // The editor shows the whole road, so editing it never wipes it.
+  assert.equal(await page.locator('#substep-list li').count(), 5);
   for (const step of ['Open the file', 'Type the title', 'Write one sentence']) {
     await page.fill('#substep-input', step); await page.tap('#substep-form button[type=submit]');
   }
   await page.getByRole('button', { name: 'Remove: Write one sentence' }).tap();
   await page.waitForTimeout(370);                   // nobody reads and undoes faster than that
   await page.locator('#substeps-undo button').tap();
-  assert.equal(await page.locator('#substep-list li').count(), 3);
+  assert.equal(await page.locator('#substep-list li').count(), 8);
   await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
   await openScreen(page, 'now');
-  assert.equal(await text(page, '#card-step'), 'Open the file');
-  assert.equal(await text(page, '#card-left'), 'Then 2 more steps.');
-  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]');
-  assert.equal(await text(page, '#close-heading'), 'Is that step done?');
-  await page.tap('#tick-yes');
-  assert.equal(await text(page, '#next-step'), 'Type the title');
+  assert.equal(await text(page, '#card-step'), 'Open the document and type the title.');
+  assert.equal(await text(page, '#card-left'), 'Then 7 more steps.');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('#step-finished');
+  await page.waitForFunction(() => document.querySelector('#next-step').textContent === 'Write three bullet points.');
   await page.tap('#next-later');
-  assert.equal(await text(page, '#card-left'), 'Then 1 more step.');
+  assert.equal(await text(page, '#card-left'), 'Then 6 more steps.');
   await openScreen(page, 'settings'); await page.tap('[data-pref=substeps]'); await openScreen(page, 'now');
   assert.equal(await text(page, '#card-step'), 'Open the document and type the title.');
   return page;
@@ -1080,7 +1082,7 @@ test('Built-in first steps fit the task, in English and Dutch', async () => {
     'Book train tickets': 'Open the booking app or website.', 'Finish the book': 'Open it and read one paragraph.',
     'Write the book report': 'Open the document and type the title.', 'Belastingaangifte': 'Open your tax website.',
     'Scriptie schrijven': 'Open the document and type the title.', 'Go to the gym': 'Put your gym clothes on.',
-    'It was a long week': 'Write down the very first bit.', 'Text the landlord': 'Open the message and type “Hi”.',
+    'It was a long week': 'Put what you need within reach.', 'Text the landlord': 'Open the message and type “Hi”.',
   };
   for (const [title, step] of Object.entries(cases)) assert.equal(shrink(title).step, step, title);
   for (const title of Object.keys(cases)) {
@@ -1150,7 +1152,7 @@ test('An example to tap, its steps, and “Let’s begin” starts the focus', a
   await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#next-later');
   await page.tap('#card-steps');
   assert.equal(await text(page, '#steps-progress'), '1 of 5 done');
-  assert.equal(await text(page, '#steps-start'), 'Carry on');
+  assert.equal(await text(page, '#steps-start'), 'Continue');
   await page.goBack();
   assert.equal(await page.isVisible('#screen-now'), true);
   return page;
@@ -1203,7 +1205,7 @@ test('A finished task is celebrated, and Continue brings back what’s next', as
   assert.equal(await text(page, '#celebrate-goal'), 'Write the report');
   assert.equal((await taskNamed(page, 'Write the report')).status, 'done', 'saved before anyone presses Continue');
   await page.tap('#celebrate [data-close]');
-  assert.equal(await text(page, '#close-heading'), 'You did it. Next up');
+  assert.equal(await text(page, '#close-heading'), 'Finished. Rest if you like.');
   assert.equal(await text(page, '#close-undo .undo-text'), 'Done.');
   // The back button closes a celebration the same way.
   await page.tap('#next-start'); await page.tap('#done-for-now'); await page.tap('[data-outcome=finished]');
@@ -1252,9 +1254,9 @@ test('Home: today’s plan lists up to three tasks, and the ring counts today', 
   assert.equal(await page.isVisible('#today-plan'), false);
   for (const title of ['Write the report', 'go to the gym', 'Make the bed', 'Do the dishes']) await add(page, title);
   assert.deepEqual(await page.locator('#today-list .plan-title').allInnerTexts(), ['Write the report', 'go to the gym', 'Make the bed']);
-  assert.equal(await text(page, '#today-text'), 'Your first small win is waiting');
+  assert.equal(await text(page, '#today-text'), 'Today is open');
   await page.press('#start', 'Enter'); await page.tap('#done-for-now'); await page.tap('[data-outcome=progressed]'); await page.tap('#next-later');
-  assert.equal(await text(page, '#today-text'), '1 of 3 small wins today');
+  assert.equal(await text(page, '#today-text'), '1 start today');
   await page.tap('#today-list li:nth-child(2) button');
   assert.equal(await text(page, '#steps-title'), 'go to the gym');
   return page;
@@ -1422,8 +1424,8 @@ test('Ticking your last own step asks you to check it, not to start again', asyn
   for (const step of ['Open the window', 'Make the bed']) {
     await page.fill('#substep-input', step); await page.tap('#substep-form button[type=submit]');
   }
-  await page.locator('#substep-list input').nth(0).tap();
-  await page.locator('#substep-list input').nth(1).tap();
+  const boxes = await page.locator('#substep-list input').count();
+  for (let i = 0; i < boxes; i++) { await page.locator('#substep-list input').nth(i).tap(); await page.waitForTimeout(100); }
   await page.goBack(); await page.waitForSelector('#sheet-substeps', { state: 'hidden' });
   await openScreen(page, 'now');
   assert.equal(await text(page, '#card-step'), 'Check that it’s finished.');
@@ -1515,7 +1517,7 @@ test('"There’s more to do" after the last step keeps one open step', async () 
   await page.waitForTimeout(500);                   // a double tap is ignored
   await page.tap('#close-step-other'); await page.tap('#next-later');
   assert.equal(await text(page, '#card-title'), 'Make the bed');
-  assert.equal(await page.isVisible('#card-step'), false);        // no made-up filler step
+  assert.equal(await text(page, '#card-step'), 'Write down what’s left.');      // never the task's name
   return page;
 });
 
@@ -1566,7 +1568,7 @@ test('Closing "What’s left?" never leaves the finished step on the card', asyn
   await page.tap('#finish-more');
   await page.tap('#sheet-close [data-close]');
   assert.equal(await text(page, '#card-title'), 'Make the bed');
-  assert.equal(await page.isVisible('#card-step'), false);
+  assert.equal(await text(page, '#card-step'), 'Write down what’s left.');
   return page;
 });
 
@@ -1587,6 +1589,40 @@ test('Template steps follow the rules: 7 words or fewer', async () => {
   const steps = [...source.matchAll(/(?:step: |DESK = |AWAY = |PHONE = )(['"])(.+?)\1[,;]/g)].map((m) => m[2]);
   assert.ok(steps.length >= 24, `${steps.length} found`);
   for (const step of steps) assert.ok(step.split(' ').length <= 7, step);
+});
+
+test('Review fix: closing “How did it go?” stops the timer, and an instant stop counts as nothing', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await page.press('#start', 'Enter'); await page.tap('#done-for-now');
+  await page.tap('#sheet-close [data-close]');
+  assert.equal(await page.isVisible('#screen-now'), true);
+  assert.ok((await stored(page, 'sessions'))[0].ended_at);
+  assert.equal(await text(page, '#today-text'), 'Today is open');
+  return page;
+});
+
+test('Review fix: danger typed as a step or a task is answered with help, and never saved', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await openScreen(page, 'tasks');
+  await more(page, 'Edit the steps', 'Write the report');
+  await page.fill('#substep-input', 'i just want to disappear'); await page.tap('#substep-form button[type=submit]');
+  assert.match(await text(page, '#substep-form'), /findahelpline\.com/);
+  assert.ok(!JSON.stringify(await stored(page, 'tasks')).includes('disappear'));
+  return page;
+});
+
+test('Review fix: an old Undo cannot bring back what “Delete my data” removed', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await openScreen(page, 'tasks');
+  await more(page, 'Delete', 'Write the report');
+  await openScreen(page, 'settings'); await page.tap('#delete-open'); await page.tap('#delete-yes');
+  await page.waitForSelector('#card-empty:not([hidden])');
+  assert.equal(await page.locator('.undo:not([hidden])').count(), 0);
+  assert.equal((await stored(page, 'tasks')).length, 0);
+  return page;
 });
 
 test('The offline copy lists every file, and JavaScript is under 80 KB', async () => {

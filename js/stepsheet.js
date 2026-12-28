@@ -6,6 +6,7 @@
 
 import { $, announce, closeSheet, growField, openSheet, openSheetId } from './ui.js';
 import { checkTyped, hideStepCheck } from './stepcheck.js';
+import { inCrisis, showCare } from './care.js';
 
 const HINT = 'Something you can do right now, in a few words.';
 let onSave = () => {};
@@ -75,7 +76,7 @@ export function setUpStepSheet() {
   $('step-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const text = $('step-input').value.trim();
-    if (!text) { $('step-input').focus(); return; }
+    if (inCrisis(text)) { showCare($('step-form'), text); return; }
     const answer = onAnswer;
     if (answer) { onAnswer = null; answer(text); return; }
     checkTyped($('step-input'), taskTitle, (step) => {

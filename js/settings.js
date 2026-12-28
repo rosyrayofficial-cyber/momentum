@@ -3,6 +3,8 @@
 import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js';
 import * as store from './store.js';
 import * as cloud from './cloud.js';
+import { dropUndo } from './undo.js';
+import { forgetTyped } from './account.js';
 import { deleteEverything, startOver } from './sync.js';
 import { renderAccount, setUpAccount } from './account.js';
 import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js';
@@ -81,13 +83,16 @@ async function exportData() {
 }
 
 // This phone has synced before but isn't signed in any more.
-const hasAccountElsewhere = () => !cloud.account() && Boolean(store.prefs.get('owner'));
+const hasAccountElsewhere = () => !cloud.account() && Boolean(store.prefs.get('hadAccount') || store.prefs.get('owner'));
 
 async function deleteData() {
   closeSheet();
   const onlyPhone = hasAccountElsewhere();
+  dropUndo();
   try {
     await deleteEverything();
+    if (onlyPhone) store.prefs.set('hadAccount', true);       // the account is still there
+    forgetTyped();
     show('now');
     note('card-note', onlyPhone ? 'Deleted from this phone.' : 'Everything is deleted.');
   } catch (error) {
@@ -100,6 +105,7 @@ async function deleteData() {
 
 async function beginAgain() {
   closeSheet();
+  dropUndo();
   try {
     await startOver();
     location.reload();            // nothing left over in memory, just like a first visit

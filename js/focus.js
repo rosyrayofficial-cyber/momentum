@@ -1,6 +1,6 @@
 // Focus: one step, a ring that empties as the time passes, and two ways out.
 
-import { $, announce, closeSheet, defineScreen, el, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
+import { $, announce, closeSheet, defineScreen, el, needWords, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
 import { createMountain } from './mountain.js';
 import { celebrateStep, snapshot } from './completion.js';
 import * as store from './store.js';
@@ -9,7 +9,7 @@ import { allowSleep, keepAwake } from './wakelock.js';
 import { openClose, openFinish, timeRanOut } from './close.js';
 import { signalEnd, signalStart } from './sound.js';
 import { following, position, prepare, progressOf } from './chain.js';
-import { inCrisis, showCare } from './care.js';
+import { clearCare, inCrisis, showCare } from './care.js';
 import { dropUndo, offerUndo } from './undo.js';
 
 // Said under the ring. A new one for each step.
@@ -21,7 +21,7 @@ let timeUp = false;
 let mountain = null;
 let climbDelay = 0;          // while the completion veil is up, the ribbon waits
 
-export function startFocus(task, minutes = store.prefs.get('minutes', SESSION_MINUTES)) {
+export function startFocus(task, minutes = task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES)) {
   signalStart();          // first, while we're still inside the tap that allows sound
   dropUndo();
   resumeFocus(store.startSession(task, minutes));
@@ -106,8 +106,9 @@ async function stepDone() {
 
   const [before, count] = [mine.step, doneCount()];
   const [was, ghost] = [progressOf(task).done, snapshot(document.querySelector('.focus-text'))];
+  const outcome = mine.outcome;
   const undo = next.apply();
-  store.updateSession(mine, { step: store.stepOf(task) });
+  store.updateSession(mine, { step: store.stepOf(task), outcome: 'progressed' });      // real work, however it ends
   setCount(mine, count + 1);
   climbDelay = 1000;
   render();
@@ -121,7 +122,7 @@ async function stepDone() {
   announce(`Next step: ${heading.textContent}`);
   offerUndo('Step done.', 6, () => {
     undo();
-    store.updateSession(mine, { step: before });
+    store.updateSession(mine, { step: before, outcome });
     setCount(mine, count);
   });
   prepare(task);
@@ -174,17 +175,17 @@ export function setUpFocus() {
   $('end-yes').addEventListener('click', () => openClose(session));
 
   $('park-open').addEventListener('click', () => {
-    $('park-text').value = '';
     $('park-status').textContent = '';
-    $('park-care').hidden = true;
+    clearCare($('park-form'));
     openSheet('sheet-park', { focus: $('park-text') });
   });
   $('park-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const text = $('park-text').value.trim();
-    if (!text) { $('park-text').focus(); return; }
-    if (inCrisis(text)) { showCare($('park-care')); return; }
+    if (!text) { needWords($('park-text')); return; }
+    if (inCrisis(text)) { showCare($('park-form'), text); return; }
     store.parkThought(text, session);
+    $('park-text').value = '';
     closeSheet();
     note('focus-note', 'Saved. Back to the task.');
   });

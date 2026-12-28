@@ -4,6 +4,7 @@
 import { el, growField } from './ui.js';
 import { checkStep } from './core.js';
 import { smallerStep } from './steps.js';
+import { clearCare, inCrisis, showCare } from './care.js';
 
 function boxFor(input) {
   let box = input.form.querySelector('.warn');
@@ -27,11 +28,13 @@ function boxFor(input) {
 export function hideStepCheck(input) {
   const box = input.form?.querySelector('.warn');
   if (box) box.hidden = true;
+  if (input.form) clearCare(input.form);
 }
 
 export function checkTyped(input, title, onAccept) {
   const { step, error, warning } = checkStep(input.value);
   const box = boxFor(input);
+  if (inCrisis(input.value)) { box.hidden = true; showCare(input.form, input.value); return; }
   if (!error && !warning) {
     box.hidden = true;
     onAccept(step);

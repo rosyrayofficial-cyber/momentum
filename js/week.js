@@ -36,7 +36,7 @@ function chart(days, minutes, example) {
 }
 
 function render() {
-  const sessions = store.endedSessions();
+  const sessions = store.countedSessions();
   const example = sessions.length === 0;
   const week = lastSevenDays(sessions).map((day, back) => ({ ...day, back }));
   const inWeek = new Set(week.map((day) => dayKey(day.date)));
@@ -70,7 +70,7 @@ function render() {
   number('stat-done', example ? EXAMPLE.finished : finished.size, 'task finished', 'tasks finished');
   $('stat-done').parentElement.hidden = !example && !finished.size;     // a zero is never counted out loud
   // A run is shown once there is one. A broken run is never mentioned.
-  if (run > 1) number('stat-days', run, 'day streak', 'day streak');          // one rest day a week is free
+  if (run > 1 && store.prefs.get('streak', false)) number('stat-days', run, 'day streak', 'day streak');   // one rest day a week is free
   else number('stat-days', active, 'active day', 'active days');
   $('chart').toggleAttribute('hidden', !total);                // no bars, no empty frame
   chart(oldestFirst, minutes, example);

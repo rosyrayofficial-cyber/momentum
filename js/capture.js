@@ -1,14 +1,14 @@
 // Capture: type one thing, save it, then agree on a small first step.
 // The task is saved before the AI is asked, so nothing ever waits for it.
 
-import { $, closeSheet, openSheet, openSheetId, refresh } from './ui.js';
+import { $, closeSheet, needWords, note, openSheet, openSheetId, refresh, show } from './ui.js';
 import * as store from './store.js';
 import { shrink } from './steps.js';
 import { askForStep } from './stepsheet.js';
 import { aiState, suggest } from './ai.js';
 import { askPlan } from './plan.js';
 import { openSteps } from './breakdown.js';
-import { inCrisis, showCare } from './care.js';
+import { careMessage, clearCare, inCrisis, showCare } from './care.js';
 
 let fromThought = null;     // set when a parked thought is becoming a task
 
@@ -25,9 +25,10 @@ let busy = false;
 
 export function openCapture({ thought = null, title = '' } = {}) {
   fromThought = thought;
-  $('capture-title').value = (thought?.text ?? title).slice(0, 120);
+  // With nothing to put in it, whatever was half typed last time is still there.
+  if (thought || title) $('capture-title').value = (thought?.text ?? title).slice(0, 120);
   $('capture-shrink').checked = true;
-  $('capture-care').hidden = true;
+  clearCare($('capture-form'));
   privacyLine();
   openSheet('sheet-capture', { focus: $('capture-title') });
 }
@@ -36,12 +37,21 @@ async function save(event) {
   event.preventDefault();
   if (busy) return;
   const title = $('capture-title').value.trim();
-  if (!title) { $('capture-title').focus(); return; }
-  if (inCrisis(title)) { showCare($('capture-care')); return; }       // never a task, never sent
+  if (!title) { needWords($('capture-title')); return; }
+  if (inCrisis(title)) { showCare($('capture-form'), title); return; }       // never a task, never sent
 
-  const task = store.addTask(title);
+  const same = [...store.openTasks(), ...store.parkedTasks()].find((task) => task.title.toLowerCase() === title.toLowerCase());
+  const task = same ?? store.addTask(title);
   if (fromThought) store.resolveThought(fromThought, 'task');
   fromThought = null;
+  $('capture-title').value = '';
+  if (same) {
+    store.makeCurrent(same);
+    closeSheet();
+    show('now');
+    note('card-note', 'You already had this one. It’s here.');
+    return;
+  }
 
   if (!$('capture-shrink').checked) {
     // Shrink is off, so the title itself is the step.
@@ -63,6 +73,16 @@ async function save(event) {
   const answer = await Promise.race([suggest(title), late]);
   busy = false;
   $('capture-save').textContent = 'Show my first step';
+  // The AI read danger in words the phone's own check missed: it isn't kept as a task.
+  if (answer.care) {
+    store.deleteTask(task);
+    store.purge(task.id);
+    refresh();
+    if (openSheetId() !== 'sheet-capture') return;
+    $('capture-title').value = title;
+    showCare($('capture-form'), title);
+    return;
+  }
   if (answer.step) {
     store.updateTask(task, { first_step: answer.step, size_estimate: answer.minutes, cue: answer.cue ?? null });
   }
@@ -94,7 +114,9 @@ function propose(task, standard, notes = '', first = null) {
   if (!first) sheet.say('Looking for a better step…');
   (first ? Promise.resolve(first) : suggest(task.title, notes)).then((answer) => {
     if (!sheet.open()) return;
-    if (answer.step) {
+    if (answer.care) {
+      sheet.say(careMessage(notes));
+    } else if (answer.step) {
       sheet.offer(answer.step, () => {
         store.updateTask(task, { first_step: answer.step, size_estimate: answer.minutes, cue: answer.cue ?? null });
         refresh();
@@ -114,6 +136,6 @@ function propose(task, standard, notes = '', first = null) {
 
 export function setUpCapture() {
   $('capture-form').addEventListener('submit', save);
-  $('capture-title').addEventListener('input', () => { $('capture-care').hidden = true; });
+  $('capture-title').addEventListener('input', () => clearCare($('capture-form')));
   $('capture-shrink').addEventListener('change', privacyLine);
 }

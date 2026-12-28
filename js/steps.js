@@ -3,7 +3,7 @@
 
 const DESK = 'Stand up and open the laptop.';
 const AWAY = 'Stand up and go where it happens.';
-const PHONE = 'Pick up your phone.';
+const PHONE = 'Go to your home screen.';
 
 // English and Dutch words. The first pattern that matches the title wins, so order matters:
 // what you do (cancel, return, send) comes before what it is about (gym, shoes, report).
@@ -56,7 +56,7 @@ const TEMPLATES = [
   { match: /\b(guitar|piano|violin|gitaar)\b/i, step: 'Pick up your instrument.', minutes: 2, wayIn: AWAY },
   { match: /\b(presentation|slides?|deck|powerpoint|keynote|presentatie)\b/i, step: 'Open the slides and type one title.', minutes: 3, wayIn: DESK },
   { match: /\b(cv|resume|résumé)\b/i, step: 'Open your old CV.', minutes: 2, wayIn: DESK },
-  { match: /\b(send|submit|upload|hand in|inleveren|versturen|opsturen|indienen)\b/i, step: 'Find the file you need to send.', minutes: 3, wayIn: DESK },
+  { match: /^(?!.*\b(tax|belasting)).*\b(send|submit|upload|hand in|inleveren|versturen|opsturen|indienen)\b/i, step: 'Find the file you need to send.', minutes: 3, wayIn: DESK },
   { match: /\b(book|reserve|boeken|reserveren)\b(?! (report|review|chapter))(?!$)/i, step: 'Open the booking app or website.', minutes: 2, wayIn: PHONE },
   { match: /\b(passport|paspoort)\b/i, step: 'Take out your old passport.', minutes: 3, wayIn: AWAY },
   { match: /\b(apply|application|form|register|sign up|aanvragen|inschrijven|formulier)\b/i, step: 'Open the form and type your name.', minutes: 3, wayIn: DESK },
@@ -86,13 +86,13 @@ const TEMPLATES = [
   { match: /\b(maths?|wiskunde|biology|bio|chemistry|physics|coursework)\b/i, step: 'Open your notes to the first page.', minutes: 2, wayIn: AWAY },
   { match: /\b(plan|ideas?|think|decide|prepare|brainstorm|project|nadenken|voorbereiden|plannen)\b/i, step: 'Write three bullet points.', minutes: 4, wayIn: DESK },
 ];
-const FALLBACK = { step: 'Write down the very first bit.', minutes: 1, wayIn: AWAY };
+const FALLBACK = { step: 'Put what you need within reach.', minutes: 2, wayIn: AWAY };
 
 // The steps that follow each first step, so the chain carries on without the AI.
 const THEN = {
   "Start a new email.": ["Type who it’s for.", "Write one line: what you need.", "Add anything they must know.", "Press send."],
   "Put your gym clothes on.": ["Put your shoes on.", "Fill a water bottle.", "Pick up your keys and phone.", "Go to where you’ll exercise.", "Do two easy minutes.", "Do your first real exercise."],
-  "Open your tax website.": ["Log in.", "Find what it asks for.", "Get one document it needs.", "Fill in one section.", "Fill in the rest.", "Check it and send it."],
+  "Open your tax website.": ["Log in.", "Find what it asks for.", "Get one document it needs.", "Fill in one section.", "Fill in one more section.", "Check it and send it."],
   "Get the paint and brush.": ["Open the tin.", "Paint one strip.", "Paint the next strip.", "Wash the brush."],
   "Open your photo app.": ["Delete five bad ones.", "Make one album.", "Move ten photos into it."],
   "Write down one reason.": ["Write two more reasons.", "Write the amount you want.", "Ask for a meeting."],
@@ -158,7 +158,7 @@ const THEN = {
   "Put the open bag on the bed.": ["Put in underwear and socks.", "Put in clothes for each day.", "Pack your toothbrush and charger.", "Close the bag."],
   "Put the tools on the table.": ["Look at what’s wrong.", "Do the first small fix.", "Test if it works.", "Put the tools away."],
   "Write three bullet points.": ["Pick the most important one.", "Write the first thing to do.", "Do that thing for two minutes."],
-  "Write down the very first bit.": ["Get what you need for that.", "Do that bit.", "Write down the next bit.", "Do that one too."],
+  "Put what you need within reach.": ["Do the easiest part for two minutes.", "Write one line: what comes next?", "Do what your line says."],
 };
 
 const templateFor = (title) => TEMPLATES.find((template) => template.match.test(title)) ?? FALLBACK;
@@ -176,27 +176,27 @@ export function chainFor(title) {
 
 // Smaller ways into the first step of each kind of task.
 const SMALL = {
-  "Start a new email.": ["Open your mail app.", "Pick up your phone."],
+  "Start a new email.": ["Open your mail app.", "Go to your home screen."],
   "Put your gym clothes on.": ["Get your gym clothes out.", "Open the drawer they’re in."],
-  "Search the company name on your phone.": ["Pick up your phone.", "Unlock your phone."],
+  "Search the company name on your phone.": ["Open your internet app.", "Go to your home screen."],
   "Put the item by the door.": ["Pick up the item.", "Look for the item."],
-  "Open the message and type “Hi”.": ["Open the message. Just read it.", "Pick up your phone."],
-  "Search the clinic name on your phone.": ["Open your search app.", "Pick up your phone."],
-  "Open your contacts and find them.": ["Open your contacts.", "Pick up your phone."],
+  "Open the message and type “Hi”.": ["Open the message. Just read it.", "Go to your home screen."],
+  "Search the clinic name on your phone.": ["Open your internet app.", "Go to your home screen."],
+  "Open your contacts and find them.": ["Open your contacts.", "Go to your home screen."],
   "Get the paint and brush.": ["Get only the brush.", "Look for the paint."],
-  "Open your photo app.": ["Find the photo app icon.", "Pick up your phone."],
+  "Open your photo app.": ["Find the photo app icon.", "Go to your home screen."],
   "Write down one reason.": ["Write only the word “Raise”.", "Open a blank note."],
   "Put one paper on the table.": ["Touch the pile of papers.", "Find where the papers are."],
-  "Open the booking app or website.": ["Unlock your phone.", "Pick up your phone."],
+  "Open the booking app or website.": ["Open your internet app.", "Go to your home screen."],
   "Put the books by the door.": ["Pick up one book.", "Look for one book."],
-  "Find the pickup code.": ["Open your email.", "Pick up your phone."],
+  "Find the pickup code.": ["Open your email.", "Go to your home screen."],
   "Open the file you want printed.": ["Open the folder it’s in.", "Sit down at the computer."],
   "Find a card and a pen.": ["Find a pen.", "Open the drawer."],
   "Put the letter by the door.": ["Pick up the letter.", "Look for the letter."],
   "Open it and read one paragraph.": ["Read just one sentence.", "Put it on your lap."],
-  "Write down the first thing to buy.": ["Open a blank note.", "Pick up your phone."],
+  "Write down the first thing to buy.": ["Open a blank note.", "Go to your home screen."],
   "Open the form and type your name.": ["Just open the form.", "Sit down at the computer."],
-  "Open your banking app.": ["Find the bank app icon.", "Pick up your phone."],
+  "Open your banking app.": ["Find the bank app icon.", "Go to your home screen."],
   "Open the bill and find the amount.": ["Just open the bill.", "Look for the bill."],
   "Pick up the charger.": ["Look for the charger.", "Stand up."],
   "Find your identity card.": ["Pick up your wallet.", "Look for your wallet."],
@@ -212,13 +212,13 @@ const SMALL = {
   "Put the clean washing on the bed.": ["Pick up one piece.", "Walk to the washing."],
   "Set up the ironing board.": ["Get out the iron.", "Walk to the ironing board."],
   "Take one thing out of it.": ["Open its door.", "Stand up."],
-  "Search the hairdresser on your phone.": ["Open your search app.", "Pick up your phone."],
+  "Search the hairdresser on your phone.": ["Open your internet app.", "Go to your home screen."],
   "Take out your licence.": ["Pick up your wallet.", "Look for your wallet."],
-  "Open the contract.": ["Find the contract file.", "Pick up your phone."],
-  "Find your insurance papers.": ["Open your email.", "Pick up your phone."],
-  "Search a garage on your phone.": ["Open your map app.", "Pick up your phone."],
+  "Open the contract.": ["Find the contract file.", "Go to your home screen."],
+  "Find your insurance papers.": ["Open your email.", "Go to your home screen."],
+  "Search a garage on your phone.": ["Open your map app.", "Go to your home screen."],
   "Plug in the device.": ["Find the charger.", "Pick up the device."],
-  "Take one photo of it.": ["Put it on the table.", "Pick up your phone."],
+  "Take one photo of it.": ["Put it on the table.", "Go to your home screen."],
   "Sit down and close your eyes.": ["Just sit down.", "Breathe out once."],
   "Pick up your instrument.": ["Walk over to it.", "Look at it."],
   "Open the slides and type one title.": ["Just open the slides.", "Open the laptop."],
@@ -238,23 +238,31 @@ const SMALL = {
   "Put away the five nearest things.": ["Put away one thing.", "Pick up one thing."],
   "Put your shoes on.": ["Put one shoe by your foot.", "Look for your shoes."],
   "Open the fridge and look inside.": ["Walk to the fridge.", "Stand up."],
-  "Open the shop on your phone.": ["Unlock your phone.", "Pick up your phone."],
+  "Open the shop on your phone.": ["Open your internet app.", "Go to your home screen."],
   "Put one ingredient on the counter.": ["Open the fridge.", "Walk to the kitchen."],
   "Put the open bag on the bed.": ["Find your bag.", "Stand up."],
   "Put the tools on the table.": ["Pick up one tool.", "Look for the tools."],
   "Write three bullet points.": ["Write just one word.", "Open a blank note."],
-  "Write down the very first bit.": ["Write just one word.", "Open a blank note."],
+  "Put what you need within reach.": ["Get just one thing you need.", "Stand up."],
   "Open your tax website.": ["Just open your browser.", "Open the laptop."],
 };
-// For any step further down a chain.
-const TINIER = ['Do just ten seconds of it.', 'Only get ready to do it.'];
+// For any step further down a chain: two smaller things to do, chosen by how it begins.
+const ANY = [
+  [/^(write|type|add|note|enter|fill)\b/i, 'Write just the first word.', 'Find where you’ll write it.'],
+  [/^(read|check|look|find)\b/i, 'Look at only the first part.', 'Find where it is.'],
+  [/^(call|press|send|pay|post|submit|book)\b/i, 'Find the button. Don’t press yet.', 'Look at it once.'],
+  [/^(walk|go|step|take|get)\b/i, 'Stand up.', 'Put your feet on the floor.'],
+  [/^(wash|wipe|clean|mow|iron|paint|vacuum|fold|throw|put|sort)\b/i, 'Do just one small piece.', 'Touch the first thing.'],
+  [/./, 'Do only the first tiny bit.', 'Touch what you’d use first.'],
+];
 const LAST = 'Just look at it for ten seconds.';
 
 // The steps behind "Make it smaller". Each one is smaller than the last,
 // and all of them are about the step the person is actually on.
 export function frozenSteps(title, currentStep) {
   const first = templateFor(title).step;
-  return [...(!currentStep || currentStep === first ? SMALL[first] : TINIER), LAST];
+  if (!currentStep || currentStep === first) return [...SMALL[first], LAST];
+  return [...ANY.find(([begins]) => begins.test(currentStep)).slice(1), LAST];
 }
 
 // One size smaller than the step that didn't work. `base` is the step it started from.

@@ -63,6 +63,7 @@ function deviceId() {
 // field_times records when each field last changed, for "last write wins, per field".
 // dirty marks a record that hasn't reached the account yet.
 function change(table, record, fields) {
+  if (!tables[table].includes(record)) return record;    // deleted or signed out since: it stays gone
   const now = new Date().toISOString();
   for (const [name, value] of Object.entries(fields)) {
     if (record[name] === value) continue;
@@ -174,18 +175,6 @@ export function afterTicking(task) {
   if (steps.length && steps.every((step) => step.done)) change('tasks', task, { first_step: FINISH_STEP, size_estimate: 1, frozen_step: null });
 }
 
-// Puts new words on the step that's showing.
-export function setStep(task, text) {
-  const current = openSubstep(task);
-  change('tasks', task, {
-    frozen_step: null,
-    size_estimate: null,
-    ...(current
-      ? { substeps: task.substeps.map((step) => (step === current ? { ...step, text } : step)) }
-      : { first_step: text }),
-  });
-}
-
 // ---------- Sessions ----------
 
 export function startSession(task, minutes) {
@@ -213,7 +202,11 @@ export const updateSession = (session, fields) => change('sessions', session, fi
 export const endedSessions = () => tables.sessions.filter((session) => session.ended_at);
 export const doneSessions = () => endedSessions().filter((session) => session.outcome);      // and answered
 export const startedOn = (day) => tables.sessions.some((session) => dayKey(new Date(session.started_at)) === day);
-export const startsOn = (day) => tables.sessions.filter((session) => dayKey(new Date(session.started_at)) === day).length;
+// A real start: something got done, or at least a minute was spent. A tap on Start and
+// straight back out again isn't counted as anything.
+export const counted = (session) => session.outcome === 'finished' || session.outcome === 'progressed' || session.actual_minutes >= 1;
+export const countedSessions = () => endedSessions().filter(counted);
+export const startsOn = (day) => countedSessions().filter((session) => dayKey(new Date(session.started_at)) === day).length;
 
 // A session with no end is still running, even if the app was closed in between.
 // Only this phone's sessions count: one running on another phone must not take over here.
@@ -294,7 +287,7 @@ export async function clearData() {
 
 // A brand new start that stays signed in: the records and settings go, the account stays.
 export async function startOver() {
-  const kept = ['auth', 'owner', 'deviceId'].map((key) => [key, prefs.get(key)]);
+  const kept = ['auth', 'owner', 'hadAccount', 'deviceId'].map((key) => [key, prefs.get(key)]);
   await deleteAll();
   for (const [key, value] of kept) if (value !== null) prefs.set(key, value);
 }
