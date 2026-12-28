@@ -4,7 +4,7 @@ None of these have been run on a real phone. The browser tests cover most of the
 iOS behaves. Tick what works and write down what doesn't.
 
 **First, get the new version:** open the app, wait about ten seconds, switch to another app and back.
-**Profile → Your data** should say **Version 25** at the bottom. The home-screen icon stays the old
+**Profile → Your data** should say **Version 26** at the bottom. The home-screen icon stays the old
 one. Removing and adding the app again shows the new icon, but it deletes the tasks saved on the
 phone, so sign in or export first.
 

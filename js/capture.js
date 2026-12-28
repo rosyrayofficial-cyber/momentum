@@ -1,11 +1,11 @@
 // Adding a task by typing: one field, one button. The task is saved before the AI is
 // asked for a better first step, so nothing ever waits on it.
 
-import { $, announce, closeSheet, needWords, note, openSheet, openSheetId, refresh, show } from './ui.js';
-import * as store from './store.js';
-import { shrink } from './steps.js';
-import { aiState, suggest } from './ai.js';
-import { clearCare, inCrisis, showCare } from './care.js';
+import { $, announce, closeSheet, needWords, note, openSheet, openSheetId, refresh, show } from './ui.js?v=26';
+import * as store from './store.js?v=26';
+import { shrink } from './steps.js?v=26';
+import { aiState, suggest } from './ai.js?v=26';
+import { clearCare, inCrisis, showCare } from './care.js?v=26';
 
 const LONGEST_WAIT = 4000;
 let busy = false;

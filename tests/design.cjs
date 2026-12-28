@@ -121,6 +121,21 @@ test('Copy: nothing calls the person a procrastinator', () => {
   assert.deepEqual(bad, []);
 });
 
+// An iPhone keeps code files in memory by address. Without the release number it can put an old file
+// into a new page, which then shows nothing at all. tools/version.py writes the numbers.
+test('Every code and style file is asked for by release number', () => {
+  const number = read('js/version.js').match(/VERSION = (\d+)/)[1];
+  assert.ok(read('sw.js').includes(`'momentum-${number}'`), 'sw.js and js/version.js disagree');
+  for (const file of fs.readdirSync(path.join(ROOT, 'js'))) {
+    for (const [, target] of read(`js/${file}`).matchAll(/\b(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+      assert.ok(target.endsWith(`.js?v=${number}`), `js/${file} asks for ${target}`);
+    }
+  }
+  const asked = [...read('index.html').matchAll(/\b(?:href|src)="((?:js|css)\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(asked.length > 20);
+  for (const ref of asked) assert.ok(ref.endsWith(`?v=${number}`), ref);
+});
+
 let failed = 0;
 for (const { name, run } of tests) {
   try { run(); console.log(`pass  ${name}`); }

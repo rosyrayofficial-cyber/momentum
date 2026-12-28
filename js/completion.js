@@ -1,8 +1,8 @@
 // The moment a step is done: a hand-drawn burst and two words. It lasts a second and
 // a half and never blocks a tap.
 
-import { el } from './ui.js';
-import { play } from './sound.js';
+import { el } from './ui.js?v=26';
+import { play } from './sound.js?v=26';
 
 const LASTS = 1500;
 const NS = 'http://www.w3.org/2000/svg';

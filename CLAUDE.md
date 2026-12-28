@@ -32,6 +32,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
 ## Working here
 
 - Commit straight to `main`.
-- Raise `VERSION` in `sw.js` whenever an app file changes, and list new files there.
-- `npm test`, and `npm run test:sync` (needs Postgres and PostgREST).
+- Whenever an app file changes: `python3 tools/version.py N` (the next number), and list new files in
+  `sw.js`. It numbers every code and style address; without that an iPhone can show an empty page.
+- `npm test`, `npm run test:sync` (needs Postgres and PostgREST), and `npm run test:safari` before
+  publishing (needs `webkit2gtk-driver` and `xvfb`): updating is only safe if this passes.
 - Never say a test passed on a real phone unless the owner ran it.

@@ -1,18 +1,18 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js';
-import * as store from './store.js';
-import { setUpNow } from './now.js';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js';
-import { setUpCapture } from './capture.js';
-import { setUpTasks } from './tasks.js';
-import { applyMotion, setUpSettings } from './settings.js';
-import { setUpSound } from './sound.js';
-import { setUpInstall } from './install.js';
-import { startSync } from './sync.js';
-import { setUpUndo } from './undo.js';
-import { introDue, setUpIntro, showIntro } from './intro.js';
-import { setUpVoice } from './voice.js';
+import { $, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=26';
+import * as store from './store.js?v=26';
+import { setUpNow } from './now.js?v=26';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=26';
+import { setUpCapture } from './capture.js?v=26';
+import { setUpTasks } from './tasks.js?v=26';
+import { applyMotion, setUpSettings } from './settings.js?v=26';
+import { setUpSound } from './sound.js?v=26';
+import { setUpInstall } from './install.js?v=26';
+import { startSync } from './sync.js?v=26';
+import { setUpUndo } from './undo.js?v=26';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=26';
+import { setUpVoice } from './voice.js?v=26';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -53,6 +53,7 @@ if (running && !closeForgotten(running)) resumeFocus(running);
 // The first visit only. Never if storage didn't answer: there may be tasks we can't see yet.
 else if (loaded && introDue()) showIntro();
 else show('now', { moveFocus: false });
+$('boot').remove();                  // the app has started
 
 store.whenOtherTabChanges(refresh);
 

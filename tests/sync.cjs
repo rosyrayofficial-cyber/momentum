@@ -411,10 +411,12 @@ async function capture(page, title) {
 }
 const offered = (page, text) => within10s(page, '#step-ai-text', text);
 const added = async (page) => page.waitForSelector('#sheet-capture', { state: 'hidden', timeout: 10_000 });
-const stepFor = (page, title) => page.evaluate(async (wanted) => {
-  const store = await import('./js/store.js');
+const RELEASE = fs.readFileSync(path.join(ROOT, 'js/version.js'), 'utf8').match(/VERSION = (\d+)/)[1];
+// The same address the app uses, or the test would get its own empty copy of the store.
+const stepFor = (page, title) => page.evaluate(async ([wanted, release]) => {
+  const store = await import(`./js/store.js?v=${release}`);
   return store.stepOf(store.openTasks().find((task) => task.title === wanted));
-}, title);
+}, [title, RELEASE]);
 const userId = (email) => psql(`select id from auth.users where email = ${quote(email)}`);
 const tokenFor = (email) => sessionFor(userId(email), email).access_token;
 const shrinkAs = (token, body) => fetch(`${origin}/api/functions/v1/shrink`, {

@@ -1,15 +1,15 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out.
 // Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js';
-import { celebrateStep, clearCelebration } from './completion.js';
-import { finishTask } from './celebration.js';
-import * as store from './store.js';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js';
-import { allowSleep, keepAwake } from './wakelock.js';
-import { pulse, signalEnd, signalStart, unlockSound } from './sound.js';
-import { addOneMore, following, position, prepare, progressOf } from './chain.js';
-import { dropUndo, offerUndo } from './undo.js';
+import { $, announce, closeSheet, defineScreen, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js?v=26';
+import { celebrateStep, clearCelebration } from './completion.js?v=26';
+import { finishTask } from './celebration.js?v=26';
+import * as store from './store.js?v=26';
+import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=26';
+import { allowSleep, keepAwake } from './wakelock.js?v=26';
+import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=26';
+import { addOneMore, following, position, prepare, progressOf } from './chain.js?v=26';
+import { dropUndo, offerUndo } from './undo.js?v=26';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent

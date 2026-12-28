@@ -862,6 +862,21 @@ test('Swiping a sheet down closes it', async () => {
   return page;
 });
 
+test('If the app can’t start, it says so and offers another try instead of an empty screen', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  let broken = true;
+  await context.route('**/js/ui.js*', (route) => (broken ? route.abort() : route.continue()));
+  await page.goto(base);
+  await page.waitForSelector('#boot-again', { state: 'visible', timeout: 15_000 });
+  assert.match(await page.locator('#boot-text').innerText(), /didn’t open\. Your tasks are safe\./);
+  broken = false;
+  await page.tap('#boot-again');
+  await page.waitForSelector('main:not([hidden])');
+  assert.equal(await page.locator('#boot').count(), 0, 'gone once the app has started');
+  await context.close();
+});
+
 // ---------- Data ----------
 
 test('Profile shows the same version the offline copy was built from', async () => {

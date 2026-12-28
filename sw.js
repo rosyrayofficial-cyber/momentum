@@ -1,9 +1,9 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-25';
+const VERSION = 'momentum-26';
 
-const SHELL = [
+const FILES = [
   './',
   'manifest.webmanifest',
   'css/tokens.css',
@@ -21,6 +21,7 @@ const SHELL = [
   'js/account.js',
   'js/ai.js',
   'js/app.js',
+  'js/boot.js',
   'js/capture.js',
   'js/care.js',
   'js/celebration.js',
@@ -51,6 +52,11 @@ const SHELL = [
   'js/week.js',
 ];
 
+// Code and styles are asked for by release number. An iPhone keeps them in memory by address, so
+// without the number an old file can end up in a new page, which then shows nothing.
+const NUMBER = Number(VERSION.split('-')[1]);
+const SHELL = FILES.map((file) => (/\.(js|css)$/.test(file) ? `${file}?v=${NUMBER}` : file));
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
@@ -62,10 +68,13 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const name of await caches.keys()) {
-      if (name.startsWith('momentum-') && name !== VERSION) await caches.delete(name);
-    }
+    const old = (await caches.keys()).filter((name) => name.startsWith('momentum-') && name !== VERSION);
+    for (const name of old) await caches.delete(name);
     await self.clients.claim();
+    // Releases before 26 could leave an iPhone on an empty page. Load open pages once more.
+    if (old.some((name) => Number(name.split('-')[1]) < 26)) {
+      for (const page of await self.clients.matchAll({ type: 'window' })) page.navigate(page.url).catch(() => {});
+    }
   })());
 });
 
@@ -75,7 +84,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const page = event.request.mode === 'navigate' && url.pathname === new URL('./', location).pathname;
-    const saved = await cache.match(page ? './' : event.request, { ignoreSearch: true });
+    const saved = await cache.match(page ? './' : event.request);
     return saved ?? fetch(event.request);
   })());
 });

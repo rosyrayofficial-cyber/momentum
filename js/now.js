@@ -1,14 +1,14 @@
 // Home does one thing: it shows the next step and starts it. With no task yet,
 // it asks for one.
 
-import { $, announce, defineScreen } from './ui.js';
-import { SESSION_MINUTES } from './timer.js';
-import * as store from './store.js';
-import { asClause, frozenSteps, smallerStep } from './steps.js';
-import { position } from './chain.js';
-import { openCapture } from './capture.js';
-import { startFocus } from './focus.js';
-import { openVoice } from './voice.js';
+import { $, announce, defineScreen } from './ui.js?v=26';
+import { SESSION_MINUTES } from './timer.js?v=26';
+import * as store from './store.js?v=26';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=26';
+import { position } from './chain.js?v=26';
+import { openCapture } from './capture.js?v=26';
+import { startFocus } from './focus.js?v=26';
+import { openVoice } from './voice.js?v=26';
 
 export const atSmallest = (task) => Boolean(task.frozen_step) && task.frozen_step === frozenSteps(task.title, store.usualStep(task)).at(-1);
 

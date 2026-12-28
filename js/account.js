@@ -1,10 +1,10 @@
 // The account part of Profile, and its two sheets.
 
-import { $, closeSheet, note, openSheet, refresh, show } from './ui.js';
-import * as cloud from './cloud.js';
-import * as store from './store.js';
-import { signIn, signOut, syncNow, syncState } from './sync.js';
-import { dropUndo } from './undo.js';
+import { $, closeSheet, note, openSheet, refresh, show } from './ui.js?v=26';
+import * as cloud from './cloud.js?v=26';
+import * as store from './store.js?v=26';
+import { signIn, signOut, syncNow, syncState } from './sync.js?v=26';
+import { dropUndo } from './undo.js?v=26';
 
 const MESSAGES = {
   invalid_credentials: "That email and password don’t match.",

@@ -1,6 +1,6 @@
 // Keeps the screen on during focus. If the phone says no, the app carries on without it.
 
-import { prefs } from './store.js';
+import { prefs } from './store.js?v=26';
 
 let lock = null;
 let wanted = false;

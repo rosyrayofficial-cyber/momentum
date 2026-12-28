@@ -5,6 +5,7 @@
   "scripts": { "test": "node tests/design.cjs && node tests/acceptance.cjs",
     "test:sync": "node tests/sync.cjs",
     "test:live": "node tests/live-privacy.cjs",
-    "test:ai": "node tests/live-ai.cjs" },
+    "test:ai": "node tests/live-ai.cjs",
+    "test:safari": "node tests/safari-update.cjs" },
   "devDependencies": { "playwright": "^1.56.0" }
 }
