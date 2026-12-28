@@ -862,6 +862,18 @@ test('Swiping a sheet down closes it', async () => {
   return page;
 });
 
+test('On the narrowest common iPhone, a task’s three buttons stay on one line', async () => {
+  const page = await phone({ viewport: { width: 375, height: 667 } });
+  for (const title of ['Clean my room', 'Email Sam']) {
+    await openScreen(page, 'tasks');
+    await page.tap('#add-task'); await page.fill('#capture-title', title); await page.tap('#capture-save');
+  }
+  await openScreen(page, 'tasks');
+  const rows = await page.locator('#open-list .row-actions').evaluateAll((bars) => bars.map((bar) => new Set([...bar.children].map((button) => Math.round(button.getBoundingClientRect().top))).size));
+  assert.deepEqual(rows, [1, 1]);
+  return page;
+});
+
 test('If the app can’t start, it says so and offers another try instead of an empty screen', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   const page = await context.newPage();

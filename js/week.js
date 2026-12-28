@@ -1,9 +1,9 @@
 // "Last 7 days", at the top of Profile: what got done. Nothing is counted as zero,
 // and a quiet week is never drawn as a row of empty bars.
 
-import { $ } from './ui.js?v=26';
-import * as store from './store.js?v=26';
-import { dayKey, daysAgo } from './days.js?v=26';
+import { $ } from './ui.js?v=27';
+import * as store from './store.js?v=27';
+import { dayKey, daysAgo } from './days.js?v=27';
 
 const NS = 'http://www.w3.org/2000/svg';
 const make = (name, attributes, text) => {

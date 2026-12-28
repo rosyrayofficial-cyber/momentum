@@ -1,18 +1,18 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=26';
-import * as store from './store.js?v=26';
-import { setUpNow } from './now.js?v=26';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=26';
-import { setUpCapture } from './capture.js?v=26';
-import { setUpTasks } from './tasks.js?v=26';
-import { applyMotion, setUpSettings } from './settings.js?v=26';
-import { setUpSound } from './sound.js?v=26';
-import { setUpInstall } from './install.js?v=26';
-import { startSync } from './sync.js?v=26';
-import { setUpUndo } from './undo.js?v=26';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=26';
-import { setUpVoice } from './voice.js?v=26';
+import { $, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=27';
+import * as store from './store.js?v=27';
+import { setUpNow } from './now.js?v=27';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=27';
+import { setUpCapture } from './capture.js?v=27';
+import { setUpTasks } from './tasks.js?v=27';
+import { applyMotion, setUpSettings } from './settings.js?v=27';
+import { setUpSound } from './sound.js?v=27';
+import { setUpInstall } from './install.js?v=27';
+import { startSync } from './sync.js?v=27';
+import { setUpUndo } from './undo.js?v=27';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=27';
+import { setUpVoice } from './voice.js?v=27';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 

@@ -49,7 +49,7 @@ You do this once. It is free and takes about ten minutes. A computer makes the c
 5. Find two values:
    - **Project URL**, like `https://abcdefgh.supabase.co`. Press **Connect** at the top of the project.
    - **Publishable key**, starting `sb_publishable_`. Open **Project Settings**, then **API Keys**.
-6. Already done for your project. For a different project, put them between the quotes in `js/config.js`, run `python3 tools/version.py 27` (the next number), and wait two minutes before opening the app.
+6. Already done for your project. For a different project, put them between the quotes in `js/config.js`, run `python3 tools/version.py 28` (the next number), and wait two minutes before opening the app.
 
 Both values are safe to publish. **Never** share or commit the **secret** key (`sb_secret_…`) or the **service_role** key.
 
@@ -92,7 +92,7 @@ Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (defaul
 
 When a new version is published, the app picks it up the next time you bring it to the front while online. **Profile** shows the version number at the bottom. If it hasn’t changed, close the app fully and open it again.
 
-If you change any file yourself, run `python3 tools/version.py 27` (the next number). It puts the number in `sw.js`, `js/version.js` and every code address. Otherwise phones keep the old copy, or mix old and new.
+If you change any file yourself, run `python3 tools/version.py 28` (the next number). It puts the number in `sw.js`, `js/version.js` and every code address. Otherwise phones keep the old copy, or mix old and new.
 
 ## Known limits
 

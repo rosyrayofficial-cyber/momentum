@@ -212,6 +212,8 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .intro-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: auto; padding: var(--s4) 0; }
 .intro-actions .primary { width: auto; min-width: 10rem; }
 .intro-actions .link { padding-inline: var(--s2); }
+/* With a form or a card above, the pill is full width, like everywhere else in the app. */
+#intro-3 .intro-actions, #intro-4 .intro-actions { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 #intro-form { flex: 1; display: flex; flex-direction: column; gap: var(--s3); margin-top: var(--s3); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chips button { font-size: var(--type-14); background: var(--white); }
@@ -253,8 +255,8 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .row-title { font-size: var(--type-20); font-weight: var(--bold); line-height: var(--leading-heading); overflow-wrap: anywhere; }
 .row-step { color: var(--ink-soft); overflow-wrap: anywhere; }
 .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
-.row-actions button { flex: 1 1 auto; font-size: var(--type-14); padding-inline: var(--s3); }
-.row-actions .primary { flex: 2 1 8rem; width: auto; min-height: var(--tap); }
+.row-actions button { flex: 1 1 auto; font-size: var(--type-14); padding-inline: var(--s2); }
+.row-actions .primary { width: auto; min-height: var(--tap); }
 .actions .row > button { padding-inline: var(--s2); white-space: nowrap; }
 .large-text .actions .row > button { white-space: normal; }
 .empty { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }

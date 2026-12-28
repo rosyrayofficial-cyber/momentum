@@ -1,8 +1,8 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=26';
-import { byNext, picked, previousOf } from './core.js?v=26';
+import * as db from './db.js?v=27';
+import { byNext, picked, previousOf } from './core.js?v=27';
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};

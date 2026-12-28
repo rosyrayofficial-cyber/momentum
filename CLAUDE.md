@@ -27,6 +27,7 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - The step chain ("Done, next step") was approved, with a small moment per step, a celebration per
   task and sounds (`docs/reward-system.md`; its mountain art went with "Celestial").
 - One look only. No dark theme.
+- With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 
 ## Working here

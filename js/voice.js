@@ -2,15 +2,15 @@
 // Signed in, the recording is written down by an AI service. Otherwise, or when that
 // fails, you type (or use the keyboard's own microphone) and the phone does the rest.
 
-import { $, announce, defineScreen, el, needWords, screenName, setParent, show, whenLeft } from './ui.js?v=26';
-import * as store from './store.js?v=26';
-import { aiState, talk } from './ai.js?v=26';
-import { keepTask } from './capture.js?v=26';
-import { startFocus } from './focus.js?v=26';
-import { openAccount } from './account.js?v=26';
-import { splitTasks } from './tasklist.js?v=26';
-import { clearCare, inCrisis, showCare } from './care.js?v=26';
-import { quiet, recordingSound, say, speak, unlockVoice } from './sound.js?v=26';
+import { $, announce, defineScreen, el, needWords, screenName, setParent, show, whenLeft } from './ui.js?v=27';
+import * as store from './store.js?v=27';
+import { aiState, talk } from './ai.js?v=27';
+import { keepTask } from './capture.js?v=27';
+import { startFocus } from './focus.js?v=27';
+import { openAccount } from './account.js?v=27';
+import { splitTasks } from './tasklist.js?v=27';
+import { clearCare, inCrisis, showCare } from './care.js?v=27';
+import { quiet, recordingSound, say, speak, unlockVoice } from './sound.js?v=27';
 
 const LONGEST = 90_000;           // one turn of talking
 const SHORTEST = 600;             // less than this is a mis-tap

@@ -1,9 +1,9 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=26';
-import * as store from './store.js?v=26';
-import { play } from './sound.js?v=26';
-import { offerUndo } from './undo.js?v=26';
+import { $, openSheet, refresh } from './ui.js?v=27';
+import * as store from './store.js?v=27';
+import { play } from './sound.js?v=27';
+import { offerUndo } from './undo.js?v=27';
 
 // Marks the task done at once, then celebrates. `then` runs when the celebration closes,
 // and `undoAlso` takes back anything else that belonged to finishing it.
