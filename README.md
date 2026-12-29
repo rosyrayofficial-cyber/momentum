@@ -1,13 +1,17 @@
-# Momentum
+# Atlas
 
-A phone helper for getting tasks done. Say or type what you want done, and it shows one small next step.
+A phone helper that gets things done with you. Tell it what needs doing, and it shows one small next step.
 
-- **Home:** your next step, one button to start a short timer, and **Make it smaller**.
-- **Tasks:** your list. **Do this one**, **Mark done** or **Delete**.
-- **Profile:** the last 7 days, timer length, sounds, sign-in and your data.
+- **Home:** Atlas says your next step. Start a short timer, ask **Help me with this**, or make the step smaller.
+  Type to Atlas in the box, or tap the circle and talk.
+- **Tasks:** your list. **Do this one**, **Mark done**, **Remind me** or **Delete**.
+- **You:** the last 7 days, reminders, timer length, sounds, sign-in and your data.
 
-**Say your tasks:** talk, and Momentum writes your list, picks where to begin and answers in a calm voice.
-That needs sign-in and a connection. Without them, type, or use your keyboard's microphone.
+**Reminders:** say "call mum at 5" (or "herinner me morgen om 9"), or use **Remind me** on a task.
+On an iPhone they need the Home Screen app, an account, and **Turn on reminders**. A morning message
+is optional. A task left untouched for two days gets one gentle nudge.
+
+Talking, help with a task and the AI's lists need sign-in and a connection. Without them, type.
 
 If someone types or says words about wanting to die or hurting themselves (English, Dutch or Chinese), the
 app makes no task and shows helpline numbers instead. Typed words are checked on the phone and not sent.
@@ -32,7 +36,7 @@ You do part A once, then part B on the phone.
 2. Tap **Share** (a square with an arrow pointing up). If you don't see it, tap the **three dots** first.
 3. Scroll down and tap **Add to Home Screen**. If it isn't in the list, tap **More** or **View More**.
 4. If you see a switch called **Open as Web App**, leave it on. Tap **Add**.
-5. Close Safari and open Momentum from the home screen.
+5. Close Safari and open Atlas from the home screen.
 
 Do this before adding tasks. Safari and the home-screen app keep separate storage, so tasks don't move across.
 
@@ -53,7 +57,7 @@ You do this once. It is free and takes about ten minutes. A computer makes the c
 
 Both values are safe to publish. **Never** share or commit the **secret** key (`sb_secret_…`) or the **service_role** key.
 
-Then, on the phone: **Profile** (bottom right) > **Sign in** > type an email and a password > **Create account**. On a second phone, use **Sign in** with the same details.
+Then, on the phone: **You** (bottom right) > **Sign in** > type an email and a password > **Create account**. On a second phone, use **Sign in** with the same details.
 
 Good to know:
 - **There is no password reset yet.** Save the password.

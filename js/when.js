@@ -1,0 +1,172 @@
+// Reading a time out of plain words, English or Dutch: "call mum at 5", "in 20 minutes",
+// "herinner me morgen om 9 aan de was". All on the phone, so it works without the AI.
+
+import { splitTasks, VERBS } from './tasklist.js?v=29';
+
+const DAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
+const NUMBERS = { a: 1, an: 1, een: 1, one: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vijf: 5, ten: 10, tien: 10, fifteen: 15, vijftien: 15, twenty: 20, twintig: 20, thirty: 30, dertig: 30 };
+const ASKED = /\b(?:(?:please\s+)?remind me|set (?:a |an )?reminder|herinner me(?:\s+eraan|\s+er aan)?|zet (?:een )?herinnering)\b(?:\s+(?:to|about|that|of|for|aan|dat|voor)\b)?/i;
+// A bare "at 5" is a time only if nothing that could be counted follows: not "look at 5 flats".
+const AFTER = String.raw`(?=\s*(?:$|[,.;:\u0021?)]|(?:to|and|about|with|today|tonight|tomorrow|this|in the|on|please|sharp|then|so|vandaag|vanavond|vanmiddag|morgen|om|en|voor|${VERBS}|${DAYS.join('|')})\b))`;
+const HOUR = String.raw`\b(?:at|om)\s+([01]?\d|2[0-3])(?:\.([0-5]\d))?`;
+const hourOnly = (f) => ({ hour: Number(f[1]), minute: Number(f[2] ?? 0) });
+
+const RELATIVE = [
+  [/\b(?:in|over)\s+(?:half an hour|een half uur|a half hour)\b/i, () => 30],
+  [/\bover\s+een kwartier\b/i, () => 15],
+  [/\b(?:in|over)\s+(\d{1,3}|an?|een|one|two|twee|three|drie|four|vier|five|vijf|ten|tien|fifteen|vijftien|twenty|twintig|thirty|dertig)\s+(minutes?|mins?|minuten|minuut|hours?|hrs?|uur|uren)\b/i,
+    (found) => (NUMBERS[found[1].toLowerCase()] ?? Number(found[1])) * (/^(h|u)/i.test(found[2]) ? 60 : 1)],
+];
+
+// [pattern, which day, part of day]
+const WHEN = [
+  [/\b(?:the day after tomorrow|overmorgen)\b/i, 2, null],
+  [/\b(?:tomorrow morning|morgenochtend|morgen ?vroeg)\b/i, 1, 'morning'],
+  [/\b(?:tomorrow afternoon|morgenmiddag)\b/i, 1, 'afternoon'],
+  [/\b(?:tomorrow (?:evening|night)|morgenavond)\b/i, 1, 'evening'],
+  [/\b(?:this morning|vanochtend|vanmorgen|in the morning|'s ochtends|'s morgens)\b/i, null, 'morning'],
+  [/\b(?:this afternoon|vanmiddag|in the afternoon|'s middags)\b/i, null, 'afternoon'],
+  [/\b(?:this evening|in the evening|'s avonds)\b/i, null, 'evening'],
+  [/\b(?:tonight|vanavond)\b/i, 0, 'night'],
+  [/\b(?:today|vandaag)\b/i, 0, null],
+  [/\b(?:tomorrow|morgen)\b/i, 1, null],
+];
+const WEEKDAY = new RegExp(String.raw`\b(?:(?:on|next|this|op|aanstaande|volgende)\s+)?(${DAYS.join('|')})\b`, 'i');
+const PART_HOUR = { morning: 9, afternoon: 14, evening: 18, night: 20 };
+
+// [pattern, gives {hour, minute, half} from what it found]
+const CLOCK = [
+  [/\bom half (\d{1,2})(?:\s+uur)?\b/i, (f) => ({ hour: Number(f[1]) - 1, minute: 30 })],
+  [/\bom kwart (over|voor) (\d{1,2})(?:\s+uur)?\b/i, (f) => (f[1].toLowerCase() === 'over' ? { hour: Number(f[2]), minute: 15 } : { hour: Number(f[2]) - 1, minute: 45 })],
+  [/(?:\b(?:at|om)\s+)?\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/i, (f) => ({ hour: Number(f[1]), minute: Number(f[2] ?? 0), half: f[3].toLowerCase() })],
+  [/(?:\b(?:at|om)\s+)?\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*uur\b)?/i, (f) => ({ hour: Number(f[1]), minute: Number(f[2]), exact: f[1].startsWith('0') })],
+  [new RegExp(String.raw`${HOUR}\s*(?:uur|o['’]?clock)(?![\p{L}\d])`, 'iu'), hourOnly],
+  [new RegExp(HOUR + AFTER, 'i'), hourOnly],
+  [/\b(?:at noon|om 12 uur ’s middags)\b/i, () => ({ hour: 12, minute: 0, exact: true })],
+];
+
+// After "remind me" or a day, any "at 5" is a time: "vanavond om 8 sporten".
+const LOOSE = [[new RegExp(String.raw`${HOUR}(?![\d:])`, 'i'), hourOnly]];
+
+// "5 p.m." must not read as the end of a sentence.
+const tidy = (text) => String(text).replace(/\b([ap])\.\s?m\.?/gi, '$1m');
+
+function hoursFor({ hour, half, exact }, part) {
+  if (half) return [(hour % 12) + (half === 'pm' ? 12 : 0)];
+  if (exact || hour > 12 || hour === 0) return [hour];
+  if (part) return [part === 'morning' || hour === 12 ? hour : hour + 12];
+  // "At 5" is the next 5 o'clock that a person would mean: between seven and ten at night.
+  const likely = [hour, hour + 12].filter((h) => h >= 7 && h <= 22);
+  return likely.length ? likely : [hour];
+}
+
+const onDay = (now, days, hour, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, minute);
+
+// Gives { at, text }: when to remind (or null), and the words without the time.
+export function findTime(input, now = new Date()) {
+  let text = tidy(input);
+  const asked = ASKED.test(text);
+  text = text.replace(ASKED, ' ');
+  const cut = (found) => { text = `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`; };
+  const take = (list) => {
+    for (const [pattern, ...rest] of list) {
+      const found = pattern.exec(text);
+      if (found) return { found, rest };
+    }
+    return null;
+  };
+
+  let at = null;
+  const relative = take(RELATIVE);
+  if (relative) {
+    cut(relative.found);
+    const minutes = relative.rest[0](relative.found);
+    if (minutes > 0) at = new Date(Math.ceil((now.getTime() + minutes * 60_000) / 60_000) * 60_000);
+  } else {
+    const before = text;
+    let day = null;
+    let part = null;
+    const named = take(WHEN);
+    if (named) {
+      cut(named.found);
+      [day, part] = named.rest;
+    }
+    const weekday = WEEKDAY.exec(text);
+    if (weekday) {
+      cut(weekday);
+      const wanted = DAYS.findIndex((names) => names.split('|').includes(weekday[1].toLowerCase()));
+      day = (wanted - now.getDay() + 7) % 7;
+    }
+    const clock = take(asked || named || weekday ? [...CLOCK, ...LOOSE] : CLOCK);
+    let time = null;
+    if (clock) {
+      cut(clock.found);
+      time = clock.rest[0](clock.found);
+      if (time.hour < 0 || time.hour > 23 || time.minute > 59) time = null;
+    }
+    if (time) {
+      const hours = hoursFor(time, part);
+      const tries = day === null ? [0, 1] : [day];
+      for (const offset of tries) {
+        at = hours.map((hour) => onDay(now, offset, hour, time.minute)).find((date) => date > now) ?? null;
+        if (at) break;
+      }
+      // Today's time has passed: the same weekday next week, or else tomorrow.
+      at ??= onDay(now, weekday ? day + 7 : (day ?? 0) + 1, hours[0], time.minute);
+    } else if (asked && (day !== null || part)) {
+      // "Remind me tomorrow" means the morning.
+      at = onDay(now, day ?? 0, PART_HOUR[part] ?? 9);
+      if (at <= now) at = weekday ? onDay(now, day + 7, PART_HOUR[part] ?? 9) : new Date(Math.ceil((now.getTime() + 3_600_000) / 60_000) * 60_000);
+    } else {
+      text = before;                // a day alone ("hand it in Friday") stays part of the task
+    }
+  }
+
+  text = text.replace(/\s+/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
+  for (let was = ''; was !== text;) {
+    was = text;
+    text = text.replace(asked ? /^(?:[,.;:]|to\b|and\b|that\b|about\b|of\b|en\b|om te\b|aan\b|dat\b)\s*/i : /^(?:[,.;:]|to\b|and\b|that\b|en\b|om te\b)\s*/i, '')
+      .replace(/(?:\s*[,.;:]|\s+(?:at|on|and|to|om|op|en))$/i, '').trim();
+  }
+  return { at, text };
+}
+
+// What was typed or said as separate tasks, each with its time if it had one.
+export function readTasks(input, now = new Date()) {
+  const tasks = [];
+  let waiting = null;               // "at 5, call mum": the time belongs to what follows
+  for (const part of splitTasks(tidy(input))) {
+    const { at, text } = findTime(part, now);
+    if (text.length < 2) {
+      if (at && tasks.length && !tasks.at(-1).at) tasks.at(-1).at = at;
+      else waiting = at ?? waiting;
+      continue;
+    }
+    tasks.push({ title: text[0].toUpperCase() + text.slice(1), at: at ?? waiting });
+    waiting = null;
+  }
+  return tasks;
+}
+
+// The AI's "YYYY-MM-DDTHH:mm", in the phone's own time. Past and far-off times are dropped.
+export function fromStamp(stamp, now = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(stamp ?? '')) return null;
+  const date = new Date(stamp);
+  return date > now && date - now < 370 * 86_400_000 ? date : null;
+}
+
+const two = (n) => String(n).padStart(2, '0');
+// The phone's time, for the AI to count from.
+export const nowStamp = (now = new Date()) =>
+  `${now.toLocaleDateString('en-GB', { weekday: 'long' })} ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}T${two(now.getHours())}:${two(now.getMinutes())}`;
+
+// "today 17:00", "tomorrow 09:00", "Friday 15:00", "12 Jan 09:00"
+export function sayTime(value, now = new Date()) {
+  const date = new Date(value);
+  const days = Math.round((onDay(date, 0, 12) - onDay(now, 0, 12)) / 86_400_000);
+  const clock = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const day = days === 0 ? 'today' : days === 1 ? 'tomorrow'
+    : days > 1 && days < 7 ? date.toLocaleDateString('en-GB', { weekday: 'long' })
+      : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return `${day} ${clock}`;
+}

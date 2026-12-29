@@ -1,0 +1,145 @@
+// The reminder sheets and the Reminders part of the You tab.
+
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=29';
+import * as store from './store.js?v=29';
+import { openAccount } from './account.js?v=29';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=29';
+import { sayTime } from './when.js?v=29';
+
+const WHY = {
+  off: 'I’ll message you at the times you set, even when Atlas is closed.',
+  signed_out: 'Sign in first. Reminders come from your account, so they reach you when Atlas is closed.',
+  install: 'Add Atlas to your Home Screen first: tap Share, then Add to Home Screen. Open it there and sign in.',
+  unsupported: 'This phone can’t get reminders from Atlas. Update its software, then try again.',
+  denied: 'Notifications are off for Atlas. Switch them on in your phone’s Settings, under Notifications.',
+};
+
+let offered = false;            // asked once each time the app is opened, never nagging
+
+export function openReminders() {
+  const state = pushState();
+  if (state === 'on' || state === 'none') return;
+  offered = true;
+  $('reminders-text').textContent = WHY[state];
+  $('reminders-yes').hidden = state !== 'off';
+  $('reminders-yes').disabled = false;
+  $('reminders-signin').hidden = state !== 'signed_out';
+  openSheet('sheet-reminders');
+}
+
+// A time was set on a phone that won't get a message for it.
+export function offerReminders() {
+  if (!offered) openReminders();
+}
+
+// Shown under a task that has a time still to come.
+export function reminderLine(task) {
+  if (!(Date.parse(task.remind_at) > Date.now())) return '';
+  return `Reminder: ${sayTime(task.remind_at)}${pushState() === 'on' ? '' : ' (reminders are off)'}`;
+}
+
+// ---------- Setting a time by hand ----------
+
+let timing = null;              // the task the time sheet is about
+
+const TONIGHT = 20;
+const two = (n) => String(n).padStart(2, '0');
+const forPicker = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+const at = (days, hour) => { const date = new Date(); date.setDate(date.getDate() + days); date.setHours(hour, 0, 0, 0); return date; };
+const QUICK = {
+  hour: () => new Date(Math.ceil((Date.now() + 3_600_000) / 60_000) * 60_000),
+  tonight: () => at(0, TONIGHT),
+  tomorrow: () => at(1, 9),
+};
+
+export function openTimeSheet(task) {
+  timing = task.id;
+  const set = Date.parse(task.remind_at) > Date.now();
+  $('time-task').textContent = task.title;
+  $('time-remove').hidden = !set;
+  // "Tonight" goes once tonight is nearly here.
+  document.querySelector('[data-when="tonight"]').hidden = QUICK.tonight() - Date.now() < 30 * 60_000;
+  $('time-pick').value = forPicker(set ? new Date(task.remind_at) : QUICK.tomorrow());
+  $('time-pick').min = forPicker(new Date());
+  $('time-form').querySelector('.need')?.remove();
+  openSheet('sheet-time');
+}
+
+function setTime(date) {
+  const task = store.findTask(timing);
+  closeSheet();
+  if (!task) return;
+  store.updateTask(task, { remind_at: date?.toISOString() ?? null });
+  refresh();
+  const line = date ? `Reminder ${sayTime(date)}.` : 'Reminder removed.';
+  note('tasks-note', line);
+  announce(line);
+  document.querySelector(`#open-list li[data-task="${task.id}"] [data-remind]`)?.focus({ preventScroll: true });
+  if (date) openReminders();       // says what is still missing, if the phone won't get it
+}
+
+export function renderReminders() {
+  const state = pushState();
+  $('reminders-card').hidden = state === 'none';
+  $('remind-status').textContent = state === 'on' ? 'On. Say when, and I’ll message you.' : WHY[state] ?? '';
+  $('remind-open').hidden = state !== 'off';
+  $('remind-options').hidden = state !== 'on';
+  const current = settings();
+  if (!current) return;
+  for (const radio of document.querySelectorAll('[name="morning"]')) radio.checked = radio.value === (current.morning ?? '');
+  $('nudge').checked = current.nudge;
+  $('names').checked = current.names;
+}
+
+async function update(changes) {
+  try {
+    await change(changes);
+  } catch {
+    note('settings-note', 'Couldn’t save that. Check your connection.');
+  }
+  refresh();
+}
+
+async function switchOn() {
+  const button = $('reminders-yes');
+  button.disabled = true;
+  try {
+    if (!await turnOn()) {
+      $('reminders-text').textContent = WHY.denied;
+      button.hidden = true;
+      return;
+    }
+  } catch {
+    $('reminders-text').textContent = 'That didn’t work. Check your connection and try again.';
+    button.disabled = false;
+    return;
+  }
+  refresh();
+  // Then the morning message, which stays off unless they pick a time.
+  if (settings().morning) closeSheet();
+  else openSheet('sheet-morning');
+}
+
+export function setUpReminders() {
+  $('reminders-yes').addEventListener('click', switchOn);
+  $('reminders-signin').addEventListener('click', () => { closeSheet(); show('settings'); openAccount(); });
+  $('reminders-no').addEventListener('click', closeSheet);
+  for (const button of document.querySelectorAll('[data-morning]')) {
+    button.addEventListener('click', () => { closeSheet(); update({ morning: button.dataset.morning }); });
+  }
+  $('morning-skip').addEventListener('click', closeSheet);
+  $('remind-open').addEventListener('click', openReminders);
+  for (const button of document.querySelectorAll('[data-when]')) button.addEventListener('click', () => setTime(QUICK[button.dataset.when]()));
+  $('time-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const date = new Date($('time-pick').value);
+    if (date > new Date()) setTime(date);
+    else needWords($('time-pick'), 'Pick a time that’s still ahead.');
+  });
+  $('time-remove').addEventListener('click', () => setTime(null));
+  for (const radio of document.querySelectorAll('[name="morning"]')) {
+    radio.addEventListener('change', () => update({ morning: radio.value || null }));
+  }
+  for (const id of ['nudge', 'names']) $(id).addEventListener('change', (event) => update({ [id]: event.target.checked }));
+  $('remind-off').addEventListener('click', async () => { await turnOff(); refresh(); });
+}

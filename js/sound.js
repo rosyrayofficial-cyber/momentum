@@ -1,7 +1,7 @@
 // Sound and vibration. Everything they signal is also shown on screen, so nothing is lost
 // without them. The sounds are the app's own, made by tools/sounds.py.
 
-import { prefs } from './store.js?v=28';
+import { prefs } from './store.js?v=29';
 
 export const soundSettings = () => ({
   // On unless someone had already switched the old start and end sounds off.
@@ -131,7 +131,7 @@ export function signalEnd() {
   pulse();
 }
 
-// ---------- Momentum's voice ----------
+// ---------- Atlas's voice ----------
 
 let voiceSource = null;
 

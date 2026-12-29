@@ -1,6 +1,7 @@
 // Asking for a first step. This never throws: without the AI, the stored steps take over.
 
-import * as cloud from './cloud.js?v=28';
+import * as cloud from './cloud.js?v=29';
+import { nowStamp } from './when.js?v=29';
 
 export const aiState = () => (!cloud.isSetUp ? 'none' : !cloud.account() ? 'signed_out' : 'ready');
 
@@ -19,7 +20,7 @@ export async function suggest(title, notes = '', done = []) {
 export async function talk(body) {
   if (!navigator.onLine) return { failed: true };
   try {
-    const data = await cloud.invoke('shrink', { mode: 'voice', ...body }, 45_000);
+    const data = await cloud.invoke('shrink', { mode: 'voice', now: nowStamp(), ...body }, 45_000);
     if (data?.care || data?.failed || Array.isArray(data?.tasks)) return data;
   } catch (error) {
     return { failed: true, limit: error.status === 429 };

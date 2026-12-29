@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-28';
+const VERSION = 'momentum-29';
 
 const FILES = [
   './',
@@ -40,6 +40,10 @@ const FILES = [
   'js/sound.js',
   'js/listen.js',
   'js/help.js',
+  'js/tell.js',
+  'js/when.js',
+  'js/push.js',
+  'js/reminders.js',
   'js/steps.js',
   'js/store.js',
   'js/sync.js',
@@ -88,5 +92,30 @@ self.addEventListener('fetch', (event) => {
     const page = event.request.mode === 'navigate' && url.pathname === new URL('./', location).pathname;
     const saved = await cache.match(page ? './' : event.request);
     return saved ?? fetch(event.request);
+  })());
+});
+
+// ---------- Reminders ----------
+
+// Newer iPhones show the message themselves; older ones and Android ask this to.
+self.addEventListener('push', (event) => {
+  let notice = {};
+  try { notice = event.data.json().notification ?? {}; } catch { /* something is shown regardless */ }
+  event.waitUntil(self.registration.showNotification(notice.title || 'Atlas', {
+    body: notice.body || 'Your reminder.',
+    icon: 'icons/icon-192.png',
+    data: { url: notice.navigate || './' },
+  }));
+});
+
+// A tap opens the app on that task.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url ?? './', location);
+  event.waitUntil((async () => {
+    const [page] = await self.clients.matchAll({ type: 'window' });
+    if (!page) return self.clients.openWindow(url.href);
+    page.postMessage({ task: url.searchParams.get('task') });
+    return page.focus();
   })());
 });

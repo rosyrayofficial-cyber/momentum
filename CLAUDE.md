@@ -1,7 +1,9 @@
-# Momentum
+# Atlas
 
-A phone-first web app: an AI productivity buddy for ambitious people. One rule: at every moment the
-user sees one next step, small and physical, reachable with one thumb.
+A phone-first web app (called Momentum until 29 December 2026): **Atlas**, one AI persona that helps
+ambitious people get things done and reminds them of their tasks. One rule: at every moment the user
+sees one next step, small and physical, reachable with one thumb. The repository, the web address and
+the names of the data stored on phones still say `momentum`; renaming those would lose people's tasks.
 
 ## The goal (owner, 29 December 2026): every change must serve it
 
@@ -31,8 +33,16 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - **Look** (29 December 2026): **Daylight**, Strava-like: white, black, dark orange; no doodles or
   drawings. Rules in `docs/DESIGN.md`.
 - **Helper, not judge.** Never make anyone feel like a procrastinator. Simple and clear.
-- **Declutter:** one thing on the first screen. Bottom bar: Home, Tasks, Talk (big orange circle),
-  You. No date, no Focus tab, no coach, plan, streak, badges or "how did it go?" questions.
+- **Atlas is the app** (29 December 2026): Atlas speaks on Home above the next step, and a "Tell
+  Atlas" box with an orange microphone sits under it (and on Tasks). Bottom bar: Home, Tasks, You.
+  No date, no Focus tab, no coach screen, plan, streak, badges or "how did it go?" questions.
+- **Atlas's character:** the straight talker: very brief and direct, like a chief of staff ("Open a
+  new email." "Done. Next one." "Write one line. Fix it later."). No small talk, never shaming.
+- **Icon:** Atlas's face, the glowing orange circle on black. No eyes, no mascot.
+- **Reminders:** at the times the person says ("call mum at 5") or picks with **Remind me** on a task;
+  an optional morning message, off unless picked, offered with **Skip** when reminders are switched on;
+  one nudge at 15:00 about a task untouched for 2 days (at most one a day, once per task). Task names
+  show on the lock screen (can be switched off).
 - **Log, no sharing:** finished tasks are kept with time and steps; nothing to post or share.
 - **Talking:** hands-free, black screen with an orange circle; a button still ends a turn. Say your
   tasks to it, or talk inside a help chat.
@@ -48,6 +58,11 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 
 ## Working here
+
+- Server: Supabase functions `shrink` (all AI) and `remind` (web push, run each minute by
+  `supabase/reminders-cron.sql`). The VAPID keys and `REMIND_SECRET` are secrets there, never in the
+  repository; only the public VAPID key is in `js/config.js`. Run `supabase/schema.sql` before
+  publishing an app change that needs it. New tables need their own `grant` to `service_role`.
 
 - Commit straight to `main`.
 - Whenever an app file changes: `python3 tools/version.py N` (the next number), and list new files in

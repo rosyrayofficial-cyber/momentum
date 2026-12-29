@@ -1,9 +1,9 @@
-// What got done: "This week" on Home, and on You the last 7 days and everything finished.
+// What got done: on You, the last 7 days and everything finished.
 // Nothing is counted as zero, and a quiet week is never drawn as a row of empty bars.
 
-import { $, el } from './ui.js?v=28';
-import * as store from './store.js?v=28';
-import { dayKey, daysAgo } from './days.js?v=28';
+import { $, el } from './ui.js?v=29';
+import * as store from './store.js?v=29';
+import { dayKey, daysAgo } from './days.js?v=29';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LOGGED = 30;                       // finished tasks listed on You
@@ -25,7 +25,7 @@ export function durationText(minutes) {
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
 }
 
-// One bar a day. The small chart on Home has no numbers above its bars.
+// One bar a day.
 function chart(svg, days, minutes, { base, tall: most, numbers, least = 10, what = 'Minutes on the timer' }) {
   const top = Math.max(least, ...minutes);
   const nodes = days.flatMap((date, i) => {
@@ -52,17 +52,6 @@ function lastSevenDays() {
     ...finished.map((task) => dayKey(new Date(task.field_times.status))),
   ]).size;
   return { days, minutes, finished, active, total: minutes.reduce((a, b) => a + b, 0) };
-}
-
-export function renderHomeWeek() {
-  const { days, minutes, finished, total } = lastSevenDays();
-  const done = finished.length && `${finished.length} done`;
-  const time = total && durationText(total);
-  $('home-week').textContent = done || time ? [done, time].filter(Boolean).join(' · ') : 'Starts with your first task.';
-  // Home's bars are tasks finished, so finishing one shows, with or without the timer.
-  const counts = days.map((date) => finished.filter((task) => dayKey(new Date(task.field_times.status)) === dayKey(date)).length);
-  $('home-chart').toggleAttribute('hidden', !finished.length);
-  chart($('home-chart'), days, counts, { base: 52, tall: 50, numbers: false, least: 3, what: 'Tasks finished' });
 }
 
 export function renderWeek() {

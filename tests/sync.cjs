@@ -70,7 +70,7 @@ async function startFunction() {
   globalThis.fetch = async (url, options) => {
     if (!/^https:\/\/(api\.groq\.com|ai-gateway\.vercel\.sh)\//.test(String(url))) return real(url, options);
     const sent = JSON.parse(options.body);
-    ai.calls.push({ sent, key: options.headers.authorization, url: String(url) });
+    ai.calls.push({ sent, key: options.headers.authorization, url: String(url), model: options.headers['ai-model-id'] ?? sent.model });
     if (String(url).endsWith('/transcription-model')) return Response.json({ text: ai.heard });
     if (String(url).endsWith('/speech-model')) return Response.json({ audio: 'bXAz' });
     await new Promise((resolve) => setTimeout(resolve, ai.delay));
@@ -146,7 +146,7 @@ const server = http.createServer(async (request, response) => {
   }
   let file = url.pathname.replace(/^\//, '') || 'index.html';
   const reply = (status, body) => { response.writeHead(status, { 'content-type': TYPES[file.split('.').pop()] ?? 'text/plain' }); response.end(body); };
-  if (file === 'js/config.js') return reply(200, `export const SUPABASE_URL = '${origin}/api'; export const SUPABASE_KEY = 'test-key';`);
+  if (file === 'js/config.js') return reply(200, `export const SUPABASE_URL = '${origin}/api'; export const SUPABASE_KEY = 'test-key'; export const VAPID_PUBLIC_KEY = 'BHhjuAThAu-a0qeyfpgnf6XiLuVl7GKTGgL5D4mE_KXOsvvG4c7_LMKneZogShvV0a-kZLDGp7aVVVl0HsrKFX4';`);
   fs.readFile(path.join(ROOT, file), (error, body) => reply(error ? 404 : 200, error ? '' : body));
 });
 
@@ -161,7 +161,7 @@ async function phone() {
   // People don't tap twice within a third of a second; neither does the test.
   const tap = page.tap.bind(page);
   page.tap = async (selector, options) => {
-    if (/close|celebrate|next-|finish|step-done|task-done|keep-going|done-for-now|data-screen|add-|frozen|voice-/.test(selector)) await page.waitForTimeout(370);
+    if (/close|celebrate|next-|finish|step-done|task-done|keep-going|done-for-now|data-screen|add-|frozen|voice-|tell-/.test(selector)) await page.waitForTimeout(370);
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
@@ -191,15 +191,17 @@ async function signedIn(page, email, options) {
   await page.waitForSelector('#sheet-account', { state: 'hidden' });
   await page.tap('[data-screen=now]');
 }
+// Told to Atlas in the box on Home, the way a person does it. Where the fake AI gives no list,
+// the phone keeps the words as typed.
 async function add(page, title) {
-  const first = await page.isVisible('#add-first');
-  if (!first) await page.tap('[data-screen=tasks]');
-  await page.tap(first ? '#add-first' : '#add-task');
-  await page.fill('#capture-title', title);
-  await page.tap('#capture-form button[type=submit]');
-  await page.waitForSelector('#sheet-capture', { state: 'hidden' });
-  await page.tap('[data-screen=now]');
+  if (!(await page.isVisible('#tell-now-text'))) await page.tap('[data-screen=now]');
+  await page.fill('#tell-now-text', title);
+  await page.press('#tell-now-text', 'Enter');
+  await page.waitForFunction(() => { const field = document.querySelector('#tell-now-text'); return !field.value && !field.readOnly; });
+  await page.waitForTimeout(370);
 }
+// What the AI sends back for typed or spoken words.
+const listed = (title, step = null, minutes = 1) => ({ care: false, reply: '', tasks: [{ title, step, minutes }] });
 // The brief's limit: an edit on one device appears on the other within 10 seconds.
 const within10s = (page, selector, expected) => page.waitForFunction(
   ([s, t]) => document.querySelector(s)?.textContent === t, [selector, expected], { timeout: 10_000 });
@@ -406,14 +408,6 @@ test('The status line follows the sync, and a delete erases the words everywhere
 
 // ---------- AI first steps ----------
 
-async function capture(page, title) {
-  if (await page.isVisible('#add-first')) await page.tap('#add-first');
-  else { await page.tap('[data-screen=tasks]'); await page.tap('#add-task'); }
-  await page.fill('#capture-title', title);
-  await page.tap('#capture-form button[type=submit]');
-}
-const offered = (page, text) => within10s(page, '#step-ai-text', text);
-const added = async (page) => page.waitForSelector('#sheet-capture', { state: 'hidden', timeout: 10_000 });
 const RELEASE = fs.readFileSync(path.join(ROOT, 'js/version.js'), 'utf8').match(/VERSION = (\d+)/)[1];
 // The same address the app uses, or the test would get its own empty copy of the store.
 const stepFor = (page, title) => page.evaluate(async ([wanted, release]) => {
@@ -450,34 +444,37 @@ test('Start over clears the account\'s tasks, keeps you signed in, and touches n
 const VOICE = { care: false, reply: 'I wrote down two things. Start with your room.',
   tasks: [{ title: 'clean my room.', step: 'Pick one thing off the floor.', minutes: 1 }, { title: 'Email Sam', step: 'Work on the email.', minutes: 9 }] };
 
-test('AI: a suggestion is shown, saved, and only the task title is sent', async () => {
+test('AI: what you tell Atlas is saved with the suggested step, and only those words are sent', async () => {
   const a = await phone();
   await signedIn(a, 'ai@test.dev', { create: true });
-  ai.answer = () => ({ step: 'Open the file and type one heading.', minutes: 2, cue: 'After coffee' });
+  ai.answer = () => 500;
   await add(a, 'Private other task');
   await settled(a);
-  await a.tap('[data-screen=tasks]'); await a.tap('#add-task');
-  assert.equal(await a.locator('#capture-ai').innerText(), 'The task’s name goes to an AI service through Vercel.');
-  await a.fill('#capture-title', 'Write the report');
+  // The note under the old typing box is gone; the privacy words under You still say it.
+  assert.match(await a.locator('#screen-settings').textContent(), /what you tell Atlas, and a task’s name and its steps, also go to an AI service/);
+  ai.answer = () => listed('Write the report', 'Open the file and type one heading.', 2);
   ai.calls.length = 0;
-  await a.tap('#capture-save');
-  await added(a);
+  await add(a, 'Write the report');
   assert.equal(await stepFor(a, 'Write the report'), 'Open the file and type one heading.');
   await settled(a);
-  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content), ['Task: Write the report']);
+  assert.match(ai.calls[0].sent.messages[1].content, /^Now: [A-Z][a-z]+day \d{4}-\d\d-\d\dT\d\d:\d\d\n/);       // the time, for reminders
+  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content.replace(/^Now: .*\n/, '')), ['What they said:\nWrite the report']);
+  assert.equal(ai.calls[0].sent.response_format.json_schema.name, 'task_list');
   assert.equal(ai.calls[0].key, 'Bearer test-groq-key');
-  // The person never typed "after coffee", so the AI's made-up cue is dropped.
   assert.equal(psql(`select first_step || '|' || size_estimate || '|' || coalesce(cue, '-') from public.tasks where title = 'Write the report' and user_id = '${userId('ai@test.dev')}'`),
     'Open the file and type one heading.|2|-');
+  // A step asked for on its own: a cue the person never typed is still dropped.
+  ai.answer = () => ({ step: 'Open the file.', minutes: 2, cue: 'After coffee' });
+  assert.deepEqual(await (await shrinkAs(tokenFor('ai@test.dev'), { title: 'Write the report' })).json(), { step: 'Open the file.', minutes: 2, cue: null });
 });
 
 test('AI: the next step is asked for while this one is being done, with only this task\'s steps', async () => {
   const a = await phone();
   await signedIn(a, 'chain@test.dev', { create: true });
-  ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
+  ai.answer = () => 500;
   await add(a, 'Private other task');
-  await capture(a, 'Write the report');
-  await added(a);
+  ai.answer = () => listed('Write the report', 'Open the file.');
+  await add(a, 'Write the report');
   await settled(a);
   await onTasks(a, 'Do this one: Write the report');
   ai.answer = () => ({ step: 'Type one heading.', minutes: 1 });
@@ -497,10 +494,9 @@ test('AI: the Vercel setting sends to Vercel with its own key', async () => {
   const a = await phone();
   await signedIn(a, 'gate@test.dev', { create: true });
   Object.assign(ai.env, { AI_PROVIDER: 'vercel', AI_GATEWAY_API_KEY: 'test-gateway-key' });
-  ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
+  ai.answer = () => listed('Write the report', 'Open the file.');
   ai.calls.length = 0;
-  await capture(a, 'Write the report');
-  await added(a);
+  await add(a, 'Write the report');
   assert.equal(ai.calls[0].url, 'https://ai-gateway.vercel.sh/v1/chat/completions');
   assert.equal(ai.calls[0].key, 'Bearer test-gateway-key');
   assert.equal(ai.calls[0].sent.model, 'openai/gpt-oss-120b');
@@ -510,38 +506,51 @@ test('AI: the Vercel setting sends to Vercel with its own key', async () => {
 test('AI: bad answers, rate limits and errors fall back to a standard step', async () => {
   const a = await phone();
   await signedIn(a, 'bad@test.dev', { create: true });
+  // A step asked for on its own, as the timer does for the next one.
+  const token = tokenFor('bad@test.dev');
   const bad = ['not json', { step: 'Work on the report.', minutes: 3 }, { step: 'This step has far too many words in it to pass.', minutes: 3 },
     { step: 'Open the file.', minutes: 45 }, {}, 429, 500];
-  for (const [index, answer] of bad.entries()) {
+  for (const answer of bad) {
     ai.answer = () => answer;
-    await capture(a, `Write the report ${index}`);
-    await added(a);
-    assert.equal(await stepFor(a, `Write the report ${index}`), 'Open the document and type the title.');
-    await a.tap('[data-screen=now]');
+    const given = await (await shrinkAs(token, { title: 'Write the report' })).json();
+    assert.ok(!given.step, `${JSON.stringify(answer)} gave “${given.step}”`);
   }
   const log = psql(`select string_agg(status, ',' order by created_at) from public.ai_requests where user_id = '${userId('bad@test.dev')}'`);
   assert.equal(log, 'invalid,invalid,invalid,invalid,invalid,rate_limited,error_500');
 
+  // And through the box.
+  const spoiled = ['not json', listed('Write the report 1', 'Work on the report.'), listed('Write the report 2', 'This step has far too many words in it to pass.'), {}, 429, 500];
+  for (const [index, answer] of spoiled.entries()) {
+    ai.answer = () => answer;
+    await add(a, `Write the report ${index}`);
+    assert.equal(await stepFor(a, `Write the report ${index}`), 'Open the document and type the title.');
+  }
+
   let tries = 0;                                        // one broken answer is tried again
-  ai.answer = () => (tries++ ? { step: 'Open the file.', minutes: 1 } : 'not json');
-  await capture(a, 'Write again');
-  await added(a);
+  ai.answer = () => (tries++ ? listed('Write again', 'Open the file.') : 'not json');
+  await add(a, 'Write again');
   assert.equal(await stepFor(a, 'Write again'), 'Open the file.');
   assert.equal(tries, 2);
 });
 
-test('AI: a very slow answer is ignored, so the step never changes under the thumb', async () => {
+// The brief: “Never block capture on the AI.”
+test('AI: a very slow answer doesn’t hold the task up, and never changes the step under the thumb', async () => {
   const a = await phone();
   await signedIn(a, 'slow@test.dev', { create: true });
-  ai.answer = () => ({ step: 'Open the late suggestion.', minutes: 1 });
-  ai.delay = 6000;
-  await capture(a, 'Write the report');
-  await added(a);
-  await a.tap('[data-screen=now]');
-  assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
-  await a.waitForTimeout(3000);
-  assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
-  ai.delay = 0;
+  ai.answer = () => listed('Write the report', 'Open the late suggestion.');
+  ai.delay = 8000;
+  try {
+    await a.fill('#tell-now-text', 'Write the report');
+    await a.press('#tell-now-text', 'Enter');
+    await a.waitForFunction(() => document.querySelector('#card-title').textContent === 'Write the report', null, { timeout: 5000 })
+      .catch(() => assert.fail('not on the list 5 s after Enter: it waits for the AI'));
+    assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
+    await a.waitForTimeout(5000);
+    assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
+  } finally {
+    await a.waitForTimeout(4000);                       // let the late answer land before the next test
+    ai.delay = 0;
+  }
 });
 
 test('AI: a typed ramble becomes a tidy list, and only those words are sent', async () => {
@@ -551,8 +560,7 @@ test('AI: a typed ramble becomes a tidy list, and only those words are sent', as
   await settled(a);
   Object.assign(ai.env, { AI_GATEWAY_API_KEY: 'test-gateway-key' });
   ai.answer = (user, kind) => (kind === 'task_list' ? VOICE : 500);
-  await a.evaluate(() => localStorage.setItem('momentum.spoken', 'false'));
-  await a.tap('#tab-talk');
+  await a.tap('#tell-now button');                  // empty, so the circle talks
   await a.tap('#voice-typed', { timeout: 2000 }).catch(() => {});      // already typing if there is no microphone
   ai.calls.length = 0;
   await a.fill('#voice-text', 'uh my room and sam needs an email');
@@ -560,7 +568,8 @@ test('AI: a typed ramble becomes a tidy list, and only those words are sent', as
   await a.waitForSelector('#voice-list li');
   assert.deepEqual(await a.locator('#voice-list .row-title').allInnerTexts(), ['Clean my room', 'Email Sam']);
   assert.equal(await a.locator('#voice-line').innerText(), 'I wrote down two things. Start with your room.');
-  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content), ['What they said:\nuh my room and sam needs an email']);
+  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content.replace(/^Now: .*\n/, '')), ['What they said:\nuh my room and sam needs an email']);
+  assert.ok(!ai.calls.some((call) => call.url.endsWith('/speech-model')), 'typed words were read aloud');
   assert.equal(await stepFor(a, 'Clean my room'), 'Pick one thing off the floor.');
   assert.notEqual(await stepFor(a, 'Email Sam'), 'Work on the email.');       // a vague step is thrown away
 });
@@ -583,6 +592,9 @@ test('AI: a recording is written down, answered and spoken; rule breakers and st
   assert.deepEqual(answer.tasks.map((task) => task.title), ['Clean my room', 'Email Sam']);
   assert.equal(answer.audio, 'bXAz');
   assert.deepEqual(ai.calls.map((call) => new URL(call.url).pathname.split('/').at(-1)), ['transcription-model', 'completions', 'speech-model']);
+  const spoken = ai.calls.at(-1);
+  assert.equal(spoken.model, 'mistral/voxtral-mini-tts-3.1');
+  assert.deepEqual([spoken.sent.voice, spoken.sent.outputFormat], ['voice_478', 'mp3']);
   ai.heard = '';
   assert.deepEqual(await (await shrinkAs(token, { mode: 'voice', audio: 'c291bmQ=', type: 'audio/mp4' })).json(), { text: '', tasks: [], reply: '' });
 
@@ -598,10 +610,7 @@ test('AI: a recording is written down, answered and spoken; rule breakers and st
 test('AI: signed out gets a standard step and nothing is sent', async () => {
   const a = await phone();
   ai.calls.length = 0;
-  await a.tap('#add-first');
-  assert.equal(await a.isVisible('#capture-ai'), false);
-  await a.fill('#capture-title', 'Write the report');
-  await a.tap('#capture-save');
+  await add(a, 'Write the report');
   assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
   assert.equal(ai.calls.length, 0);
   for (const token of [null, 'test-key', 'sb_publishable_anything']) {
@@ -718,6 +727,7 @@ test('AI: a help chat goes through the real function, stays on this phone, and g
   await signedIn(a, 'helped@test.dev', { create: true });
   // The first request of a chat holds only the task.
   ai.answer = (user, kind) => {
+    if (kind === 'task_list') return listed('Email Sam', 'Open a new email.');
     if (kind !== 'task_help') return { step: 'Open a new email.', minutes: 1 };
     return ai.calls.at(-1).sent.messages.length === 2 ? { care: false, reply: 'Who is it for?', draft: null } : { care: false, reply: 'Here’s a draft.', draft: HELP_DRAFT };
   };
@@ -762,6 +772,29 @@ test('Oversized rows are refused by the database', async () => {
   });
   assert.equal((await put({ theme: 'dark' })).status, 201);
   assert.ok((await put({ device_type: 'x'.repeat(100_000) })).status >= 400);
+});
+
+test('Reminders: each person saves only their own phone, only at a real push service, and a due one goes out once', async () => {
+  const [ann, bob] = ['rem-ann@test.dev', 'rem-bob@test.dev'].map((email) => psql(`insert into auth.users (email) values (${quote(email)}) returning id`));
+  const as = (id, sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${id}"}'; ${sql}`);
+  const server = (sql) => psql(`set role service_role; ${sql}`);
+  const save = (endpoint) => `select public.save_push('${endpoint}', 'k', 'a', true, 'Europe/Amsterdam', null, true)`;
+  as(ann, save('https://web.push.apple.com/one'));
+  assert.throws(() => as(ann, save('https://evil.example.com/one')), /check/i);
+  assert.equal(as(bob, 'select count(*) from public.push_subscriptions'), '0');
+  assert.throws(() => as(bob, 'select * from public.notices'), /permission denied/);
+  assert.throws(() => as(bob, 'select public.claim_notices()'), /permission denied/);
+  as(bob, save('https://web.push.apple.com/one'));            // the same phone, now Bob's
+  assert.equal(count(`public.push_subscriptions where user_id = '${ann}'`), 0);
+  psql(`insert into public.tasks (id, user_id, title, status, queue_at, created_at, updated_at, remind_at)
+    values (gen_random_uuid(), '${bob}', 'Call mum', 'open', 1, now(), now(), now() - interval '1 minute'),
+      (gen_random_uuid(), '${bob}', 'Too late', 'open', 2, now(), now(), now() - interval '2 hours')`);
+  assert.equal(server(`select kind || ' ' || title from public.claim_notices() where user_id = '${bob}'`), 'at Call mum');
+  assert.equal(server(`select count(*) from public.claim_notices() where user_id = '${bob}'`), '0');
+  // The sender must be able to read the phones, and to give a claim back after a failed send.
+  assert.equal(server(`select count(*) from public.push_subscriptions where user_id = '${bob}'`), '1');
+  server(`delete from public.notices where user_id = '${bob}'`);
+  psql(`delete from auth.users where id in ('${ann}', '${bob}')`);
 });
 
 test('Open twice on one phone: neither copy overwrites the other', async () => {

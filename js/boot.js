@@ -5,7 +5,7 @@
     const boot = document.getElementById('boot');
     if (!boot) return;                              // the app started
     boot.classList.add('stuck');
-    document.getElementById('boot-text').textContent = 'Momentum didn’t open. Your tasks are safe.';
+    document.getElementById('boot-text').textContent = 'Atlas didn’t open. Your tasks are safe.';
     document.getElementById('boot-again').hidden = false;
   };
   // A file that didn't load or doesn't fit the others shows up here. So does sheer slowness.

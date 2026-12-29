@@ -88,6 +88,7 @@ export async function transcribe(audio: string, mediaType: string, options: { ke
 
 // Gives the words as mp3 in base64, or null.
 export async function speech(text: string, options: { key: string; signal: AbortSignal }) {
-  const { data } = await gateway('speech', 'openai/tts-1', { text, voice: 'sage', outputFormat: 'mp3', speed: 0.95 }, options);
+  // OpenAI switches its speaking models off on 6 January 2027, so this is Mistral's.
+  const { data } = await gateway('speech', 'mistral/voxtral-mini-tts-3.1', { text, voice: 'voice_478', outputFormat: 'mp3' }, options);
   return typeof data?.audio === 'string' ? data.audio as string : null;
 }

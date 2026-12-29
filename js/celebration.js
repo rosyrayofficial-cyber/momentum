@@ -1,10 +1,10 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=28';
-import * as store from './store.js?v=28';
-import { durationText, startOfDay } from './week.js?v=28';
-import { play } from './sound.js?v=28';
-import { offerUndo } from './undo.js?v=28';
+import { $, openSheet, refresh } from './ui.js?v=29';
+import * as store from './store.js?v=29';
+import { durationText, startOfDay } from './week.js?v=29';
+import { play } from './sound.js?v=29';
+import { offerUndo } from './undo.js?v=29';
 
 // Marks the task done at once, then celebrates. `then` runs when the celebration closes,
 // and `undoAlso` takes back anything else that belonged to finishing it.
@@ -21,7 +21,7 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
   $('celebrate-steps-box').hidden = !steps;
   $('celebrate-steps').textContent = steps || '';
   $('celebrate-today').textContent = store.finishedSince(startOfDay()).length;
-  $('celebrate-continue').textContent = store.currentTask() ? 'Show my next task' : 'Back to Home';
+  $('celebrate-continue').textContent = store.currentTask() ? 'Next one' : 'Back to Home';
   openSheet('celebrate', {
     focus: $('celebrate-heading'),
     onDismiss: () => {

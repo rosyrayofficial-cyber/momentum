@@ -2,54 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Momentum</title>
+  <title>Atlas</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Your AI assistant for getting things done.">
+  <meta name="description" content="Atlas gives you the next step and gets it done with you.">
   <!-- Nothing loads from another site. The only place data can be sent is Supabase. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#FFFFFF">
   <meta name="color-scheme" content="light">
-  <meta name="apple-mobile-web-app-title" content="Momentum">
+  <meta name="apple-mobile-web-app-title" content="Atlas">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/tokens.css?v=28">
-  <link rel="stylesheet" href="css/app.css?v=28">
-  <link rel="modulepreload" href="js/store.js?v=28">
-  <link rel="modulepreload" href="js/config.js?v=28">
-  <link rel="modulepreload" href="js/cloud.js?v=28">
-  <link rel="modulepreload" href="js/sync.js?v=28">
-  <link rel="modulepreload" href="js/account.js?v=28">
-  <link rel="modulepreload" href="js/ai.js?v=28">
-  <link rel="modulepreload" href="js/days.js?v=28">
-  <link rel="modulepreload" href="js/sound.js?v=28">
-  <link rel="modulepreload" href="js/completion.js?v=28">
-  <link rel="modulepreload" href="js/celebration.js?v=28">
-  <link rel="modulepreload" href="js/db.js?v=28">
-  <link rel="modulepreload" href="js/steps.js?v=28">
-  <link rel="modulepreload" href="js/timer.js?v=28">
-  <link rel="modulepreload" href="js/ui.js?v=28">
-  <link rel="modulepreload" href="js/now.js?v=28">
-  <link rel="modulepreload" href="js/focus.js?v=28">
-  <link rel="modulepreload" href="js/capture.js?v=28">
-  <link rel="modulepreload" href="js/tasks.js?v=28">
-  <link rel="modulepreload" href="js/settings.js?v=28">
-  <link rel="modulepreload" href="js/intro.js?v=28">
-  <link rel="modulepreload" href="js/install.js?v=28">
-  <link rel="modulepreload" href="js/wakelock.js?v=28">
-  <link rel="modulepreload" href="js/version.js?v=28">
-  <link rel="modulepreload" href="js/core.js?v=28">
-  <link rel="modulepreload" href="js/undo.js?v=28">
-  <link rel="modulepreload" href="js/chain.js?v=28">
-  <link rel="modulepreload" href="js/care.js?v=28">
-  <link rel="modulepreload" href="js/tasklist.js?v=28">
-  <link rel="modulepreload" href="js/voice.js?v=28">
-  <link rel="modulepreload" href="js/week.js?v=28">
-  <link rel="modulepreload" href="js/listen.js?v=28">
-  <link rel="modulepreload" href="js/help.js?v=28">
-  <script src="js/boot.js?v=28"></script>
-  <script type="module" src="js/app.js?v=28"></script>
+  <link rel="stylesheet" href="css/tokens.css?v=29">
+  <link rel="stylesheet" href="css/app.css?v=29">
+  <link rel="modulepreload" href="js/store.js?v=29">
+  <link rel="modulepreload" href="js/config.js?v=29">
+  <link rel="modulepreload" href="js/cloud.js?v=29">
+  <link rel="modulepreload" href="js/sync.js?v=29">
+  <link rel="modulepreload" href="js/account.js?v=29">
+  <link rel="modulepreload" href="js/ai.js?v=29">
+  <link rel="modulepreload" href="js/days.js?v=29">
+  <link rel="modulepreload" href="js/sound.js?v=29">
+  <link rel="modulepreload" href="js/completion.js?v=29">
+  <link rel="modulepreload" href="js/celebration.js?v=29">
+  <link rel="modulepreload" href="js/db.js?v=29">
+  <link rel="modulepreload" href="js/steps.js?v=29">
+  <link rel="modulepreload" href="js/timer.js?v=29">
+  <link rel="modulepreload" href="js/ui.js?v=29">
+  <link rel="modulepreload" href="js/now.js?v=29">
+  <link rel="modulepreload" href="js/focus.js?v=29">
+  <link rel="modulepreload" href="js/capture.js?v=29">
+  <link rel="modulepreload" href="js/tasks.js?v=29">
+  <link rel="modulepreload" href="js/settings.js?v=29">
+  <link rel="modulepreload" href="js/intro.js?v=29">
+  <link rel="modulepreload" href="js/install.js?v=29">
+  <link rel="modulepreload" href="js/wakelock.js?v=29">
+  <link rel="modulepreload" href="js/version.js?v=29">
+  <link rel="modulepreload" href="js/core.js?v=29">
+  <link rel="modulepreload" href="js/undo.js?v=29">
+  <link rel="modulepreload" href="js/chain.js?v=29">
+  <link rel="modulepreload" href="js/care.js?v=29">
+  <link rel="modulepreload" href="js/tasklist.js?v=29">
+  <link rel="modulepreload" href="js/voice.js?v=29">
+  <link rel="modulepreload" href="js/week.js?v=29">
+  <link rel="modulepreload" href="js/listen.js?v=29">
+  <link rel="modulepreload" href="js/help.js?v=29">
+  <link rel="modulepreload" href="js/tell.js?v=29">
+  <link rel="modulepreload" href="js/when.js?v=29">
+  <link rel="modulepreload" href="js/push.js?v=29">
+  <link rel="modulepreload" href="js/reminders.js?v=29">
+  <script src="js/boot.js?v=29"></script>
+  <script type="module" src="js/app.js?v=29"></script>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -79,16 +83,13 @@
   </div>
 
   <section id="intro-1" class="intro-page">
-    <h1 class="display" tabindex="-1">Get More<br>Done.</h1>
-    <p class="lead">Say what you want done. Momentum picks <strong>the next step</strong> and works through it with you.</p>
+    <h1 class="display" tabindex="-1">I’m<br>Atlas.</h1>
+    <p class="lead">Tell me what needs doing. I give you <strong>the next step</strong> and get it done with you.</p>
     <div class="card example">
       <p class="label">Example</p>
-      <p class="eyebrow">Next step</p>
+      <p class="brand-line"><span class="face" aria-hidden="true"></span>Start here.</p>
       <p class="intro-step">Open your slides and type the title.</p>
-      <dl class="figures">
-        <div><dt>Timer</dt><dd>5 min</dd></div>
-        <div><dt>Step</dt><dd>1 of 5</dd></div>
-      </dl>
+      <p class="muted">Task: Pitch to investors</p>
     </div>
     <div class="intro-actions">
       <button id="intro-next-1" class="primary" type="button">Show me how</button>
@@ -98,7 +99,7 @@
 
   <section id="intro-2" class="intro-page" hidden>
     <h1 class="display" tabindex="-1">One Step<br>At A Time.</h1>
-    <p class="lead">Start a timer and go. Stuck? <strong>Ask for help</strong> and it drafts, outlines or plans with you. Every finished task is logged.</p>
+    <p class="lead">Start a timer and go. Stuck? <strong>Ask me</strong>. I’ll draft, outline or plan it with you.</p>
     <div class="card example">
       <p class="label">Example</p>
       <ul class="chat">
@@ -114,7 +115,7 @@
 
   <section id="intro-3" class="intro-page" hidden>
     <h1 class="display" tabindex="-1">What’s<br>First?</h1>
-    <p class="lead">Tell me <strong>one thing you want done</strong>. No account needed.</p>
+    <p class="lead"><strong>One thing you want done.</strong> No account needed.</p>
     <form id="intro-form" novalidate>
       <input id="intro-input" type="text" maxlength="120" placeholder="Type it here" aria-label="What do you want done?" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
       <div class="chips">
@@ -146,29 +147,20 @@
   </section>
 </main>
 
-<!-- Home: one thing to do, and how the week is going. -->
+<!-- Home: Atlas says the one thing to do next, and takes anything you tell it. -->
 <main id="screen-now" class="screen home" hidden>
-  <p class="brand">Momentum</p>
+  <p class="brand"><span class="face" aria-hidden="true"></span>Atlas</p>
   <div class="home-body">
+    <p id="atlas-line" class="says" role="status"></p>
     <div id="card-filled">
-      <p id="card-lead" class="eyebrow">Next step</p>
       <h1 id="card-step" class="headline" tabindex="-1"></h1>
-      <p id="card-for" class="for">Task: <span id="card-title"></span></p>
+      <p id="card-for" class="for"><span>Task: <span id="card-title"></span></span><span id="card-count"></span></p>
     </div>
     <div id="card-empty" hidden>
-      <h1 class="display" tabindex="-1">What do you want done?</h1>
-      <p class="lead">Say it or type it. You get <strong>one next step</strong> to start on.</p>
+      <h1 class="display" tabindex="-1">What needs doing?</h1>
+      <p class="lead">Tell me below. I’ll give you <strong>one next step</strong>.</p>
     </div>
     <button id="frozen" class="small" type="button">Make it smaller</button>
-    <dl id="card-figures" class="figures">
-      <div><dt>Timer</dt><dd id="figure-time"></dd></div>
-      <div><dt>Step</dt><dd id="figure-step"></dd></div>
-      <div><dt>Done today</dt><dd id="figure-today"></dd></div>
-    </dl>
-    <section class="week" aria-label="This week">
-      <p class="week-line"><strong>This week</strong> <span id="home-week"></span></p>
-      <svg id="home-chart" class="chart" viewBox="0 0 280 72" role="img"></svg>
-    </section>
   </div>
 
   <p id="card-note" class="note" role="status"></p>
@@ -180,8 +172,12 @@
     </div>
     <button id="help-now" class="secondary" type="button">Help me with this</button>
     <button id="start" class="primary" type="button">Start 5-minute timer</button>
-    <button id="say-first" class="primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Say your tasks</button>
-    <button id="add-first" class="secondary" type="button">Type a task</button>
+    <div id="now-care" class="offer" role="alert" hidden></div>
+    <form id="tell-now" class="tell" novalidate>
+      <label for="tell-now-text" class="visually-hidden">Tell Atlas</label>
+      <input id="tell-now-text" type="text" maxlength="600" placeholder="Tell Atlas…" autocomplete="off" autocapitalize="sentences" enterkeyhint="send">
+      <button type="submit" aria-label="Talk to Atlas"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+    </form>
   </div>
 </main>
 
@@ -221,7 +217,7 @@
     <h1 class="display" tabindex="-1">Your tasks</h1>
     <ul id="open-list" class="list"></ul>
     <div id="open-empty" class="empty">
-      <p class="lead">Nothing here yet.</p>
+      <p class="lead">Your list is clear.</p>
     </div>
   </div>
   <div class="actions">
@@ -229,7 +225,13 @@
       <p class="undo-text" role="status"></p>
       <button class="small" type="button">Undo</button>
     </div>
-    <button id="add-task" class="primary" type="button">Type a task</button>
+    <p id="tasks-note" class="note" role="status"></p>
+    <div id="tasks-care" class="offer" role="alert" hidden></div>
+    <form id="tell-tasks" class="tell" novalidate>
+      <label for="tell-tasks-text" class="visually-hidden">Tell Atlas</label>
+      <input id="tell-tasks-text" type="text" maxlength="600" placeholder="Tell Atlas…" autocomplete="off" autocapitalize="sentences" enterkeyhint="send">
+      <button type="submit" aria-label="Talk to Atlas"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+    </form>
   </div>
 </main>
 
@@ -238,7 +240,7 @@
   <div class="scroll">
     <h1 class="display" tabindex="-1">You</h1>
 
-    <aside id="install" class="install" aria-label="Install Momentum" hidden>
+    <aside id="install" class="install" aria-label="Install Atlas" hidden>
       <p id="install-text"></p>
       <button id="install-yes" class="secondary" type="button" hidden>Install</button>
     </aside>
@@ -252,6 +254,24 @@
       </ul>
       <svg id="chart" class="chart" viewBox="0 0 280 120" role="img"></svg>
       <p id="week-empty" class="muted">Your week shows up here after your first timer.</p>
+    </section>
+
+    <section id="reminders-card" class="card stack" aria-labelledby="remind-heading">
+      <h2 id="remind-heading">Reminders</h2>
+      <p id="remind-status"></p>
+      <button id="remind-open" class="secondary" type="button">Turn on reminders</button>
+      <div id="remind-options" class="stack" hidden>
+        <p id="morning-label" class="label">Morning message</p>
+        <div class="choices" role="radiogroup" aria-labelledby="morning-label">
+          <label><input type="radio" name="morning" value=""><span>Off</span></label>
+          <label><input type="radio" name="morning" value="07:00"><span>7:00</span></label>
+          <label><input type="radio" name="morning" value="08:00"><span>8:00</span></label>
+          <label><input type="radio" name="morning" value="09:00"><span>9:00</span></label>
+        </div>
+        <label class="switch-row"><span>Nudge me about untouched tasks</span><input id="nudge" type="checkbox" role="switch"></label>
+        <label class="switch-row"><span>Task names on lock screen</span><input id="names" type="checkbox" role="switch"></label>
+        <button id="remind-off" class="secondary" type="button">Turn off reminders</button>
+      </div>
     </section>
 
     <section id="log" class="card" aria-labelledby="log-heading" hidden>
@@ -300,7 +320,8 @@
       <div class="card">
         <p>Without an account, your words stay on this phone.</p>
         <p>With an account, your tasks and timer history are also saved online, by a company called Supabase. The person who runs this app can read them.</p>
-        <p>With an account, a task’s name and its steps also go to an AI service, to suggest steps. When you ask for help with a task, what you write or say in that chat goes there too. When you talk to Momentum, the recording goes there to be written down. A company called Vercel passes it on. Momentum doesn’t keep the recording. Help chats are saved on this phone only, and go when the task is finished or deleted.</p>
+        <p>With reminders on, this phone’s notification address is saved with your account. Apple or Google delivers each message without being able to read it.</p>
+        <p>With an account, what you tell Atlas, and a task’s name and its steps, also go to an AI service. When you ask for help with a task, what you write or say in that chat goes there too. When you talk to Atlas, the recording goes there to be written down. A company called Vercel passes it on. Atlas doesn’t keep the recording. Help chats are saved on this phone only, and go when the task is finished or deleted.</p>
         <p>Delete my data removes everything on this phone. If you are signed in, it also removes your account and online copy. It can’t take back words already sent to the AI. Other phones keep their copy.</p>
         <div class="stack">
           <button id="export" class="secondary" type="button">Export my data</button>
@@ -314,7 +335,7 @@
   </div>
 </main>
 
-<!-- Talking to Momentum. -->
+<!-- Talking to Atlas. -->
 <main id="screen-voice" class="screen voice" hidden>
   <div class="voice-top">
     <button id="voice-close" class="small" type="button"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Close</button>
@@ -340,6 +361,7 @@
       <button id="voice-typed" type="button">Type instead</button>
       <button id="voice-replay" type="button">Hear it again</button>
       <button id="voice-signin" type="button">Sign in to talk</button>
+      <button id="voice-remind" type="button">Turn on reminders</button>
     </div>
   </div>
 </main>
@@ -359,7 +381,7 @@
     <ul id="help-chat" class="chat" aria-label="Chat"></ul>
     <div id="help-care" class="offer" role="alert" hidden></div>
     <div id="help-signed-out" class="stack" hidden>
-      <p class="lead">Sign in, and I can work through this with you.</p>
+      <p class="lead">Sign in and I’ll work on this with you.</p>
       <button id="help-signin" class="primary" type="button">Sign in</button>
     </div>
   </div>
@@ -378,30 +400,57 @@
 </main>
 
 <nav id="tabs" class="tabs" aria-label="Main" hidden>
-  <div class="tab-group">
-    <button type="button" data-screen="now"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
-    <button type="button" data-screen="tasks"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg>Tasks</button>
-  </div>
-  <button id="tab-talk" class="talk" type="button" aria-label="Talk: say your tasks"><span class="talk-circle"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></span>Talk</button>
-  <div class="tab-group">
-    <button id="open-settings" type="button" data-screen="settings"><svg class="icon" aria-hidden="true"><use href="#i-profile"/></svg>You</button>
-  </div>
+  <button type="button" data-screen="now"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+  <button type="button" data-screen="tasks"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg>Tasks</button>
+  <button id="open-settings" type="button" data-screen="settings"><svg class="icon" aria-hidden="true"><use href="#i-profile"/></svg>You</button>
 </nav>
 
 <!-- Sheets. Each is a native dialog, so focus stays inside and Android’s back button closes it. -->
 
-<dialog id="sheet-capture" class="sheet" aria-labelledby="capture-heading">
+<dialog id="sheet-reminders" class="sheet" aria-labelledby="reminders-heading">
   <div class="sheet-top">
-    <h2 id="capture-heading">Add a task</h2>
+    <h2 id="reminders-heading">Get reminders</h2>
     <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
-  <form id="capture-form" novalidate>
-    <label for="capture-title">What do you want done?</label>
-    <input id="capture-title" type="text" maxlength="120" placeholder="Clean my room" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
-    <p id="capture-ai" class="muted small" hidden>The task’s name goes to an AI service through Vercel.</p>
-    <div id="capture-care" class="offer" role="alert" hidden></div>
-    <button id="capture-save" class="primary" type="submit">Add task</button>
-  </form>
+  <p id="reminders-text"></p>
+  <div class="stack">
+    <button id="reminders-yes" class="primary" type="button">Turn on reminders</button>
+    <button id="reminders-signin" class="primary" type="button">Sign in</button>
+    <button id="reminders-no" class="secondary" type="button">Not now</button>
+  </div>
+</dialog>
+
+<dialog id="sheet-morning" class="sheet" aria-labelledby="morning-heading">
+  <div class="sheet-top">
+    <h2 id="morning-heading">Want a morning message?</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <p>One line each morning with your first step. You can change this on the You tab.</p>
+  <div class="stack">
+    <button class="secondary" type="button" data-morning="07:00">At 7:00</button>
+    <button class="secondary" type="button" data-morning="08:00">At 8:00</button>
+    <button class="secondary" type="button" data-morning="09:00">At 9:00</button>
+    <button id="morning-skip" class="link" type="button">Skip</button>
+  </div>
+</dialog>
+
+<dialog id="sheet-time" class="sheet" aria-labelledby="time-heading">
+  <div class="sheet-top">
+    <h2 id="time-heading">Remind me</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <p id="time-task" class="muted"></p>
+  <div class="stack">
+    <button class="secondary" type="button" data-when="hour">In 1 hour</button>
+    <button class="secondary" type="button" data-when="tonight">Tonight at 20:00</button>
+    <button class="secondary" type="button" data-when="tomorrow">Tomorrow at 9:00</button>
+    <form id="time-form" novalidate>
+      <label for="time-pick">Or pick a time</label>
+      <input id="time-pick" type="datetime-local">
+      <button class="primary" type="submit">Set reminder</button>
+    </form>
+    <button id="time-remove" class="secondary" type="button">Remove reminder</button>
+  </div>
 </dialog>
 
 <dialog id="sheet-finish" class="sheet" aria-labelledby="finish-heading">
@@ -417,7 +466,7 @@
 </dialog>
 
 <dialog id="celebrate" class="sheet celebrate" aria-labelledby="celebrate-heading" aria-describedby="celebrate-goal">
-  <h2 id="celebrate-heading" class="display" tabindex="-1">You<br>Did It.</h2>
+  <h2 id="celebrate-heading" class="display" tabindex="-1">Done.</h2>
   <div class="done-card">
     <p id="celebrate-goal" class="row-title"></p>
     <dl class="figures">
@@ -484,6 +533,6 @@
   </div>
 </dialog>
 
-<noscript>Momentum needs JavaScript to run.</noscript>
+<noscript>Atlas needs JavaScript to run.</noscript>
 </body>
 </html>

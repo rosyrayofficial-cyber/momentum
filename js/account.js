@@ -1,10 +1,11 @@
 // The account part of the You tab, and its two sheets.
 
-import { $, closeSheet, note, openSheet, refresh, show } from './ui.js?v=28';
-import * as cloud from './cloud.js?v=28';
-import * as store from './store.js?v=28';
-import { signIn, signOut, syncNow, syncState } from './sync.js?v=28';
-import { dropUndo } from './undo.js?v=28';
+import { $, closeSheet, note, openSheet, refresh, show } from './ui.js?v=29';
+import * as cloud from './cloud.js?v=29';
+import * as store from './store.js?v=29';
+import { signIn, signOut, syncNow, syncState } from './sync.js?v=29';
+import { dropUndo } from './undo.js?v=29';
+import { turnOff } from './push.js?v=29';
 
 const MESSAGES = {
   invalid_credentials: "That email and password don’t match.",
@@ -91,6 +92,8 @@ export function setUpAccount() {
   $('signout-no').addEventListener('click', closeSheet);
   $('signout-yes').addEventListener('click', async () => {
     closeSheet();
+    // This phone stops getting the account's reminders. Never held up by a slow line.
+    await Promise.race([turnOff(), new Promise((resolve) => setTimeout(resolve, 3000))]);
     await signOut();
     forgetTyped();
     show('now');

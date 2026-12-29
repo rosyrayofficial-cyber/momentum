@@ -1,8 +1,8 @@
 // The moment a step is done: one clean ring spreads from the timer, and two words. It lasts a
 // second and a half and never blocks a tap.
 
-import { el } from './ui.js?v=28';
-import { play } from './sound.js?v=28';
+import { el } from './ui.js?v=29';
+import { play } from './sound.js?v=29';
 
 const LASTS = 1500;
 let showing = null;
@@ -22,7 +22,7 @@ export function celebrateStep({ done = 0, total = 0, was = done - 1, counted = t
   const y = place?.height ? place.top + place.height / 2 : window.innerHeight * 0.45;
   const ring = el('div', 'ripple');
   Object.assign(ring.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px` });
-  const words = el('p', 'completion-words', counted && total > 1 ? `Beautifully done. ${done} of ${total}` : 'Beautifully done.');
+  const words = el('p', 'completion-words', counted && total > 1 ? `Done. ${done} of ${total}` : 'Done.');
   words.style.top = `${Math.min((place?.height ? place.bottom : y + 40) - 28, window.innerHeight - 80)}px`;
   layer.append(ring, words);
   // Inside an open sheet, or it would be drawn behind it.

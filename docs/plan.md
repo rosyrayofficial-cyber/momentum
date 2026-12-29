@@ -180,3 +180,17 @@ approved:
 | "Every completed task advances" | Each finished step moves the ribbon by its share of the steps |
 | Framer Motion, Lottie, Rive | None: the app has no framework, so CSS and SVG animations |
 
+## Atlas (29 December 2026), approved by the owner
+
+| Question | Choice |
+| --- | --- |
+| Name | Atlas |
+| Icon | The glowing orange circle on black |
+| Character | Straight talker: very short and direct |
+| First screen | Atlas leads Home |
+| Reminders | At set times, plus a morning message and nudges |
+| Morning message | Off by default; everyone is offered it and can skip |
+| Task names on the lock screen | Shown |
+| Nudge | Once, after 2 days untouched, at 15:00 |
+| Setting a time by hand | A button on each task |
+

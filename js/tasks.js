@@ -1,10 +1,11 @@
 // Tasks: one card each, with what you can do with it written on buttons.
 
-import { $, announce, defineScreen, el, refresh, show } from './ui.js?v=28';
-import * as store from './store.js?v=28';
-import { openCapture } from './capture.js?v=28';
-import { finishTask } from './celebration.js?v=28';
-import { offerUndo } from './undo.js?v=28';
+import { $, announce, defineScreen, el, refresh, show } from './ui.js?v=29';
+import * as store from './store.js?v=29';
+import { finishTask } from './celebration.js?v=29';
+import { offerUndo } from './undo.js?v=29';
+import { reply } from './tell.js?v=29';
+import { openTimeSheet, reminderLine } from './reminders.js?v=29';
 
 function action(label, task, className, onClick) {
   const button = el('button', className, label);
@@ -43,9 +44,13 @@ function card(task, index) {
   item.append(el('p', 'row-title', task.title));
   const step = store.stepOf(task);
   if (step !== task.title) item.append(el('p', 'row-step', `Next: ${step}`));
+  const reminder = reminderLine(task);
+  if (reminder) item.append(el('p', 'row-step', reminder));
   const bar = el('div', 'row-actions');
   if (index) bar.append(action('Do this one', task, 'primary', choose));
-  bar.append(action('Mark done', task, '', done), action('Delete', task, '', remove));
+  const time = action(reminder ? 'Change time' : 'Remind me', task, '', openTimeSheet);
+  time.dataset.remind = '';
+  bar.append(action('Mark done', task, '', done), time, action('Delete', task, '', remove));
   item.append(bar);
   return item;
 }
@@ -60,9 +65,9 @@ function render() {
   if (!same) list.replaceChildren(...rows);
   list.hidden = !rows.length;
   $('open-empty').hidden = rows.length > 0;
+  $('tasks-note').textContent = reply('tasks');
 }
 
 export function setUpTasks() {
   defineScreen('tasks', render);
-  $('add-task').addEventListener('click', () => openCapture());
 }

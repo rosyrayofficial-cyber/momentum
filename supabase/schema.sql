@@ -1,4 +1,4 @@
--- Momentum's database. Paste this whole file into the Supabase SQL Editor and press Run.
+-- Atlas's database. Paste this whole file into the Supabase SQL Editor and press Run.
 -- It is safe to run again.
 
 create table if not exists public.tasks (
@@ -65,6 +65,8 @@ create table if not exists public.parked_thoughts (
 -- Added after the first version. Running this file again brings an older table up to date.
 alter table public.tasks add column if not exists substeps jsonb;   -- [{"text": "…", "done": false}]
 alter table public.tasks add column if not exists want text;        -- something enjoyed only during this task
+alter table public.tasks add column if not exists remind_at timestamptz;   -- when to remind, if asked
+create index if not exists tasks_remind on public.tasks (remind_at) where status = 'open' and remind_at is not null;
 
 create index if not exists tasks_sync on public.tasks (user_id, synced_at);
 create index if not exists sessions_sync on public.sessions (user_id, synced_at);
@@ -242,3 +244,99 @@ $$;
 
 revoke execute on function public.ai_reserve(text, text), public.ai_log(uuid, integer, text) from public, anon;
 grant execute on function public.ai_reserve(text, text), public.ai_log(uuid, integer, text) to authenticated;
+
+-- ---------- Reminders ----------
+
+-- The phones that asked for notifications. Only real push services are accepted as addresses, so
+-- the server can't be made to call anything else.
+create table if not exists public.push_subscriptions (
+  endpoint text primary key check (char_length(endpoint) <= 1000 and endpoint ~
+    '^https://([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)/'),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  p256dh text not null check (char_length(p256dh) <= 100),
+  auth text not null check (char_length(auth) <= 40),
+  show_names boolean not null default true,       -- the owner chose: names show
+  tz text not null default 'UTC' check (char_length(tz) <= 64),
+  morning time,                 -- null: no morning message
+  nudge boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+drop policy if exists own_rows on public.push_subscriptions;
+create policy own_rows on public.push_subscriptions for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.push_subscriptions from anon, authenticated;
+grant select, delete on public.push_subscriptions to authenticated;
+grant select, delete on public.push_subscriptions to service_role;     -- the sender reads them
+
+-- One phone, one owner: saving takes the address over from whoever used this phone before.
+-- At most five phones a person.
+create or replace function public.save_push(p_endpoint text, p_key text, p_auth text, p_show boolean,
+  p_tz text, p_morning time, p_nudge boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null then raise exception 'signed out'; end if;
+  perform now() at time zone p_tz;        -- a bad zone fails here, not in everyone's minute job
+  delete from public.push_subscriptions s where s.endpoint = p_endpoint;
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth, show_names, tz, morning, nudge)
+  values (p_endpoint, (select auth.uid()), p_key, p_auth, p_show, p_tz, p_morning, p_nudge);
+  delete from public.push_subscriptions s where s.user_id = (select auth.uid()) and s.endpoint not in (
+    select x.endpoint from public.push_subscriptions x where x.user_id = (select auth.uid()) order by x.updated_at desc limit 5);
+end $$;
+revoke execute on function public.save_push(text, text, text, boolean, text, time, boolean) from public, anon;
+grant execute on function public.save_push(text, text, text, boolean, text, time, boolean) to authenticated;
+
+-- What has been sent. The primary key is what stops a second copy.
+create table if not exists public.notices (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('at', 'morning', 'nudge')),
+  ref text not null,
+  sent_at timestamptz not null default now(),
+  primary key (user_id, kind, ref)
+);
+alter table public.notices enable row level security;       -- no policy: only the server
+revoke all on public.notices from anon, authenticated;
+grant select, delete on public.notices to service_role;                -- to let a failed send try again
+
+-- What is due this minute, claimed so that it is sent once. A reminder at its time (dropped when
+-- more than an hour late), one message each morning, and, at three in the afternoon, a nudge about
+-- a task left untouched for two days: once per task, and at most one a day.
+create or replace function public.claim_notices() returns table (user_id uuid, kind text, ref text, task_id uuid, title text, step text)
+language sql security definer set search_path = '' as $$
+  with phone as (       -- the phone used last says which time zone and settings count
+    select distinct on (s.user_id) s.user_id, s.morning, s.nudge, now() at time zone s.tz as local
+    from public.push_subscriptions s order by s.user_id, s.updated_at desc
+  ), open as (
+    select t.*, coalesce(t.frozen_step, t.first_step) as next_step from public.tasks t where t.status = 'open'
+  ), due as (
+    select t.user_id, 'at' as kind, t.id::text || '|' || extract(epoch from t.remind_at)::bigint as ref,
+      t.id as task_id, t.title, t.next_step as step
+    from open t join phone p on p.user_id = t.user_id
+    where t.remind_at <= now() and t.remind_at > now() - interval '1 hour'
+    union all
+    select p.user_id, 'morning', p.local::date::text, f.id, f.title, f.next_step
+    from phone p cross join lateral (
+      select * from open t where t.user_id = p.user_id order by t.priority desc nulls last, t.deadline, t.created_at limit 1) f
+    where p.local - (p.local::date + p.morning) between interval '0' and interval '1 hour'
+    union all
+    select p.user_id, 'nudge', f.id::text, f.id, f.title, f.next_step
+    from phone p cross join lateral (
+      select * from open t where t.user_id = p.user_id and t.remind_at is null
+        and t.updated_at < now() - interval '2 days'
+        and not exists (select 1 from public.sessions x where x.task_id = t.id and x.started_at > now() - interval '2 days')
+        and not exists (select 1 from public.notices n where n.user_id = p.user_id and n.kind = 'nudge' and n.ref = t.id::text)
+      order by t.priority desc nulls last, t.created_at limit 1) f
+    where p.nudge and extract(hour from p.local) = 15
+      and not exists (select 1 from public.notices n where n.user_id = p.user_id and n.kind = 'nudge' and n.sent_at > now() - interval '20 hours')
+  ), claimed as (
+    insert into public.notices (user_id, kind, ref)
+    select d.user_id, d.kind, d.ref from due d
+    where not exists (select 1 from public.notices n where (n.user_id, n.kind, n.ref) = (d.user_id, d.kind, d.ref))
+    limit 200
+    on conflict do nothing returning notices.user_id, notices.kind, notices.ref
+  )
+  select d.user_id, d.kind, d.ref, d.task_id, d.title, d.step
+  from due d join claimed c on (c.user_id, c.kind, c.ref) = (d.user_id, d.kind, d.ref)
+$$;
+revoke execute on function public.claim_notices() from public, anon, authenticated;
+grant execute on function public.claim_notices() to service_role;

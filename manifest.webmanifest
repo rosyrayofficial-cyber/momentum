@@ -1,7 +1,7 @@
 {
-  "name": "Momentum",
-  "short_name": "Momentum",
-  "description": "Your AI assistant for getting things done.",
+  "name": "Atlas",
+  "short_name": "Atlas",
+  "description": "Atlas gives you the next step and gets it done with you.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

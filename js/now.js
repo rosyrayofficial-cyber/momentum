@@ -1,17 +1,16 @@
-// Home does one thing: it shows the next step and starts it, with help on tap. With no task
-// yet, it asks for one. Underneath: the numbers for this step and for the week.
+// Home does one thing: Atlas says the next step and starts it, with help on tap. With no task
+// yet, it asks for one. The box underneath takes anything you tell it.
 
-import { $, announce, defineScreen } from './ui.js?v=28';
-import { SESSION_MINUTES } from './timer.js?v=28';
-import * as store from './store.js?v=28';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=28';
-import { position, progressOf } from './chain.js?v=28';
-import { openCapture } from './capture.js?v=28';
-import { startFocus } from './focus.js?v=28';
-import { openVoice } from './voice.js?v=28';
-import { openHelp } from './help.js?v=28';
-import { aiState } from './ai.js?v=28';
-import { renderHomeWeek, startOfDay } from './week.js?v=28';
+import { $, announce, defineScreen } from './ui.js?v=29';
+import { SESSION_MINUTES } from './timer.js?v=29';
+import * as store from './store.js?v=29';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=29';
+import { position, progressOf } from './chain.js?v=29';
+import { startFocus } from './focus.js?v=29';
+import { forgetReply, reply } from './tell.js?v=29';
+import { openHelp } from './help.js?v=29';
+import { aiState } from './ai.js?v=29';
+import { startOfDay } from './week.js?v=29';
 
 export const atSmallest = (task) => Boolean(task.frozen_step) && task.frozen_step === frozenSteps(task.title, store.usualStep(task)).at(-1);
 
@@ -29,40 +28,43 @@ export function makeSmaller(task) {
 
 export const startLabel = (task) => `Start ${task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES)}-minute timer`;
 
+// What Atlas says above the step. Short: it is a label with a voice, not a speech.
+function says(task) {
+  if (reply('now')) return reply('now');
+  if (!task) return '';
+  const late = Date.now() - Date.parse(task.remind_at);
+  if (late >= 0 && late < 12 * 3_600_000) return 'Time. Start here.';
+  if (task.frozen_step) return atSmallest(task) ? 'Smallest move.' : 'Smaller.';
+  if (store.finishedSince(startOfDay()).length) return 'Next one.';
+  return new Date().getHours() < 11 ? 'Morning. Start here.' : 'Start here.';
+}
+
 function render() {
   const task = store.currentTask();
   $('card-filled').hidden = !task;
   $('card-empty').hidden = Boolean(task);
   $('start').hidden = !task;
   $('frozen').hidden = !task;
-  $('say-first').hidden = Boolean(task);
-  $('add-first').hidden = Boolean(task);
   $('help-now').hidden = !task || aiState() === 'none';
-  $('card-figures').hidden = !task;
-  renderHomeWeek();
+  const line = says(task);
+  if ($('atlas-line').textContent !== line) $('atlas-line').textContent = line;
   if (!task) return;
 
   const step = store.stepOf(task);
-  $('card-lead').textContent = atSmallest(task) ? 'The smallest step' : task.frozen_step ? 'Smaller step' : 'Next step';
-  $('figure-time').textContent = `${task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES)} min`;
-  // "2 of 6" when the whole road is known, otherwise just which step this is.
-  $('figure-step').textContent = position(task).replace('Step ', '') || progressOf(task).done + 1;
-  const today = store.finishedSince(startOfDay()).length;
-  $('figure-today').parentElement.hidden = !today;
-  $('figure-today').textContent = today;
   $('card-step').textContent = step;
   $('card-step').classList.toggle('long', step.length > 40);
   $('card-title').textContent = task.title;
   $('card-for').hidden = step === task.title;       // no need to say the same thing twice
+  // "Step 2 of 6" when the whole road is known, otherwise only once a step is behind you.
+  const done = progressOf(task).done;
+  $('card-count').textContent = position(task) || (done ? `Step ${done + 1}` : '');
   $('start').textContent = startLabel(task);
   $('frozen').textContent = atSmallest(task) ? 'Back to the full step' : 'Make it smaller';
 }
 
 export function setUpNow() {
   defineScreen('now', render);
-  $('start').addEventListener('click', () => startFocus(store.currentTask()));
-  $('frozen').addEventListener('click', () => { makeSmaller(store.currentTask()); render(); });
-  $('add-first').addEventListener('click', () => openCapture());
-  $('say-first').addEventListener('click', () => openVoice('now'));
-  $('help-now').addEventListener('click', () => openHelp(store.currentTask(), 'now'));
+  $('start').addEventListener('click', () => { forgetReply(); startFocus(store.currentTask()); });
+  $('frozen').addEventListener('click', () => { forgetReply(); makeSmaller(store.currentTask()); render(); });
+  $('help-now').addEventListener('click', () => { forgetReply(); openHelp(store.currentTask(), 'now'); });
 }

@@ -1,19 +1,21 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=28';
-import * as store from './store.js?v=28';
-import { setUpNow } from './now.js?v=28';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=28';
-import { setUpCapture } from './capture.js?v=28';
-import { setUpTasks } from './tasks.js?v=28';
-import { applyMotion, setUpSettings } from './settings.js?v=28';
-import { setUpSound } from './sound.js?v=28';
-import { setUpInstall } from './install.js?v=28';
-import { startSync } from './sync.js?v=28';
-import { setUpUndo } from './undo.js?v=28';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=28';
-import { setUpVoice } from './voice.js?v=28';
-import { setUpHelp } from './help.js?v=28';
+import { $, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=29';
+import * as store from './store.js?v=29';
+import { setUpNow } from './now.js?v=29';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=29';
+import { recoverTold, setUpTell } from './tell.js?v=29';
+import { setUpTasks } from './tasks.js?v=29';
+import { applyMotion, setUpSettings } from './settings.js?v=29';
+import { setUpSound } from './sound.js?v=29';
+import { setUpInstall } from './install.js?v=29';
+import { startSync } from './sync.js?v=29';
+import { setUpUndo } from './undo.js?v=29';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=29';
+import { setUpVoice } from './voice.js?v=29';
+import { setUpHelp } from './help.js?v=29';
+import { setUpReminders } from './reminders.js?v=29';
+import { refreshPush } from './push.js?v=29';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -23,12 +25,13 @@ setUpSound();
 setUpInstall();
 setUpNow();
 setUpFocus();
-setUpCapture();
+setUpTell();
 setUpTasks();
 setUpSettings();
 setUpIntro();
 setUpVoice();
 setUpHelp();
+setUpReminders();
 setUpUndo();
 
 const cantSave = () => note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', "Couldn’t save on this phone. Try again.");
@@ -47,6 +50,7 @@ try {
   } else {
     loaded = true;
     store.pruneChats();            // only once the tasks are really there
+    recoverTold();
   }
 } catch {
   setTimeout(cantSave);      // private browsing can block storage; the app still runs
@@ -60,11 +64,30 @@ else if (loaded && introDue()) showIntro();
 else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
 
+// A tapped reminder opens its task. It may still be on its way from the account.
+let wanted = new URLSearchParams(location.search).get('task');
+if (wanted) history.replaceState(history.state, '', location.pathname);
+function openWanted() {
+  const task = wanted && store.findTask(wanted);
+  if (!task) return;
+  wanted = null;
+  if (task.status !== 'open' || screenName() === 'focus' || screenName() === 'intro') return;
+  store.makeCurrent(task);
+  closeSheet();
+  show('now');
+}
+openWanted();
+navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+  if (!data?.task) return;
+  wanted = data.task;
+  openWanted();
+});
+
 store.whenOtherTabChanges(refresh);
 
 let warned = false;
 startSync({
-  changed: refresh,
+  changed: () => { refresh(); openWanted(); },
   state(state, waiting) {
     if (screenName() === 'settings') refresh();
     if (state === 'ok') warned = false;
@@ -78,6 +101,7 @@ startSync({
 });
 
 keepUpToDate();
+refreshPush();
 
 // A home screen app can stay open for days, so look for a new version each time it
 // comes to the front, and switch to it when nothing is in progress.

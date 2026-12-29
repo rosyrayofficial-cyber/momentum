@@ -1,4 +1,4 @@
-/* Momentum: white pages, black ink, heavy headlines and one dark orange for the thing to do next,
+/* Atlas: white pages, black ink, heavy headlines and one dark orange for the thing to do next,
    with a Strava feel. Colours, spacing and type sizes come from tokens.css, which is loaded first. */
 
 @font-face {
@@ -112,7 +112,7 @@ button:active:not(:disabled) { background: var(--pressed); transform: scale(.98)
 .row > * { flex: 1 1 8rem; width: auto; }
 .stack { display: grid; gap: var(--s2); }
 
-input[type="text"], input[type="email"], input[type="password"], textarea {
+input[type="text"], input[type="email"], input[type="password"], input[type="datetime-local"], textarea {
   width: 100%;
   min-height: var(--tap-large);
   padding: var(--s3) var(--s4);
@@ -150,6 +150,7 @@ input[type="range"] { width: 100%; height: var(--tap); margin: 0; accent-color: 
 .choices span { display: grid; place-items: center; min-height: var(--tap); padding: var(--s1) var(--s2); border: var(--edge) solid var(--ink); border-radius: var(--radius); font-weight: var(--bold); }
 .choices input:checked + span { background: var(--ink); color: var(--paper); }
 .choices input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+#remind-options .choices label { flex-basis: 0; }
 
 /* ---------- Screens ---------- */
 
@@ -203,6 +204,8 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .row-actions button { flex: 1 1 auto; font-size: var(--type-14); padding-inline: var(--s2); }
 .row-actions .primary { width: auto; min-height: var(--tap); }
+/* Four go two by two. */
+.row-actions:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
 .actions .row > button { padding-inline: var(--s2); white-space: nowrap; }
 .large-text .actions .row > button { white-space: normal; }
 .empty { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
@@ -238,8 +241,8 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .intro-page .lead strong { color: var(--ink); }
 /* The first two pages show a piece of the app itself, marked as an example. */
 .intro-page .example { margin: auto 0; }
+.brand-line { display: flex; align-items: center; gap: var(--s2); font-weight: var(--bold); }
 .example .draft-text { color: var(--ink); }
-.example .figures { border-bottom: 0; padding-bottom: 0; }
 /* Short phones: the headline and the buttons come first. */
 @media (max-height: 640px) {
   .intro-page .example, .intro-page .display::before { display: none; }
@@ -247,7 +250,6 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
   .intro-page .lead { margin-top: var(--s2); }
   .intro-actions { padding: var(--s2) 0; }
   #intro-form { gap: var(--s2); }
-  .home-body .figures, .week { display: none; }
 }
 @media (max-width: 340px) { .actions .row > button { font-size: var(--type-14); } }
 .intro-page .display::before { content: ""; display: block; width: 56px; height: 8px; margin-bottom: var(--s4); border-radius: var(--radius-pill); background: var(--accent); }
@@ -267,18 +269,33 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 
 /* ---------- Home ---------- */
 
-.brand { flex: none; padding-top: var(--s4); font-size: var(--type-20); font-weight: var(--heavy); }
+.brand { display: flex; align-items: center; gap: var(--s3); flex: none; padding-top: var(--s4); font-size: var(--type-20); font-weight: var(--heavy); }
+/* Atlas's face: the same orange circle it listens with. */
+.face { flex: none; width: var(--s8); height: var(--s8); border-radius: 50%; background: var(--sky); }
 .home-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
 .home-body > * { flex-shrink: 0; }
-.home-body .eyebrow { margin-top: var(--s6); }
-.home-body > #frozen { align-self: flex-start; margin-top: var(--s3); }
-.home-body .figures { margin-top: var(--s4); }
+.says { margin-top: var(--s6); font-size: var(--type-20); color: var(--ink-soft); font-weight: var(--medium); overflow-wrap: anywhere; }
+.says:empty { display: none; }
+.home-body > #frozen { align-self: flex-start; margin-top: var(--s3); margin-bottom: var(--s3); }
+#card-count:not(:empty)::before { content: " · "; }
 #card-empty .lead { margin-top: var(--s3); color: var(--ink-soft); }
-.week { margin-top: var(--s4); }
-.week-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s2); font-size: var(--type-14); }
-.week-line span { color: var(--ink-soft); }
-/* On a short phone the bars step aside and the line of numbers stays. */
-@media (max-height: 760px) { #home-chart { display: none; } }
+
+/* Tell Atlas: type, or tap the circle and talk. With words in the field the circle sends them. */
+.tell { display: flex; align-items: center; gap: var(--s2); }
+.tell input[type="text"] { flex: 1; min-width: 0; border-radius: var(--radius-pill); }
+.tell button { flex: none; width: var(--tap-large); min-height: var(--tap-large); padding: 0; border-color: var(--accent); border-radius: 50%; background: var(--accent); color: var(--white); }
+.tell button:active:not(:disabled) { border-color: var(--accent-pressed); background: var(--accent-pressed); }
+.keyboard-open .home, .keyboard-open #screen-tasks { padding-bottom: var(--keyboard); }
+.keyboard-open .actions:has(.tell) > button { display: none; }
+/* On a short phone Home tightens up, so the step and everything under it stay in view. */
+@media (max-height: 700px) {
+  .brand { padding-top: var(--s2); }
+  .says { margin-top: var(--s2); font-size: var(--type-16); }
+  .home .headline.long { font-size: var(--type-20); }
+  .home .for { margin-top: var(--s2); }
+  .home-body > #frozen { margin-block: var(--s2); }
+  .home .actions { padding-block: var(--s2); }
+}
 
 /* ---------- The timer ---------- */
 
@@ -375,13 +392,9 @@ summary::-webkit-details-marker { display: none; }
 
 /* ---------- The bottom bar ---------- */
 
-.tabs { display: flex; flex: none; align-items: flex-end; gap: var(--s2); padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom)); border-top: var(--hair) solid var(--line); background: var(--paper); }
-.tab-group { display: flex; flex: 1; justify-content: space-around; gap: var(--s2); }
-.tabs button { flex-direction: column; gap: var(--s1); padding: var(--s1) var(--s2); border-color: transparent; font-size: var(--type-tab); font-weight: var(--medium); color: var(--ink-soft); }
+.tabs { display: flex; flex: none; justify-content: space-around; gap: var(--s2); padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom)); border-top: var(--hair) solid var(--line); background: var(--paper); }
+.tabs button { flex: 1; flex-direction: column; gap: var(--s1); padding: var(--s1) var(--s2); border-color: transparent; font-size: var(--type-tab); font-weight: var(--medium); color: var(--ink-soft); }
 .tabs button[aria-current] { color: var(--accent); font-weight: var(--bold); }
-.tabs .talk { flex: none; color: var(--ink); font-weight: var(--bold); }
-.talk-circle { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--white); box-shadow: var(--shadow); }
-.talk-circle .icon { width: 28px; height: 28px; }
 .keyboard-open .tabs { display: none; }
 
 /* ---------- Sheets ---------- */

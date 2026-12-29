@@ -1,8 +1,8 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=28';
-import { byNext, picked, previousOf } from './core.js?v=28';
+import * as db from './db.js?v=29';
+import { byNext, picked, previousOf } from './core.js?v=29';
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
@@ -107,7 +107,7 @@ export function addTask(title) {
   return create('tasks', {
     title, notes: '', deadline: null, priority: 0, status: 'open',
     first_step: null, size_estimate: null, frozen_step: null,
-    cue: null, if_then_plan: null, frozen_count: 0, queue_at: Date.now(), substeps: null, want: null,
+    cue: null, if_then_plan: null, frozen_count: 0, queue_at: Date.now(), substeps: null, want: null, remind_at: null,
   });
 }
 export const updateTask = (task, fields) => change('tasks', task, fields);
@@ -245,7 +245,7 @@ export function markAllUnsynced() {
   }
 }
 
-const TIMES = ['created_at', 'updated_at', 'started_at', 'ended_at', 'deadline'];
+const TIMES = ['created_at', 'updated_at', 'started_at', 'ended_at', 'deadline', 'remind_at'];
 const stamp = (time) => (time ? Date.parse(time) : 0);
 
 // Takes in a record from the account. A field changed more recently here is kept.
@@ -278,7 +278,7 @@ const liveChats = () => Object.fromEntries(Object.entries(prefs.get('help', {}))
   .filter(([id]) => ['open', 'parked'].includes(findTask(id)?.status)));
 export const pruneChats = () => prefs.set('help', liveChats());
 
-export const exportAll = () => ({ app: 'Momentum', exported_at: new Date().toISOString(), ...tables, help_chats: liveChats() });
+export const exportAll = () => ({ app: 'Atlas', exported_at: new Date().toISOString(), ...tables, help_chats: liveChats() });
 
 // Removes the records but keeps this phone's settings. Used when signing out.
 export async function clearData() {
@@ -289,6 +289,7 @@ export async function clearData() {
   prefs.set('lastSynced', null);
   prefs.set('purge', []);
   prefs.set('help', {});
+  prefs.set('pendingTell', null);
   tell('cleared');
 }
 

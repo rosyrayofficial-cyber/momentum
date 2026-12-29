@@ -1,18 +1,20 @@
-// Talking to Momentum: say what you need to get done, get a list and one calm answer. Signed in
+// Talking to Atlas: say what you need to get done, get a list and one calm answer. Signed in
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=28';
-import * as store from './store.js?v=28';
-import { aiState, talk } from './ai.js?v=28';
-import { keepTask } from './capture.js?v=28';
-import { startFocus } from './focus.js?v=28';
-import { openAccount } from './account.js?v=28';
-import { splitTasks } from './tasklist.js?v=28';
-import { clearCare, inCrisis, showCare } from './care.js?v=28';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=28';
-import { base64, canRecord, listen } from './listen.js?v=28';
-import { allowSleep, keepAwake } from './wakelock.js?v=28';
+import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=29';
+import * as store from './store.js?v=29';
+import { aiState, talk } from './ai.js?v=29';
+import { keepTask, listed } from './capture.js?v=29';
+import { startFocus } from './focus.js?v=29';
+import { openAccount } from './account.js?v=29';
+import { sayTime } from './when.js?v=29';
+import { pushState } from './push.js?v=29';
+import { openReminders, reminderLine } from './reminders.js?v=29';
+import { clearCare, inCrisis, showCare } from './care.js?v=29';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=29';
+import { base64, canRecord, listen } from './listen.js?v=29';
+import { allowSleep, keepAwake } from './wakelock.js?v=29';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
@@ -66,6 +68,8 @@ function paint() {
   $('voice-typed').hidden = mode === 'type' || state === 'thinking';
   $('voice-replay').hidden = !(list && state === 'rest' && lastReply);
   $('voice-signin').hidden = !(mode === 'type' && aiState() === 'signed_out');
+  // A time was set on a phone that won't get a message for it: one tap puts that right.
+  $('voice-remind').hidden = !(list && state === 'rest' && !['on', 'none'].includes(pushState()) && made.some(({ task }) => reminderLine(task)));
 }
 
 function view(nextMode, heading, line, nextState = 'rest') {
@@ -88,6 +92,8 @@ function card({ task, again }) {
   const step = store.stepOf(task);
   if (again) words.append(el('p', 'row-step', 'Already on your list.'));
   else if (step !== task.title) words.append(el('p', 'row-step', `First: ${step}`));
+  const reminder = reminderLine(task);
+  if (reminder) words.append(el('p', 'row-step', reminder));
   item.append(words);
   if (again) return item;
   const remove = el('button', '', 'Remove');
@@ -101,7 +107,7 @@ function card({ task, again }) {
     announce(`Removed: ${task.title}`);
     if (!made.length) {
       hush();
-      toType('Your list is empty. Say or type a task.');
+      toType('Your list is empty.');
     } else $('voice-heading').focus();
   });
   item.append(remove);
@@ -109,9 +115,8 @@ function card({ task, again }) {
 }
 
 function toType(line) {
-  view('type', made.length ? 'Anything else?' : 'What’s on your plate?', line
-    ?? (canTalk() ? 'Say it however it comes out, or type it. I’ll turn it into a list.'
-      : 'Type it, or tap the microphone on your keyboard and talk. I’ll turn it into a list.'));
+  view('type', made.length ? 'Anything else?' : 'What needs doing?', line
+    ?? (canTalk() ? 'Say it or type it. I’ll list it.' : 'Type it, or use your keyboard’s microphone. I’ll list it.'));
   announce($('voice-line').textContent);
 }
 
@@ -120,7 +125,7 @@ function toType(line) {
 const TROUBLE = {
   denied: 'The microphone isn’t available. You can type it here instead.',
   broken: 'Recording didn’t work on this phone. You can type it here instead.',
-  short: 'That was very short. Try again, or type it.',
+  short: 'Too short. Try again, or type it.',
 };
 
 // The turn ended with nothing to send.
@@ -128,7 +133,7 @@ function rest(why) {
   if (made.length) {
     if (TROUBLE[why]) $('voice-line').textContent = TROUBLE[why];
     circle('rest');
-  } else if (why === 'quiet') view('talk', 'Ready when you are', 'I didn’t hear anything. Talk again, or type it.');
+  } else if (why === 'quiet') view('talk', 'Ready', 'Didn’t hear you. Try again, or type it.');
   else toType(TROUBLE[why]);
 }
 
@@ -136,8 +141,8 @@ function startTurn() {
   hush();
   const mine = turn;
   unlockVoice();                  // inside the tap, so the answer may be played later
-  if (made.length) view('list', 'Your list', lastReply?.text ?? 'Say what else you need to get done.', 'listening');
-  else view('talk', 'I’m listening', 'Take your time. Say what you need to get done.', 'listening');
+  if (made.length) view('list', 'Your list', lastReply?.text ?? 'What else?', 'listening');
+  else view('talk', 'Go', 'Say what needs doing.', 'listening');
   $('voice-stop').disabled = true;
   live = listen({
     onReady: () => { $('voice-stop').disabled = false; },
@@ -176,23 +181,22 @@ async function send(blob, mine) {
   if (mine !== turn) return;
   // The words came through but not the list: make it here, so nothing said is lost.
   if (answer.failed && heard) {
-    take({ tasks: splitTasks(heard).map((title) => ({ title })) }, heard);
+    take({ tasks: listed(null, heard) }, heard);
     return;
   }
   if (answer.failed) {
-    const line = answer.limit ? 'That’s all the talking for today. You can still type it.' : 'I couldn’t hear that well. You can type it here instead.';
+    const line = answer.limit ? 'No more talking today. You can still type.' : 'Didn’t catch that. Type it here instead.';
     if (!made.length) { toType(line); return; }
     $('voice-line').textContent = line;
     circle('rest');
     announce(line);
     return;
   }
-  take(answer, heard, true);
+  take({ ...answer, tasks: listed(answer, heard) }, heard, true);
 }
 
 function summary(count, first) {
-  return count === 1 ? 'I’ve written that down. We’ll start small.'
-    : `I’ve written down ${count} things. We’ll start with ${first}. Just the first small step.`;
+  return count === 1 ? 'Got it. Your first step is ready.' : `Got ${count}. Start with ${first}.`;
 }
 
 // Puts the tasks on the list, unless the words sound like someone in danger. After a spoken
@@ -205,28 +209,30 @@ async function take({ care, tasks = [], reply, audio }, heard, talked = false) {
     showCare($('voice-form'), heard);
     return;
   }
-  const added = tasks.filter((task) => task.title?.trim()).map((task) => keepTask(task.title.trim().slice(0, 120), task.step, task.minutes));
+  const added = tasks.filter((task) => task.title?.trim()).map((task) => keepTask(task.title.trim().slice(0, 120), task.step, task.minutes, task.at));
   if (!added.length && made.length) {          // "that's all": keep the list and stop listening
-    view('list', 'Your list', 'Nothing new to add. Start when you’re ready.');
+    view('list', 'Your list', 'Nothing new. Start when ready.');
     announce($('voice-line').textContent);
     return;
   }
   if (!added.length) {
-    toType('I didn’t catch a task. Tell me one thing you want done.');
+    toType('No task in that. Tell me one thing.');
     $('voice-text').value = heard;
     return;
   }
   for (const entry of added) if (!made.some((other) => other.task.id === entry.task.id)) made.push(entry);
   $('voice-list').replaceChildren(...made.map(card));
   $('voice-text').value = '';
-  lastReply = { text: reply || summary(made.length, made[0].task.title), audio };
+  const timed = added.find((entry) => entry.at);
+  const said = reply || summary(made.length, made[0].task.title);
+  lastReply = { text: !reply && timed ? `${said} Reminder ${sayTime(timed.at)}.` : said, audio };
   view('list', 'Your list', lastReply.text);
   announce(lastReply.text);
   $('screen-voice').querySelector('.scroll').scrollTop = 0;
   $('voice-heading').focus({ preventScroll: true });
   const mine = turn;
   const seen = () => document.visibilityState === 'visible';
-  if (spoken() && seen()) await hear();
+  if (talked && spoken() && seen()) await hear();
   if (talked && mine === turn && seen() && screenName() === 'voice' && canTalk()) startTurn();
 }
 
@@ -251,11 +257,10 @@ async function typed(event) {
   let answer = null;
   if (aiState() === 'ready') {
     waiting();
-    answer = await talk({ text: text.slice(0, 600), speak: spoken() });
+    answer = await talk({ text: text.slice(0, 600), speak: false });
     if (mine !== turn) return;
   }
-  if (!answer || answer.failed) answer = { tasks: splitTasks(text).map((title) => ({ title })) };
-  take(answer, text);
+  take({ ...answer, tasks: listed(answer, text) }, text);
 }
 
 // ---------- The screen ----------
@@ -281,7 +286,6 @@ export function openVoice(from) {
 export function setUpVoice() {
   defineScreen('voice', paint);
   whenLeft('voice', () => { hush(); allowSleep('talk'); });
-  $('tab-talk').addEventListener('click', () => openVoice(screenName()));
   $('voice-close').addEventListener('click', () => show(cameFrom));
   $('voice-stop').addEventListener('click', () => live?.finish());
   $('voice-again').addEventListener('click', () => {
@@ -305,12 +309,13 @@ export function setUpVoice() {
   $('voice-form').addEventListener('submit', typed);
   $('voice-text').addEventListener('input', () => clearCare($('voice-form')));
   $('voice-signin').addEventListener('click', () => { show('settings'); openAccount(); });
+  $('voice-remind').addEventListener('click', () => { hush(); circle('rest'); openReminders(); });
   // Never leaves the microphone open behind your back.
   document.addEventListener('visibilitychange', () => {
     // An answer that is being written is left to arrive.
     if (document.visibilityState !== 'hidden' || screenName() !== 'voice' || (state !== 'listening' && state !== 'speaking')) return;
     hush();
     if (made.length) circle('rest');
-    else view('talk', 'Ready when you are', 'Talk again, or type it.');
+    else view('talk', 'Ready', 'Talk again, or type it.');
   });
 }

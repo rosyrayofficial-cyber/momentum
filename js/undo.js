@@ -1,7 +1,7 @@
 // "Swapped. Undo" and friends. One undo is on offer at a time. It shows in whichever bar
 // is in view: on the card, on Tasks, or in the sheet that follows a session.
 
-import { $, refresh } from './ui.js?v=28';
+import { $, refresh } from './ui.js?v=29';
 
 let offer = null;       // { restore, expire, timer, deleted }
 
@@ -39,6 +39,8 @@ export function offerUndo(label, seconds, restore, expire = () => {}) {
   offer = { ...next, timer: setTimeout(() => end('expire'), seconds * 1000) };
   paint(label);
 }
+
+export const deletePending = () => Boolean(offer?.deleted);
 
 // An offer that belongs to something that's over.
 export const dropUndo = () => end('expire');

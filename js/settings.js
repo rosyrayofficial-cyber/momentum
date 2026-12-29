@@ -1,17 +1,19 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js?v=28';
-import * as store from './store.js?v=28';
-import * as cloud from './cloud.js?v=28';
-import { dropUndo } from './undo.js?v=28';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=28';
-import { syncStatus } from './core.js?v=28';
-import { forgetTyped, renderAccount, setUpAccount } from './account.js?v=28';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=28';
-import { renderWeek } from './week.js?v=28';
-import { showInstall } from './install.js?v=28';
-import { VERSION } from './version.js?v=28';
-import { SESSION_MINUTES } from './timer.js?v=28';
+import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js?v=29';
+import * as store from './store.js?v=29';
+import * as cloud from './cloud.js?v=29';
+import { dropUndo } from './undo.js?v=29';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=29';
+import { syncStatus } from './core.js?v=29';
+import { forgetTyped, renderAccount, setUpAccount } from './account.js?v=29';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=29';
+import { renderWeek } from './week.js?v=29';
+import { showInstall } from './install.js?v=29';
+import { renderReminders } from './reminders.js?v=29';
+import { turnOff } from './push.js?v=29';
+import { VERSION } from './version.js?v=29';
+import { SESSION_MINUTES } from './timer.js?v=29';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
 const ON_AT_FIRST = { spoken: true, calm: false };
@@ -26,6 +28,7 @@ function render() {
   showInstall();
   renderWeek();
   renderAccount();
+  renderReminders();
   $('sync-line').textContent = cloud.account() ? syncStatus(syncInfo()) : '';
   const minutes = store.prefs.get('minutes', SESSION_MINUTES);
   for (const radio of document.querySelectorAll('[name="length"]')) radio.checked = Number(radio.value) === minutes;
@@ -48,7 +51,7 @@ function render() {
 }
 
 async function exportData() {
-  const name = `momentum-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `atlas-${new Date().toISOString().slice(0, 10)}.json`;
   const file = new File([JSON.stringify(store.exportAll(), null, 2)], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -71,6 +74,7 @@ async function deleteData() {
   dropUndo();
   try {
     await deleteEverything();
+    await turnOff();
     if (onlyPhone) store.prefs.set('hadAccount', true);       // the account is still there
     store.prefs.set('introDone', true);                        // not a first visit
     forgetTyped();
@@ -88,6 +92,7 @@ async function beginAgain() {
   closeSheet();
   dropUndo();
   try {
+    await turnOff();
     await startOver();
     store.prefs.set('showIntro', true);
     location.reload();            // nothing left over in memory, just like a first visit
