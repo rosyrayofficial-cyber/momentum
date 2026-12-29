@@ -6,10 +6,13 @@ one next step, small and physical, reachable with one thumb.
 ## The goal (owner, 29 December 2026): every change must serve it
 
 An AI assistant just for getting things done, as effectively as possible: it uses every tool it has to
-get the person's task finished. Marketed on X. Sold as a monthly subscription, with no free tier.
+get the person's task finished. Marketed on X. Sold as a monthly subscription. No free tier and no free trial: people pay before they
+use it (the owner pointed to the Socialite app as the kind of thing they mean).
 
 Before building anything, ask: does it help someone finish a task, or help them pay for and keep
 using that? If neither, don't build it. This wins over everything below where they clash.
+
+**Ask the owner before every design or product choice.** Offer options and wait for the answer.
 
 The brief is `docs/BRIEF.md`, the add-on is `docs/ADD-ON.md` and wins over the brief. The owner's
 feedback below wins over both. Choices already approved are at the end of `docs/plan.md`.
