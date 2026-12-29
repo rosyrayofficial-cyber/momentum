@@ -3,6 +3,14 @@
 A phone-first web app for people who can't get started. One rule: at every moment the user sees
 one next step, small and physical, reachable with one thumb.
 
+## The goal (owner, 29 December 2026): every change must serve it
+
+An AI assistant just for getting things done, as effectively as possible: it uses every tool it has to
+get the person's task finished. Marketed on X. Sold as a monthly subscription, with no free tier.
+
+Before building anything, ask: does it help someone finish a task, or help them pay for and keep
+using that? If neither, don't build it. This wins over everything below where they clash.
+
 The brief is `docs/BRIEF.md`, the add-on is `docs/ADD-ON.md` and wins over the brief. The owner's
 feedback below wins over both. Choices already approved are at the end of `docs/plan.md`.
 Stop after each part of the add-on so the owner can try it on a phone.
