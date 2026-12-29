@@ -165,6 +165,9 @@ async function phone() {
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
+  // A reload counts as done only when the app is showing again, not when the files arrive.
+  const reload = page.reload.bind(page);
+  page.reload = async (options) => { await reload(options); await page.waitForSelector('main:not([hidden])'); };
   await page.addInitScript(() => localStorage.setItem('momentum.introDone', 'true'));
   page.offline = async (off) => {
     if (off) await context.route('**/api/**', (route) => route.abort());
@@ -342,7 +345,7 @@ test('Wrong password, taken email, and another person’s phone are refused', as
   await a.evaluate(() => localStorage.setItem('momentum.auth', 'null'));
   await a.reload();
   await account(a, 'intruder@test.dev', { create: true });
-  await within10s(a, '#account-error', 'This phone holds another account’s tasks. Delete them in Profile first.');
+  await within10s(a, '#account-error', 'This phone holds another account’s tasks. Delete them on the You tab first.');
   assert.equal(count(`public.tasks where user_id = (select id from auth.users where email = 'intruder@test.dev')`), 0);
 });
 
@@ -378,7 +381,7 @@ test('Delete my data removes the account; another phone can’t bring it back', 
     const auth = JSON.parse(localStorage.getItem('momentum.auth'));
     localStorage.setItem('momentum.auth', JSON.stringify({ ...auth, expires_at: 0 }));
   });
-  await within10s(b, '#card-note', 'You’ve been signed out. Sign in again in Profile.');
+  await within10s(b, '#card-note', 'You’ve been signed out. Sign in again on the You tab.');
   assert.equal(await b.locator('#card-title').innerText(), 'Write the report');      // its copy stays
 });
 
@@ -549,8 +552,8 @@ test('AI: a typed ramble becomes a tidy list, and only those words are sent', as
   Object.assign(ai.env, { AI_GATEWAY_API_KEY: 'test-gateway-key' });
   ai.answer = (user, kind) => (kind === 'task_list' ? VOICE : 500);
   await a.evaluate(() => localStorage.setItem('momentum.spoken', 'false'));
-  await a.tap('[data-screen=tasks]'); await a.tap('#say-task');
-  await a.tap('#voice-typed').catch(() => {});
+  await a.tap('#tab-talk');
+  await a.tap('#voice-typed', { timeout: 2000 }).catch(() => {});      // already typing if there is no microphone
   ai.calls.length = 0;
   await a.fill('#voice-text', 'uh my room and sam needs an email');
   await a.tap('#voice-form button[type=submit]');
@@ -584,7 +587,7 @@ test('AI: a recording is written down, answered and spoken; rule breakers and st
   assert.deepEqual(await (await shrinkAs(token, { mode: 'voice', audio: 'c291bmQ=', type: 'audio/mp4' })).json(), { text: '', tasks: [], reply: '' });
 
   ai.calls.length = 0;
-  assert.equal((await shrinkAs(token, { mode: 'voice', audio: 'x'.repeat(4_100_000), type: 'audio/mp4' })).status, 413);
+  assert.equal((await shrinkAs(token, { mode: 'voice', audio: 'x'.repeat(2_600_000), type: 'audio/mp4' })).status, 413);
   assert.equal((await shrinkAs(token, { mode: 'voice', audio: 'eA==', type: 'video/mp4' })).status, 400);
   assert.equal((await shrinkAs(token, { mode: 'coach', message: 'help' })).status, 400);
   for (const stranger of [null, 'test-key']) assert.equal((await shrinkAs(stranger, { mode: 'voice', text: 'x' })).status, 401);
@@ -635,6 +638,119 @@ test('AI: calls made at the same moment can’t slip past the limit, and the log
     body: JSON.stringify({ kind: 'shrink', provider: 'groq', model: 'm', latency_ms: 1, status: 'ok' }),
   });
   assert.ok(fake.status >= 400, `a made-up row was accepted: ${fake.status}`);
+});
+
+// ---------- The help chat ----------
+
+const HELP_DRAFT = 'Subject: Two more days?\n\nHi Sam,\nCould I send it on Friday?';
+
+test('AI: the help chat sends only the task, its step and the chat; strangers get nothing and no words are logged', async () => {
+  const { validateHelp } = shrinkFunction;
+  assert.equal(validateHelp('not json'), null);
+  assert.deepEqual(validateHelp(JSON.stringify({ care: true, reply: 'x', draft: 'y' })), { care: true });
+  assert.deepEqual(validateHelp(JSON.stringify({ reply: 'Here it is!', draft: 'Subject: Hi\r\n\r\n\r\n\r\nBye' })), { reply: 'Here it is.', draft: 'Subject: Hi\n\nBye' });
+  assert.deepEqual(validateHelp(JSON.stringify({ reply: 'You are lazy.', draft: 'A list' })), { reply: '', draft: 'A list' });
+  assert.equal(validateHelp(JSON.stringify({ reply: '', draft: null })), null);
+  assert.equal(validateHelp(JSON.stringify({ reply: '', draft: 'y'.repeat(9000) })).draft.length, 4000);
+
+  psql(`insert into auth.users (email) values ('chat@test.dev')`);
+  const token = tokenFor('chat@test.dev');
+  const ask = async (body) => {
+    const answer = await shrinkAs(token, { mode: 'help', title: 'Secret plan', step: 'Open the file.', ...body });
+    return [answer.status, await answer.json()];
+  };
+  const endpoints = () => ai.calls.map((call) => new URL(call.url).pathname.split('/').at(-1));
+  Object.assign(ai.env, { AI_GATEWAY_API_KEY: 'test-gateway-key' });
+
+  ai.answer = () => ({ care: false, reply: 'Who is it for?', draft: null });
+  ai.calls.length = 0;
+  const history = Array.from({ length: 20 }, (_, i) => ({ from: i % 2 ? 'you' : 'ai', text: `turn ${i}` }));
+  assert.deepEqual(await ask({ text: 'for Zed', history }), [200, { reply: 'Who is it for?', draft: null }]);
+  assert.equal(ai.calls[0].sent.response_format.json_schema.name, 'task_help');
+  const turns = ai.calls[0].sent.messages.slice(1);
+  assert.deepEqual(turns[0], { role: 'user', content: 'Task: Secret plan\nThe step they are on: Open the file.\nHelp me with this.' });
+  assert.equal(turns.length, 14, 'the task, the last 12 of the chat, and the new message');
+  assert.deepEqual(turns[1], { role: 'assistant', content: 'turn 8' });
+  assert.deepEqual(turns[2], { role: 'user', content: 'turn 9' });
+  assert.deepEqual(turns.at(-1), { role: 'user', content: 'for Zed' });
+
+  ai.calls.length = 0;                              // a very long chat is cut from the old end
+  await ask({ text: 'for Zed', history: Array.from({ length: 12 }, (_, i) => ({ from: 'you', text: `${i} `.padEnd(6000, 'x') })) });
+  assert.deepEqual(ai.calls[0].sent.messages.slice(2, -1).map((turn) => turn.content.split(' ')[0]), ['9', '10', '11']);
+
+  // Spoken: written down, answered, and only the reply is read out, never the draft.
+  ai.answer = () => ({ care: false, reply: 'Here it is.', draft: HELP_DRAFT });
+  ai.heard = 'make it shorter';
+  ai.calls.length = 0;
+  assert.deepEqual(await ask({ audio: 'c291bmQ=', type: 'audio/webm' }), [200, { heard: 'make it shorter', reply: 'Here it is.', draft: HELP_DRAFT, audio: 'bXAz' }]);
+  assert.deepEqual(endpoints(), ['transcription-model', 'completions', 'speech-model']);
+  assert.equal(ai.calls.at(-1).sent.text, 'Here it is.');
+  ai.calls.length = 0;
+  assert.equal((await ask({ audio: 'c291bmQ=', type: 'audio/webm', speak: false }))[1].audio, undefined);
+  assert.deepEqual(endpoints(), ['transcription-model', 'completions']);
+  ai.heard = '';
+  ai.calls.length = 0;
+  assert.deepEqual(await ask({ audio: 'c291bmQ=', type: 'audio/webm' }), [200, { heard: '', reply: '', draft: null }]);
+  assert.deepEqual(endpoints(), ['transcription-model']);
+  ai.answer = () => ({ care: true, reply: 'x', draft: 'y' });
+  assert.deepEqual(await ask({ text: 'hmm' }), [200, { care: true }]);
+
+  // When the AI can't answer, spoken words still come back, so they aren't lost.
+  ai.answer = () => 500;
+  ai.heard = 'make it shorter';
+  assert.deepEqual(await ask({ audio: 'c291bmQ=', type: 'audio/webm' }), [200, { failed: true, heard: 'make it shorter' }]);
+  assert.deepEqual(await (await shrinkAs(token, { mode: 'voice', audio: 'c291bmQ=', type: 'audio/mp4' })).json(), { failed: true, text: 'make it shorter' });
+  assert.equal((await ask({ text: 'hmm' }))[0], 502);
+  ai.answer = () => 429;
+  assert.equal((await ask({ text: 'hmm' }))[0], 503, 'a busy AI is not the daily limit');
+
+  ai.calls.length = 0;
+  assert.equal((await shrinkAs(token, { mode: 'help', text: 'x' })).status, 400, 'no task');
+  assert.equal((await ask({ audio: 'eA==', type: 'video/mp4' }))[0], 400);
+  assert.equal((await ask({ audio: 'x'.repeat(2_600_000), type: 'audio/webm' }))[0], 413);
+  for (const stranger of [null, 'test-key']) assert.equal((await shrinkAs(stranger, { mode: 'help', title: 'x' })).status, 401);
+  assert.equal(ai.calls.length, 0);
+  assert.doesNotMatch(psql(`select string_agg(r::text, ' ') from public.ai_requests r where user_id = '${userId('chat@test.dev')}'`), /Secret|Zed|shorter|Subject|Sam/);
+});
+
+test('AI: a help chat goes through the real function, stays on this phone, and goes at sign-out', async () => {
+  const a = await phone();
+  await signedIn(a, 'helped@test.dev', { create: true });
+  // The first request of a chat holds only the task.
+  ai.answer = (user, kind) => {
+    if (kind !== 'task_help') return { step: 'Open a new email.', minutes: 1 };
+    return ai.calls.at(-1).sent.messages.length === 2 ? { care: false, reply: 'Who is it for?', draft: null } : { care: false, reply: 'Here’s a draft.', draft: HELP_DRAFT };
+  };
+  await add(a, 'Email Sam');
+  await settled(a);
+  ai.calls.length = 0;
+  await a.tap('#help-now');
+  await a.locator('#help-chat li.ai', { hasText: 'Who is it for?' }).waitFor();
+  await a.fill('#help-text', 'Sam, about Zanzibar');
+  await a.tap('#help-send');
+  await a.locator('#help-chat .draft').waitFor();
+  assert.equal(await a.locator('#help-chat .draft-text').textContent(), HELP_DRAFT);
+  assert.deepEqual(ai.calls.at(-1).sent.messages.slice(1).map((turn) => turn.content),
+    ['Task: Email Sam\nThe step they are on: Open a new email.\nHelp me with this.', 'Who is it for?', 'Sam, about Zanzibar']);
+  await a.tap('#help-close');
+  await settled(a);
+  const saved = ['tasks', 'sessions', 'parked_thoughts', 'ai_requests']
+    .map((table) => psql(`select coalesce(string_agg(r::text, ' '), '') from public.${table} r where user_id = '${userId('helped@test.dev')}'`)).join(' ');
+  assert.match(saved, /Email Sam/);
+  assert.doesNotMatch(saved, /Zanzibar|Who is it for|Two more days/, 'no words of the chat are stored online');
+
+  const b = await phone();
+  await signedIn(b, 'helped@test.dev');
+  await within10s(b, '#card-title', 'Email Sam');
+  await b.tap('#help-now');
+  await b.locator('#help-chat li.ai', { hasText: 'Who is it for?' }).waitFor();
+  assert.equal(await b.locator('#help-chat li').count(), 1, 'the other phone starts a chat of its own');
+
+  await a.tap('#open-settings'); await a.tap('#signout-open');
+  await within10s(a, '#signout-text', 'This removes the copy on this phone, with your help chats. Your account keeps your tasks and history.');
+  await a.tap('#signout-yes');
+  await a.waitForSelector('#card-empty:not([hidden])');
+  assert.doesNotMatch(await a.evaluate(() => Object.values(localStorage).join()), /Zanzibar|Who is it for/);
 });
 
 test('Oversized rows are refused by the database', async () => {

@@ -37,10 +37,13 @@ function themes() {
 const tests = [];
 const test = (name, run) => tests.push({ name, run });
 
-const PAGES = ['--peach', '--lime', '--pink', '--white'];
-const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => [...PAGES, '--pressed'].map((paper) => [ink, paper])), ['--white', '--ink']];
+// White screens: black and grey words, orange labels, white words on orange and black.
+// Black screens, while talking: white and grey words.
+const TEXT = [...['--ink', '--ink-soft'].flatMap((ink) => ['--paper', '--card', '--pressed'].map((paper) => [ink, paper])),
+  ['--accent', '--paper'], ['--white', '--accent'], ['--white', '--accent-pressed'], ['--white', '--black'],
+  ...['--white', '--night-soft'].flatMap((ink) => ['--night', '--night-card'].map((paper) => [ink, paper]))];
 // Outlines of things you can tap, progress rings and focus rings.
-const SHAPES = PAGES.map((paper) => ['--ink', paper]);
+const SHAPES = [['--ink', '--paper'], ['--accent', '--paper'], ['--white', '--night'], ['--accent', '--night']];
 
 test('Contrast: text 4.5 to 1, outlines, rings and icons 3 to 1 (11)', () => {
   const colour = themes();
@@ -61,12 +64,12 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
     .replace(/\b(calc|max|min)\b|[()+,\s-]|\b(auto|0|0px)\b/g, '') === '';
   const rules = {
     'margin|padding|gap|row-gap|column-gap|margin-\\w+|padding-[\\w-]+': spacing,
-    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|48|tab)\)|max\(var\(--type-16\), 16px\)|12px)$/.test(v),        // 12px: chart labels, drawn in the chart's own units
-    'font-weight': (v) => /^var\(--(regular|medium|bold)\)$/.test(v),
+    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|40|48|tab)\)|max\(var\(--type-16\), 16px\)|12px)$/.test(v),        // 12px: chart labels, drawn in the chart's own units
+    'font-weight': (v) => /^var\(--(regular|medium|bold|heavy)\)$/.test(v),
     'line-height': (v) => /^var\(--leading-(body|heading|tight)\)$/.test(v),
     'font-family': (v) => v === 'var(--font)' || v === '"Schibsted Grotesk"',      // one font, everywhere
     'border-radius': (v) => v.split(/\s+/).every((part) => /^(0|50%|var\(--radius(-card|-pill)?\))$/.test(part)),
-    'box-shadow': (v) => v === 'var(--shadow)' || v === 'none',
+    'box-shadow': (v) => v === 'var(--shadow)' || v === 'var(--glow)' || v === 'none',
     'text-transform|letter-spacing': () => false,
   };
   const css = bare(read('css/app.css')).replace(/@font-face\s*\{[^}]*\}/g, '');
@@ -82,16 +85,16 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
 
 test('Words are never written in a colour made for lines or backgrounds', () => {
   const css = bare(read('css/app.css'));
-  assert.deepEqual(css.match(/(?<![\w-])color:\s*var\(--(faint|pressed|peach|lime|pink)\)/g) ?? [], []);
+  assert.deepEqual(css.match(/(?<![\w-])color:\s*var\(--(faint|pressed|line)\)/g) ?? [], []);
 });
 
 test('The colours copied outside the token file match it', () => {
   const colour = themes();
-  const day = colour('--peach');
+  const day = colour('--paper');
   assert.ok(read('index.html').includes(`<meta name="theme-color" content="${day}">`), day);
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.deepEqual([manifest.theme_color, manifest.background_color], [day, day]);
-  for (const tone of ['peach', 'lime', 'pink']) assert.ok(read('js/ui.js').includes(`${tone}: '${colour(`--${tone}`)}'`), tone);
+  for (const tone of ['paper', 'night']) assert.ok(read('js/ui.js').includes(`${tone}: '${colour(`--${tone}`)}'`), tone);
 });
 
 // Words a person can see: text and labels in the page, and sentences in the scripts.

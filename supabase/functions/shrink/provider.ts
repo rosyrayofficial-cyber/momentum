@@ -1,7 +1,9 @@
 // The only file that knows which AI company is used.
 // To switch, add an entry to PROVIDERS and set the AI_PROVIDER secret in Supabase.
 
-export type Prompt = { name: string; system: string; user: string; schema: Record<string, unknown> };
+export type Turn = { role: 'user' | 'assistant'; content: string };
+// `turns` is a whole conversation; without it `user` is the one message.
+export type Prompt = { name: string; system: string; user: string; schema: Record<string, unknown>; turns?: Turn[]; maxTokens?: number };
 type Options = { key: string; model: string; signal: AbortSignal };
 
 type Provider = {
@@ -11,7 +13,7 @@ type Provider = {
 };
 
 // Groq and Vercel both speak the same "chat completions" format; only small extras differ.
-const chat = (url: string, extras: (model: string) => Record<string, unknown>) =>
+const chat = (url: string, extras: (model: string, prompt: Prompt) => Record<string, unknown>) =>
   async (prompt: Prompt, { key, model, signal }: Options) => {
     const response = await fetch(url, {
       method: 'POST',
@@ -19,9 +21,9 @@ const chat = (url: string, extras: (model: string) => Record<string, unknown>) =
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         model,
-        messages: [{ role: 'system', content: prompt.system }, { role: 'user', content: prompt.user }],
+        messages: [{ role: 'system', content: prompt.system }, ...(prompt.turns ?? [{ role: 'user', content: prompt.user }])],
         response_format: { type: 'json_schema', json_schema: { name: prompt.name, strict: true, schema: prompt.schema } },
-        ...extras(model),
+        ...extras(model, prompt),
       }),
     });
     if (!response.ok) {
@@ -38,8 +40,8 @@ export const PROVIDERS: Record<string, Provider> = {
   groq: {
     keyName: 'GROQ_API_KEY',
     model: 'openai/gpt-oss-20b',
-    send: chat('https://api.groq.com/openai/v1/chat/completions', (model) => ({
-      max_completion_tokens: 800,             // includes the model's own thinking
+    send: chat('https://api.groq.com/openai/v1/chat/completions', (model, prompt) => ({
+      max_completion_tokens: prompt.maxTokens ?? 800,      // includes the model's own thinking
       ...(model.startsWith('openai/gpt-oss') && { reasoning_effort: 'low' }),
     })),
   },
@@ -47,8 +49,8 @@ export const PROVIDERS: Record<string, Provider> = {
   vercel: {
     keyName: 'AI_GATEWAY_API_KEY',
     model: 'openai/gpt-oss-120b',           // the 20b model got lost part-way through a task
-    send: chat('https://ai-gateway.vercel.sh/v1/chat/completions', (model) => ({
-      max_tokens: 1500,
+    send: chat('https://ai-gateway.vercel.sh/v1/chat/completions', (model, prompt) => ({
+      max_tokens: prompt.maxTokens ?? 1500,
       // Ask for the fastest host of this model first, with little "thinking": someone is waiting.
       ...(model.startsWith('openai/gpt-oss') && { reasoning: { effort: 'low' }, providerOptions: { gateway: { order: ['groq'] } } }),
     })),

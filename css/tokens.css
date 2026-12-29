@@ -4,17 +4,35 @@
 :root {
   color-scheme: light;      /* one look, on every phone */
 
-  /* Flat pastel pages, black ink, black pills: the owner's picture. */
-  --peach: #F9E6D5;         /* Home */
-  --lime: #F6FBE2;          /* the timer and Tasks */
-  --pink: #F3DBD7;          /* Profile and talking */
+  /* Daylight: white, near-black and one dark orange, with a Strava feel (the owner's choice,
+     29 December 2026). Orange marks the one thing to do next. */
+  --paper: #FFFFFF;
+  --card: #FFFFFF;
+  --line: #E4E4E9;          /* dividers and the edges of things that can't be tapped */
   --white: #FFFFFF;
-  --ink: #1C1D20;
-  --ink-soft: #4C4D52;
-  --faint: #1C1D2033;       /* progress segments not reached yet */
-  --pressed: #ECE5E1;
-  --scrim: #1C1D2073;
-  --shadow: 0 12px 32px #1C1D2024;
+  --black: #121212;
+  --grey: #5C5C63;
+  --ink: var(--black);
+  --ink-soft: var(--grey);
+  --accent: #C2410C;
+  --accent-pressed: #9A3308;
+  --faint: #E4E4E9;         /* progress not reached yet */
+  --pressed: #ECECEF;
+  --scrim: #12121280;
+  --shadow: 0 12px 32px #12121224;
+
+  /* Talking happens on black, around an orange cloud. */
+  --night: #101012;
+  --night-soft: #A9A9B1;
+  --night-card: #1C1C20;
+  --night-line: #34343A;
+  --sky: linear-gradient(160deg, #FFA25E, #E85D14 55%, #8A2A00);
+  --cloud: radial-gradient(circle at 30% 26%, #FFF3E8 0 8%, #FFF3E800 40%),
+    radial-gradient(circle at 72% 72%, #FFB27A 0 10%, #FFB27A00 48%),
+    radial-gradient(circle at 42% 66%, #FFD9BD 0 5%, #FFD9BD00 32%);
+  --glow: 0 0 72px #E85D1466;
+  --orb: min(58vw, 224px, 32vh);
+  --orb-small: 72px;
 
   /* Spacing */
   --s1: 4px;
@@ -31,8 +49,9 @@
   --type-20: 1.25rem;
   --type-28: 1.75rem;
   --type-34: 2.125rem;
+  --type-40: min(2.5rem, 11vw);
   --type-48: min(3rem, 13vw);
-  --type-tab: min(.875rem, 17px);
+  --type-tab: min(.75rem, 15px);
 
   /* One font, everywhere. */
   --font: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
@@ -40,15 +59,17 @@
   --regular: 400;
   --medium: 500;
   --bold: 650;
+  --heavy: 850;
   --leading-body: 1.45;
-  --leading-heading: 1.2;
-  --leading-tight: 1.05;
+  --leading-heading: 1.12;
+  --leading-tight: 1.02;
 
-  --radius: 16px;
-  --radius-card: 24px;
+  --radius: 8px;
+  --radius-card: 14px;
   --radius-pill: 999px;
-  --edge: 2px;              /* the outline of anything you can tap, and of cards */
+  --edge: 2px;              /* the outline of anything you can tap */
+  --hair: 1px;
   --tap: 48px;
   --tap-large: 56px;
-  --dial: min(58vw, 224px);
+  --dial: min(62vw, 236px, 29vh);
 }

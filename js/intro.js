@@ -1,16 +1,15 @@
 // The first visit: two screens on what it does, then one real task and its first step.
 // Every way out is remembered, so it shows once.
 
-import { $, defineScreen, needWords, screenName, setTone, show, whenBackOnIntro } from './ui.js?v=27';
-import * as store from './store.js?v=27';
-import { SESSION_MINUTES } from './timer.js?v=27';
-import { keepTask } from './capture.js?v=27';
-import { atSmallest, makeSmaller } from './now.js?v=27';
-import { startFocus } from './focus.js?v=27';
-import { openAccount } from './account.js?v=27';
-import { clearCare, inCrisis, showCare } from './care.js?v=27';
+import { $, defineScreen, needWords, screenName, setTone, show, whenBackOnIntro } from './ui.js?v=28';
+import * as store from './store.js?v=28';
+import { SESSION_MINUTES } from './timer.js?v=28';
+import { keepTask } from './capture.js?v=28';
+import { atSmallest, makeSmaller } from './now.js?v=28';
+import { startFocus } from './focus.js?v=28';
+import { openAccount } from './account.js?v=28';
+import { clearCare, inCrisis, showCare } from './care.js?v=28';
 
-const TONES = ['pink', 'lime', 'peach', 'peach'];
 let page = 1;
 let task = null;
 
@@ -38,7 +37,7 @@ function render() {
   [...$('screen-intro').querySelectorAll('.progress i')].forEach((bar, i) => bar.classList.toggle('on', i < page));
   $('intro-count').textContent = `Screen ${Math.min(page, 3)} of 3`;
   $('intro-signin').hidden = page === 4;
-  setTone(TONES[page - 1]);
+  setTone('paper');
   if (page !== 4) return;
   $('intro-task').textContent = task.title;
   $('intro-step').textContent = store.stepOf(task);

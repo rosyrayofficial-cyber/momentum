@@ -1,18 +1,19 @@
-// Keeps the screen on during focus. If the phone says no, the app carries on without it.
+// Keeps the screen on during focus and while talking. If the phone says no, the app carries on without it.
 
-import { prefs } from './store.js?v=27';
+import { prefs } from './store.js?v=28';
 
 let lock = null;
-let wanted = false;
+const wanting = new Set();   // 'timer', 'talk': the screen may sleep when neither needs it
 let asking = false;     // only one request at a time, or the first lock is never released
 
-export async function keepAwake() {
-  wanted = prefs.get('keepAwake', true);
-  if (!wanted || lock || asking || document.visibilityState !== 'visible') return;
+export async function keepAwake(who = 'timer') {
+  if (!prefs.get('keepAwake', true)) return;
+  wanting.add(who);
+  if (lock || asking || document.visibilityState !== 'visible') return;
   asking = true;
   try {
     const granted = await navigator.wakeLock.request('screen');
-    if (!wanted) { granted.release(); return; }     // the session ended while we were asking
+    if (!wanting.size) { granted.release(); return; }     // nothing needs it any more
     lock = granted;
     lock.addEventListener('release', () => { lock = null; });
   } catch {
@@ -22,8 +23,9 @@ export async function keepAwake() {
   }
 }
 
-export function allowSleep() {
-  wanted = false;
+export function allowSleep(who = 'timer') {
+  wanting.delete(who);
+  if (wanting.size) return;
   lock?.release().catch(() => {});
   lock = null;
 }

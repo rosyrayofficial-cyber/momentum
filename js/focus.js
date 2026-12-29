@@ -1,15 +1,17 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out.
 // Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js?v=27';
-import { celebrateStep, clearCelebration } from './completion.js?v=27';
-import { finishTask } from './celebration.js?v=27';
-import * as store from './store.js?v=27';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=27';
-import { allowSleep, keepAwake } from './wakelock.js?v=27';
-import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=27';
-import { addOneMore, following, position, prepare, progressOf } from './chain.js?v=27';
-import { dropUndo, offerUndo } from './undo.js?v=27';
+import { $, announce, closeSheet, defineScreen, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js?v=28';
+import { celebrateStep, clearCelebration } from './completion.js?v=28';
+import { finishTask } from './celebration.js?v=28';
+import * as store from './store.js?v=28';
+import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=28';
+import { allowSleep, keepAwake } from './wakelock.js?v=28';
+import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=28';
+import { addOneMore, following, position, prepare, progressOf, tickLast } from './chain.js?v=28';
+import { dropUndo, offerUndo } from './undo.js?v=28';
+import { openHelp } from './help.js?v=28';
+import { aiState } from './ai.js?v=28';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -76,7 +78,7 @@ function stop() {
 }
 
 // The whole task is done, whether or not the steps are.
-function taskDone() {
+function taskDone(lastStep = false) {
   const mine = session;
   const task = store.findTask(mine?.task_id);
   if (!task) return;
@@ -86,7 +88,8 @@ function taskDone() {
   closeSheet();
   end('finished');
   show('now');
-  finishTask(task, { undoAlso: () => store.updateSession(mine, { outcome }) });
+  const untick = lastStep ? tickLast(task) : null;
+  finishTask(task, { undoAlso: () => { store.updateSession(mine, { outcome }); untick?.(); } });
 }
 
 function moreToDo() {
@@ -107,6 +110,7 @@ function render() {
   $('focus-title').textContent = task?.title ?? '';
   $('focus-for').hidden = !task || task.title === session.step;
   $('step-done').hidden = $('task-done').hidden = !task;
+  $('help-focus').hidden = !task || aiState() === 'none';
   $('keep-going').hidden = !timeUp;
 }
 
@@ -132,7 +136,6 @@ async function stepDone() {
   const undo = next.apply();
   store.updateSession(mine, { step: store.stepOf(task), outcome: 'progressed' });      // real work, however it ends
   render();
-  celebrateStep({ ...progressOf(task), was, at: document.querySelector('.dial'), counted: Boolean(position(task)) });
   const heading = $('focus-step');
   heading.classList.remove('rise');
   void heading.offsetWidth;                            // starts the slide again
@@ -143,6 +146,8 @@ async function stepDone() {
     undo();
     store.updateSession(mine, { step: before, outcome });
   });
+  // Last, so the ring starts from where the timer now is.
+  celebrateStep({ ...progressOf(task), was, at: document.querySelector('.dial'), counted: Boolean(position(task)) });
   prepare(task);
 }
 
@@ -187,10 +192,15 @@ export function setUpFocus() {
   defineScreen('focus', render);
   whenBackDuringFocus(stop);
   $('step-done').addEventListener('click', stepDone);
+  $('help-focus').addEventListener('click', () => openHelp(store.findTask(session?.task_id), 'focus', () => {
+    if (!session) return false;              // the timer is over: the chat marks it done itself
+    taskDone();
+    return true;
+  }));
   $('done-for-now').addEventListener('click', stop);
-  $('task-done').addEventListener('click', taskDone);
+  $('task-done').addEventListener('click', () => taskDone());
   $('keep-going').addEventListener('click', keepGoing);
-  $('finish-yes').addEventListener('click', taskDone);
+  $('finish-yes').addEventListener('click', () => taskDone(true));
   $('finish-more').addEventListener('click', moreToDo);
 
   // Coming back from the lock screen, a call or another app.

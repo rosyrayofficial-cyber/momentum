@@ -1,11 +1,10 @@
 // Tasks: one card each, with what you can do with it written on buttons.
 
-import { $, announce, defineScreen, el, refresh, show } from './ui.js?v=27';
-import * as store from './store.js?v=27';
-import { openCapture } from './capture.js?v=27';
-import { openVoice } from './voice.js?v=27';
-import { finishTask } from './celebration.js?v=27';
-import { offerUndo } from './undo.js?v=27';
+import { $, announce, defineScreen, el, refresh, show } from './ui.js?v=28';
+import * as store from './store.js?v=28';
+import { openCapture } from './capture.js?v=28';
+import { finishTask } from './celebration.js?v=28';
+import { offerUndo } from './undo.js?v=28';
 
 function action(label, task, className, onClick) {
   const button = el('button', className, label);
@@ -66,5 +65,4 @@ function render() {
 export function setUpTasks() {
   defineScreen('tasks', render);
   $('add-task').addEventListener('click', () => openCapture());
-  $('say-task').addEventListener('click', () => openVoice('tasks'));
 }

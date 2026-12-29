@@ -1,11 +1,11 @@
 # Momentum
 
-A phone-first web app for people who can't get started. One rule: at every moment the user sees
-one next step, small and physical, reachable with one thumb.
+A phone-first web app: an AI productivity buddy for ambitious people. One rule: at every moment the
+user sees one next step, small and physical, reachable with one thumb.
 
 ## The goal (owner, 29 December 2026): every change must serve it
 
-An AI assistant just for getting things done, as effectively as possible: it uses every tool it has to
+An AI productivity buddy for ambitious people who want to get things done: it uses every tool it has to
 get the person's task finished. Marketed on X. Sold as a monthly subscription. No free tier and no free trial: people pay before they
 use it (the owner pointed to the Socialite app as the kind of thing they mean).
 
@@ -13,6 +13,7 @@ Before building anything, ask: does it help someone finish a task, or help them 
 using that? If neither, don't build it. This wins over everything below where they clash.
 
 **Ask the owner before every design or product choice.** Offer options and wait for the answer.
+(Unless the owner says not to ask for now: then make small choices and list them afterwards.)
 
 The brief is `docs/BRIEF.md`, the add-on is `docs/ADD-ON.md` and wins over the brief. The owner's
 feedback below wins over both. Choices already approved are at the end of `docs/plan.md`.
@@ -27,17 +28,22 @@ Stop after each part of the add-on so the owner can try it on a phone.
 
 ## Owner's later choices
 
-- **Look** (28 December 2026, replaces "Celestial"): follow the owner's picture, "make it just like
-  that": flat pastels, huge headlines, black doodles and pills, one clean font. Rules in
-  `docs/DESIGN.md`.
+- **Look** (29 December 2026): **Daylight**, Strava-like: white, black, dark orange; no doodles or
+  drawings. Rules in `docs/DESIGN.md`.
 - **Helper, not judge.** Never make anyone feel like a procrastinator. Simple and clear.
-- **Declutter:** one thing on the first screen. Tabs are Home, Tasks, Profile. No date, no Focus tab,
-  no coach, plan, streak, badges or "how did it go?" questions. They are in git history.
-- **Talking:** say your tasks to a calm voice that makes the list (needs sign-in for the AI voice).
+- **Declutter:** one thing on the first screen. Bottom bar: Home, Tasks, Talk (big orange circle),
+  You. No date, no Focus tab, no coach, plan, streak, badges or "how did it go?" questions.
+- **Log, no sharing:** finished tasks are kept with time and steps; nothing to post or share.
+- **Talking:** hands-free, black screen with an orange circle; a button still ends a turn. Say your
+  tasks to it, or talk inside a help chat.
+- **Help me with this:** a chat that does the task with you. It asks one question first, on Home and
+  the timer, type or talk, reads aloud only when you talked, sends straight away, one chat per task
+  (removed when the task is done or deleted).
+- **Paywall:** pay right after onboarding, no free tier or trial. Not built; price not chosen.
 - **First visit:** a short onboarding with one real task.
 - The step chain ("Done, next step") was approved, with a small moment per step, a celebration per
   task and sounds (`docs/reward-system.md`; its mountain art went with "Celestial").
-- One look only. No dark theme.
+- One look only. No dark theme (black is only the talking screen and the finished card).
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 

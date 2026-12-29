@@ -1,10 +1,10 @@
-// The account part of Profile, and its two sheets.
+// The account part of the You tab, and its two sheets.
 
-import { $, closeSheet, note, openSheet, refresh, show } from './ui.js?v=27';
-import * as cloud from './cloud.js?v=27';
-import * as store from './store.js?v=27';
-import { signIn, signOut, syncNow, syncState } from './sync.js?v=27';
-import { dropUndo } from './undo.js?v=27';
+import { $, closeSheet, note, openSheet, refresh, show } from './ui.js?v=28';
+import * as cloud from './cloud.js?v=28';
+import * as store from './store.js?v=28';
+import { signIn, signOut, syncNow, syncState } from './sync.js?v=28';
+import { dropUndo } from './undo.js?v=28';
 
 const MESSAGES = {
   invalid_credentials: "That email and password don’t match.",
@@ -15,7 +15,7 @@ const MESSAGES = {
   signup_disabled: 'New accounts are switched off. Ask the app owner.',
   confirm_email_on: "The account can’t be used yet. Ask the app owner to turn off “Confirm email”.",
   email_address_not_authorized: "The account can’t be used yet. Ask the app owner to turn off “Confirm email”.",
-  other_account: "This phone holds another account’s tasks. Delete them in Profile first.",
+  other_account: "This phone holds another account’s tasks. Delete them on the You tab first.",
   offline: 'No connection. Try again when you’re online.',
   over_request_rate_limit: 'Too many tries. Wait a minute.',
 };
@@ -64,7 +64,9 @@ async function askToSignOut() {
   await syncNow();
   $('signout-text').textContent = store.hasUnsynced()
     ? "Some changes haven’t synced yet. Signing out now would lose them."
-    : 'This removes the copy on this phone. Your account keeps everything.';
+    : Object.keys(store.prefs.get('help', {})).length
+      ? 'This removes the copy on this phone, with your help chats. Your account keeps your tasks and history.'
+      : 'This removes the copy on this phone. Your account keeps everything.';
   openSheet('sheet-signout');
 }
 

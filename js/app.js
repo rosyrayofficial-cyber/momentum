@@ -1,18 +1,19 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=27';
-import * as store from './store.js?v=27';
-import { setUpNow } from './now.js?v=27';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=27';
-import { setUpCapture } from './capture.js?v=27';
-import { setUpTasks } from './tasks.js?v=27';
-import { applyMotion, setUpSettings } from './settings.js?v=27';
-import { setUpSound } from './sound.js?v=27';
-import { setUpInstall } from './install.js?v=27';
-import { startSync } from './sync.js?v=27';
-import { setUpUndo } from './undo.js?v=27';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=27';
-import { setUpVoice } from './voice.js?v=27';
+import { $, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=28';
+import * as store from './store.js?v=28';
+import { setUpNow } from './now.js?v=28';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=28';
+import { setUpCapture } from './capture.js?v=28';
+import { setUpTasks } from './tasks.js?v=28';
+import { applyMotion, setUpSettings } from './settings.js?v=28';
+import { setUpSound } from './sound.js?v=28';
+import { setUpInstall } from './install.js?v=28';
+import { startSync } from './sync.js?v=28';
+import { setUpUndo } from './undo.js?v=28';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=28';
+import { setUpVoice } from './voice.js?v=28';
+import { setUpHelp } from './help.js?v=28';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -27,6 +28,7 @@ setUpTasks();
 setUpSettings();
 setUpIntro();
 setUpVoice();
+setUpHelp();
 setUpUndo();
 
 const cantSave = () => note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', "Couldn’t save on this phone. Try again.");
@@ -42,7 +44,10 @@ try {
   if (first === tooSlow) {
     loading.then(refresh, cantSave);
     setTimeout(() => note('card-note', 'Still opening your tasks. If nothing appears, close the app and open it again.'));
-  } else loaded = true;
+  } else {
+    loaded = true;
+    store.pruneChats();            // only once the tasks are really there
+  }
 } catch {
   setTimeout(cantSave);      // private browsing can block storage; the app still runs
 }
@@ -63,7 +68,7 @@ startSync({
   state(state, waiting) {
     if (screenName() === 'settings') refresh();
     if (state === 'ok') warned = false;
-    if (state === 'signed_out') note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again in Profile.');
+    if (state === 'signed_out') note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again on the You tab.');
     // Said once each time the connection drops, and only if something is waiting.
     if ((state === 'offline' || state === 'error') && waiting && !warned) {
       warned = true;

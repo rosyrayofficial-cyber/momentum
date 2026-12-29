@@ -1,10 +1,10 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=27';
+import * as store from './store.js?v=28';
 
 export const $ = (id) => document.getElementById(id);
 
-// Less movement: asked for in Profile, or set on the phone itself.
+// Less movement: asked for under You, or set on the phone itself.
 export const calm = () => store.prefs.get('calm', false) || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function el(tag, className, text) {
@@ -45,12 +45,12 @@ const screens = {};
 let currentScreen = null;
 
 // Screens without their own tab light up the tab they came from.
-const PARENT = { voice: 'now' };
+const PARENT = { voice: 'now', help: 'now' };
 export const setParent = (name, parent) => { PARENT[name] = parent; };
-const NO_TABS = ['focus', 'voice', 'intro'];
-// Each screen's flat colour, shared with the phone's own bars.
-const TONES = { now: 'peach', focus: 'lime', tasks: 'lime', settings: 'pink', voice: 'pink' };
-const COLOURS = { peach: '#F9E6D5', lime: '#F6FBE2', pink: '#F3DBD7' };
+const NO_TABS = ['focus', 'voice', 'intro', 'help'];
+// White everywhere, black while talking; the phone's own bars match. The talking screens choose for themselves.
+const TONES = { now: 'paper', focus: 'paper', tasks: 'paper', settings: 'paper' };
+const COLOURS = { paper: '#FFFFFF', night: '#101012' };
 
 export function setTone(tone) {
   document.documentElement.dataset.tone = tone;
@@ -204,7 +204,7 @@ function capTextSize() {
 }
 
 // A double tap must not also press whatever appears under the finger.
-const ONCE = '#step-done, #done-for-now, #task-done, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop';
+const ONCE = '#step-done, #done-for-now, #task-done, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop, #help-turn';
 let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader
@@ -222,7 +222,7 @@ function ignoreSecondTap(event) {
 export function setUpUi() {
   document.addEventListener('click', ignoreSecondTap, true);
   document.querySelectorAll('dialog.sheet').forEach(setUpSheet);
-  document.querySelectorAll('#tabs button').forEach((tab) => {
+  document.querySelectorAll('#tabs button[data-screen]').forEach((tab) => {
     tab.addEventListener('click', () => show(tab.dataset.screen));
   });
   window.addEventListener('popstate', goBack);

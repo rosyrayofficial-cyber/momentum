@@ -1,8 +1,8 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=27';
-import { byNext, picked, previousOf } from './core.js?v=27';
+import * as db from './db.js?v=28';
+import { byNext, picked, previousOf } from './core.js?v=28';
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
@@ -144,6 +144,11 @@ function softDelete(table, record, fields) {
 export const deleteTask = (task) => softDelete('tasks', task, { status: 'done' });
 
 export function purge(id) {
+  const chats = prefs.get('help', {});        // a deleted task's chat goes with it
+  if (id in chats) {
+    delete chats[id];
+    prefs.set('help', chats);
+  }
   const queue = prefs.get('purge', []);
   const item = queue.find((entry) => entry.id === id);
   if (!item) return;
@@ -176,6 +181,11 @@ export function finishedSince(time) {
   return tables.tasks.filter((task) => task.status === 'done' && task.title && !deleted.has(task.id)
     && Date.parse(task.field_times.status) >= time);
 }
+
+// Time on a task's timers, in minutes, and how many of its steps were ticked off.
+export const minutesOn = (id) => tables.sessions.filter((session) => session.task_id === id)
+  .reduce((sum, session) => sum + (session.actual_minutes ?? 0), 0);
+export const stepsTicked = (task) => (task.substeps ?? []).filter((step) => step.done).length;
 
 // ---------- Sessions ----------
 
@@ -262,7 +272,13 @@ export function applyRemote(table, row, columns) {
 
 // ---------- Export and delete ----------
 
-export const exportAll = () => ({ app: 'Momentum', exported_at: new Date().toISOString(), ...tables });
+// Help chats stay on this phone. Those of tasks that are done or deleted are removed, once
+// Undo can no longer bring the task back.
+const liveChats = () => Object.fromEntries(Object.entries(prefs.get('help', {}))
+  .filter(([id]) => ['open', 'parked'].includes(findTask(id)?.status)));
+export const pruneChats = () => prefs.set('help', liveChats());
+
+export const exportAll = () => ({ app: 'Momentum', exported_at: new Date().toISOString(), ...tables, help_chats: liveChats() });
 
 // Removes the records but keeps this phone's settings. Used when signing out.
 export async function clearData() {
@@ -272,6 +288,7 @@ export async function clearData() {
   prefs.set('syncedUpTo', null);
   prefs.set('lastSynced', null);
   prefs.set('purge', []);
+  prefs.set('help', {});
   tell('cleared');
 }
 

@@ -1,7 +1,7 @@
 // Sound and vibration. Everything they signal is also shown on screen, so nothing is lost
 // without them. The sounds are the app's own, made by tools/sounds.py.
 
-import { prefs } from './store.js?v=27';
+import { prefs } from './store.js?v=28';
 
 export const soundSettings = () => ({
   // On unless someone had already switched the old start and end sounds off.
@@ -139,49 +139,101 @@ let voiceSource = null;
 const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* leave it */ } };
 export const recordingSound = (on) => session(on ? 'play-and-record' : 'ambient');
 
-// Call from inside a tap, so the answer can be played when it arrives.
-export function unlockVoice() {
+// The one sound context, made on first use. Phones only let it run after a tap.
+export function audioContext() {
   const Context = window.AudioContext ?? window.webkitAudioContext;
-  if (!Context) return;
-  try {
-    context ??= new Context();
-    context.resume().catch(() => {});
-  } catch { /* no sound on this phone */ }
+  if (!Context) return null;
+  try { context ??= new Context(); } catch { return null; }
+  return context;
+}
+
+// Gives a function that says how loud the analyser hears it right now.
+export function loudness(analyser) {
+  const data = new Float32Array(analyser.fftSize);
+  return () => {
+    analyser.getFloatTimeDomainData(data);
+    let sum = 0;
+    for (const value of data) sum += value * value;
+    return Math.sqrt(sum / data.length);
+  };
+}
+
+// Call from inside a tap, so the answer can be played when it arrives.
+let spokeInTap = false;
+export function unlockVoice() {
+  audioContext()?.resume().catch(() => {});
+  // An iPhone only lets the page use its own voice later if it has done so once inside a tap.
+  if (spokeInTap || !globalThis.speechSynthesis) return;
+  spokeInTap = true;
+  speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+}
+
+let saying = 0;                  // goes up each time something new is said or cut off
+let spokenOut = null;            // ends the wait for whatever is being said
+
+function finished() {
+  const done = spokenOut;
+  spokenOut = null;
+  done?.();
 }
 
 export function quiet() {
+  saying++;
   if (voiceSource) {
     try { voiceSource.stop(); } catch { /* already over */ }
     voiceSource = null;
     session('ambient');
   }
   globalThis.speechSynthesis?.cancel();
+  finished();
 }
 
-// Plays the spoken answer sent by the server, as base64.
-export async function say(base64) {
+// Plays the spoken answer sent by the server, as base64. Done when it has been said, or cut off.
+// `onLevel(0…1)` follows the voice while it plays.
+export async function say(base64, onLevel) {
   quiet();
   if (!context) return;
+  const mine = saying;
+  let meter = null;
   try {
     session('playback');                   // asked for, so it is heard even on silent
     const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
     const buffer = await context.decodeAudioData(bytes.buffer);
     await Promise.race([context.resume(), wait(600)]);
+    if (mine !== saying) return;
     const source = context.createBufferSource();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 1024;
     source.buffer = buffer;
-    source.connect(context.destination);
-    source.onended = () => { if (voiceSource === source) { voiceSource = null; session('ambient'); } };
-    voiceSource = source;
-    source.start();
+    source.connect(analyser).connect(context.destination);
+    const level = loudness(analyser);
+    if (onLevel) meter = setInterval(() => onLevel(Math.min(1, level() * 6)), 60);
+    await new Promise((resolve) => {
+      spokenOut = resolve;
+      voiceSource = source;
+      source.onended = () => {
+        if (voiceSource === source) { voiceSource = null; session('ambient'); finished(); }
+      };
+      source.start();
+      setTimeout(resolve, buffer.duration * 1000 + 1500);       // if the phone never says it ended
+    });
   } catch { session('ambient'); }
+  finally { clearInterval(meter); }
 }
 
 // The phone's own voice, a little slower than usual, for when there's no AI.
 export function speak(text) {
   quiet();
-  if (!globalThis.speechSynthesis) return;
+  if (!globalThis.speechSynthesis) return Promise.resolve();
+  const mine = saying;
   const words = new SpeechSynthesisUtterance(text);
   words.lang = 'en-GB';
   words.rate = 0.92;
-  speechSynthesis.speak(words);
+  return new Promise((resolve) => {
+    spokenOut = resolve;
+    const over = () => { if (mine === saying) finished(); resolve(); };
+    words.onend = words.onerror = over;
+    speechSynthesis.speak(words);
+    setTimeout(over, 2000 + text.length * 90);
+  });
 }

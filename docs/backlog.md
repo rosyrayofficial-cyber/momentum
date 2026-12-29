@@ -3,6 +3,18 @@
 The version 25 redesign removed several of the screens and files named below (steps editor, close
 sheet, Insights). Items about them no longer apply.
 
+## Must be fixed before people pay (found 29 December 2026)
+
+- Deleting an account also deletes its AI usage rows, so someone can reset the daily limit by
+  making a new account. The 500-a-day total is shared by everyone (supabase/schema.sql).
+- Sign-ups are open, so anyone with the link can use the AI. Don't post the link on X yet.
+
+## Ideas from the design review, for the owner to decide (29 December 2026)
+
+- On writing tasks, make "Write it with me" the main orange button on Home.
+- "I did this step" on Home, without starting a timer.
+- Keep finished drafts in the Finished log instead of removing them.
+
 Found by reviewers on 27 December 2026. The owner asked to park these. "Read" means found by reading
 the code, not reproduced. Nothing here is fixed yet.
 

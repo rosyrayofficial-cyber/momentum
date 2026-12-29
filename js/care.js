@@ -158,9 +158,19 @@ export function callLink(text) {
   return link;
 }
 
+// Fills a box with the words, the call button and the helplines, and shows it.
+export function careBox(box, text) {
+  const { say, level } = parts(text);
+  const call = callLink(text);
+  const find = make('button', call ? 'secondary' : 'primary', say.find);
+  find.type = 'button';
+  find.addEventListener('click', openHelplines);
+  box.replaceChildren(make('p', '', say[level]), ...(call ? [call] : []), find, make('p', 'muted small', say.lines));
+  box.hidden = false;
+}
+
 // The same words inside a sheet. The sheet's own save button steps aside until the text changes.
 export function showCare(form, text) {
-  const { say, level } = parts(text);
   let box = form.querySelector('[id$="-care"]');
   if (!box) {
     box = make('div', 'offer', '');
@@ -169,12 +179,7 @@ export function showCare(form, text) {
     const submit = form.querySelector('[type="submit"]');
     (submit.closest('.pair') ?? submit).before(box);
   }
-  const call = callLink(text);
-  const find = make('button', call ? 'secondary' : 'primary', say.find);
-  find.type = 'button';
-  find.addEventListener('click', openHelplines);
-  box.replaceChildren(make('p', '', say[level]), ...(call ? [call] : []), find, make('p', 'muted small', say.lines));
-  box.hidden = false;
+  careBox(box, text);
   const save = form.querySelector('[type="submit"]');
   save.hidden = true;
   form.addEventListener('input', () => { save.hidden = false; }, { once: true });

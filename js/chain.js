@@ -1,10 +1,10 @@
 // The step chain: when one tiny step is done, the next one is already waiting.
 // Finished steps are kept on the task as ticked steps, so they sync like any other step.
 
-import * as store from './store.js?v=27';
-import { aiState, suggest } from './ai.js?v=27';
-import { chainFor } from './steps.js?v=27';
-import { previousOf } from './core.js?v=27';
+import * as store from './store.js?v=28';
+import { aiState, suggest } from './ai.js?v=28';
+import { chainFor } from './steps.js?v=28';
+import { previousOf } from './core.js?v=28';
 
 const KEEP = 20;                 // finished steps kept on a task
 const LONGEST_WAIT = 4000;
@@ -127,6 +127,19 @@ export async function following(task) {
     return () => store.updateTask(task, before);
   };
   return { step: next.step, apply };
+}
+
+// The last step is done too: it is ticked, so the celebration and the log count it.
+// Returns how to take the tick back.
+export function tickLast(task) {
+  const current = store.openSubstep(task);
+  const steps = task.substeps ?? [];
+  const ticked = current
+    ? steps.map((step) => (step === current ? { ...step, done: true } : step))
+    : [...steps, { text: store.stepOf(task), done: true }].slice(-KEEP);
+  const before = previousOf(task, { substeps: ticked });
+  store.updateTask(task, { substeps: ticked });
+  return () => store.updateTask(task, before);
 }
 
 // "There's more to do" after the last step: tick it, and leave one open step to come back to.

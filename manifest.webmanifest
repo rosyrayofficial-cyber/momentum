@@ -1,14 +1,14 @@
 {
   "name": "Momentum",
   "short_name": "Momentum",
-  "description": "Your helper for getting tasks done.",
+  "description": "Your AI assistant for getting things done.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F9E6D5",
-  "theme_color": "#F9E6D5",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
       "src": "icons/icon-192.png",

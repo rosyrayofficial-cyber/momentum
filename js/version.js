@@ -1,2 +1,2 @@
-// Shown in Profile so you can tell which release a phone has. Must match sw.js.
-export const VERSION = 27;
+// Shown under You so you can tell which release a phone has. Must match sw.js.
+export const VERSION = 28;
