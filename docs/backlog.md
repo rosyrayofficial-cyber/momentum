@@ -9,6 +9,21 @@ sheet, Insights). Items about them no longer apply.
   making a new account. The 500-a-day total is shared by everyone (supabase/schema.sql).
 - Sign-ups are open, so anyone with the link can use the AI. Don't post the link on X yet.
 
+## Found while building Atlas and reminders (29 December 2026), not fixed
+
+- A help chat on a task finished on another phone loses the message; deleted there, it shows a blank
+  title (js/help.js).
+- A task deleted on one phone can show as finished on another if the first closes within 10 s (js/store.js).
+- The "signed out" note on Tasks goes to Home's hidden note (js/app.js).
+- An update that reloads the app wipes half-typed words.
+- The timer keeps running for a task finished on another phone (js/focus.js).
+- At the daily AI limit the help chat still offers "Try again" (js/help.js).
+- Screen readers: the talking screen focuses an empty heading; focus is lost after Undo and the
+  celebration; chat messages have no speaker names; some answers are announced twice.
+- Reminders don't repeat: "every day at 8" sets one reminder.
+- Reminders were never tried on a real iPhone. Apple accepted the connection from the server, not yet a delivery.
+- The speech-to-text model (gpt-4o-mini-transcribe) is reported to end 26 February 2027. Check and replace.
+
 ## Ideas from the design review, for the owner to decide (29 December 2026)
 
 - On writing tasks, make "Write it with me" the main orange button on Home.
