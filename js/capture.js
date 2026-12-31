@@ -1,10 +1,10 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import * as store from './store.js?v=31';
-import { shrink } from './steps.js?v=31';
-import { aiState } from './ai.js?v=31';
-import { fromStamp, readTasks, sayTime } from './when.js?v=31';
+import * as store from './store.js?v=32';
+import { shrink } from './steps.js?v=32';
+import { aiState } from './ai.js?v=32';
+import { fromStamp, readTasks, sayTime } from './when.js?v=32';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.
@@ -39,11 +39,17 @@ const firstOf = ({ steps, step, minutes, title }) => (steps?.length
   : step ? { first_step: step, size_estimate: minutes ?? null }
     : { first_step: shrink(title).step, size_estimate: shrink(title).minutes });
 
+// Two weekly tasks with the same words on different days are different tasks.
+const weekdayOf = (value) => new Date(value).getDay();
+const otherDay = (task, extra) => task.repeat_rule === 'weekly' && extra.repeat_rule === 'weekly'
+  && weekdayOf(task.remind_at ?? task.deadline) !== weekdayOf(extra.remind_at ?? extra.deadline);
+
 // The same words twice are one task. A new time or day replaces the old one.
 export function keepTask(entry) {
   const title = entry.title.trim().slice(0, 120);
-  const same = [...store.openTasks(), ...store.parkedTasks()].find((task) => task.title.toLowerCase() === title.toLowerCase());
   const extra = details(entry);
+  const same = [...store.openTasks(), ...store.parkedTasks()]
+    .find((task) => task.title.toLowerCase() === title.toLowerCase() && !otherDay(task, extra));
   if (same) {
     if (Object.keys(extra).length) store.updateTask(same, extra);
     return { task: same, again: true, at: entry.at ?? null };
@@ -53,19 +59,28 @@ export function keepTask(entry) {
   return { task, again: false, at: entry.at ?? null, stamp: task.updated_at };
 }
 
-// The AI's answer came after the phone had already written the list: its plan replaces the phone's
-// guess, for any task not touched since.
+// The AI's answer came after the phone had already written the list. Its plan replaces the phone's
+// guess, however many tasks it found, as long as nothing was touched since. Gives the entries now
+// on the list (none when the AI found a question and no task), or null when nothing changed.
 export function upgrade(added, answer) {
-  const tasks = answer && !answer.failed ? listed(answer, '') : [];
-  if (tasks.length !== added.length) return false;
+  if (!answer || answer.failed) return null;
+  const tasks = answer.tasks?.length ? listed(answer, '') : [];
+  if (!tasks.length && !answer.ask && !answer.reply) return null;
   const running = store.runningSession()?.task_id;
-  let changed = false;
-  added.forEach(({ task, again, stamp }, i) => {
-    if (again || task.id === running || task.updated_at !== stamp || task.status !== 'open' || !tasks[i].steps?.length) return;
-    store.updateTask(task, { title: tasks[i].title.trim().slice(0, 120), ...firstOf(tasks[i]), ...details(tasks[i]) });
-    changed = true;
-  });
-  return changed;
+  const untouched = ({ task, again, stamp }) => !again && task.id !== running && task.updated_at === stamp && task.status === 'open';
+  if (tasks.length === added.length) {
+    let changed = false;
+    added.forEach((entry, i) => {
+      if (!untouched(entry) || !tasks[i].steps?.length) return;
+      store.updateTask(entry.task, { title: tasks[i].title.trim().slice(0, 120), ...firstOf(tasks[i]), ...details(tasks[i]) });
+      entry.stamp = entry.task.updated_at;
+      changed = true;
+    });
+    return changed ? added : null;
+  }
+  if (!added.every(untouched)) return null;
+  for (const { task } of added) { store.deleteTask(task); store.purge(task.id); }
+  return tasks.filter((task) => task.title?.trim()).map(keepTask);
 }
 
 // What Atlas could not do just now, said after an answer. '' when all went well, or when there is
@@ -83,13 +98,21 @@ const QUESTIONS = [
   ['next', /^(?:(?:so|and|hey|ok|atlas)[,\s]+)*(?:what(?:'s| is)? (?:should|do|must|can) i (?:do|work on|start(?: with)?)\b|what(?:'s| is) (?:next|first)\b|what should i (?:do )?(?:first|next|now|today)\b|where (?:do|should) i start\b|what now\b|wat moet ik (?:nu |eerst |als eerste |vandaag )?doen\b|wat eerst\b|waar (?:moet|zal) ik (?:mee )?beginnen\b)/i],
 ];
 
+// A question to Atlas rather than something to do, such as "how do I get more users?". It is never
+// saved as a task. Asking to be reminded is not one, however it is put.
+const ASKING = /^(?:(?:so|and|hey|ok|okay|atlas)[,\s]+)*(?:what|how|why|when|where|who|which|should|is|are|am|do|does|did|can i|could i|wat|hoe|waarom|wanneer|waar|wie|welke|moet ik|mag ik|kan ik)\b/i;
+export const asking = (text) => {
+  const words = String(text).trim();
+  return /\?$/.test(words) && ASKING.test(words) && !/\b(?:remind|herinner)\b/i.test(words);
+};
+
 // 'next', 'list' or null.
 export const questionIn = (text) => (String(text).length > 80 ? null : QUESTIONS.find(([, pattern]) => pattern.test(String(text).trim()))?.[0] ?? null);
 
 // What Atlas says to such a question, from the list on this phone.
 export function answerFromList(ask) {
   const tasks = store.openTasks();
-  const [first] = tasks;
+  const first = store.currentTask() ?? tasks[0];
   if (!first) return 'Nothing on your list yet. Tell me one thing.';
   const later = store.waitsForLater(first) && first.remind_at ? ` at ${sayTime(first.remind_at)}` : '';
   if (ask === 'list') {

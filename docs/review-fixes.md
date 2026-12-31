@@ -67,3 +67,22 @@ automated tests, not yet tried on the owner's iPhone.
 | 60 | "I want to hurt myself" shows help, saves nothing | Done (30), and "I cannot go on" and "I don't want to go on" are caught too (31) |
 
 Numbers in brackets are release numbers.
+
+## Second review (31 December 2026), of release 30
+
+Verdict then: would not pay yet. What it found, and where each stands:
+
+| # | Problem | Stands |
+|---|---|---|
+| 1 | AI answers slower than 4 seconds are thrown away; a question can be saved as a task | Done (32): the AI's plan replaces the phone's whenever it arrives, and a general question is never a task |
+| 2 | "Help me" writes one sentence instead of the whole pitch or page | Done (32): big things are written whole |
+| 3 | Times, dates, years, phone numbers and prices replaced by [number]; made-up claims get through | Done (32) for the reviewer's examples; new kinds of invention can still slip through |
+| 4 | Built-in steps wrong for founder tasks | Done (32) for all 67 tasks the reviewer tried |
+| 5 | Repeats don't repeat | Done (32) |
+| 6 | Morning message picks the wrong task | Done (32) |
+| 7 | Dutch task names ungrammatical | Done (32) |
+| 8 | Steps never end for a task with no plan | 33 |
+| 9 | AI open to abuse by made-up accounts | Later: needs paid accounts and confirmed email (owner) |
+| 10 | "Make it smaller" filler | 33 |
+| 11 | Atlas can't change its list when told | 33 |
+| 12 | Smaller: grey wall of advice, meeting reminder time, more than 8 tasks glued, "end of next week" | 33 |

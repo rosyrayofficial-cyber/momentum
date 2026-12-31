@@ -14,6 +14,10 @@ export const timeHasCome = (task, now = Date.now()) => {
   return at - now <= HALF_HOUR && now - at <= 2 * 3_600_000;
 };
 
+// A repeating task whose next turn is another day stays off Home until then, unless you pick it.
+export const restsUntilDue = (task, now = Date.now()) => Boolean(task.repeat_rule) && !(task.priority > 0)
+  && Math.max(Date.parse(task.remind_at) || 0, Date.parse(task.deadline) || 0) > endOfDay(now);
+
 // Not yet: it has a time later than that, or it repeats and isn't due again until another day.
 export const waitsForLater = (task, now = Date.now()) => Date.parse(task.remind_at) - now > HALF_HOUR
   || Boolean(task.repeat_rule && Date.parse(task.deadline) > endOfDay(now));

@@ -87,6 +87,18 @@ const FOUNDERS = {
   'Reply to Sam': 'message', 'Call the supplier': 'contacts', 'Apply to Y Combinator': 'form', 'Study for the exam': 'notes',
   'Cancel the old hosting': 'company', 'Buy a domain name': 'names', 'Record a product video': 'ten seconds',
   'Get fit': 'gym', 'Sort out the thing with Alex': 'first thing',
+  // The second review: what is done with a thing matters more than what it is about.
+  'Finish pitch deck for investors': 'slides', 'Finish my pitch deck for investors by Friday': 'slides',
+  'Send the pitch deck to investors': 'file', 'Thank the investors for the call': 'thanks', "Prepare for Monday's investor meeting": 'want from it',
+  'Read the investor term sheet': 'read one page', 'Review the contract with the lawyer': 'read one page', 'Email 5 leads today': 'email first',
+  'Cold email 10 potential customers': 'email first', 'DM 10 creators': 'message first', 'Follow up with Sarah': 'last message',
+  'Chase the unpaid invoice': 'invoice in your email', 'Answer support tickets': 'oldest ticket', 'Back up the database': 'data lives',
+  'Renew the domain': 'bought it', 'Test the checkout flow': 'as a user', 'Test the new onboarding': 'as a user', 'Test the payment flow': 'as a user',
+  'Fix the signup form': 'project', 'Fix the checkout bug': 'project', 'Set up Stripe': 'sign in', 'Design the logo': 'rough ideas',
+  'Get my first 10 paying users': 'contact first', 'Ship version 2': 'missing', 'Do my bookkeeping': 'receipt', 'Set up the company bank account': 'form',
+  'Grow on X': 'first line', 'Schedule posts for next week': 'first line', 'Research competitors': 'competitor', 'Negotiate with the supplier': 'walk-away',
+  'Create a waitlist': 'one line', 'Update LinkedIn profile': 'profile', 'Update the changelog': 'changed', 'Onboard the new hire': 'they do first',
+  'Interview a developer': 'questions to ask',
 };
 test('offline first steps fit a founder’s tasks', async () => {
   const fs = require('node:fs');
@@ -94,7 +106,9 @@ test('offline first steps fit a founder’s tasks', async () => {
   const wrong = Object.entries(FOUNDERS).filter(([title, word]) => !shrink(title).step.toLowerCase().includes(word));
   assert.deepEqual(wrong.map(([title]) => `${title} → ${shrink(title).step}`), []);
   for (const title of Object.keys(FOUNDERS)) {
-    assert.ok(chainFor(title).length > 1 && frozenSteps(title, shrink(title).step).every(Boolean), title);
+    const chain = chainFor(title);
+    assert.ok(chain.length > 1 && frozenSteps(title, shrink(title).step).every(Boolean), title);
+    assert.deepEqual(chain.filter((step) => step.split(/\s+/).length > 7), [], `${title}: seven words or fewer`);
   }
 });
 
@@ -112,6 +126,41 @@ test('words that someone is in danger are caught on the phone, and everyday ones
   const everyday = ['I cannot go on holiday this year', 'we can’t go on stage before 5', 'I don’t want to go on the call',
     'I can not only email but call', 'go on a run', 'i can no longer go on Tuesdays', 'don’t want to go on with this deck design'];
   assert.deepEqual(everyday.filter((words) => careLevel(words)), []);
+});
+
+test('true facts survive the number check: prices, times, dates, years and phone numbers', () => {
+  const same = [
+    ['the price is 7,99 euro', '€7.99 a month'], ['49 euro a month', '€49 per month'], ['meet friday at 3pm', 'Friday at 15:00 works.'],
+    ['plan the year', 'Q1 2027: launch.'], ['add my phone', 'Call me on +31 6 1234 5678.'], ['we hebben 1.200 gebruikers', '1200 gebruikers'],
+    ['twintig klanten', '20 klanten'], ['book the room', 'See you on the 5th of March at 9.'], ['ship it', 'Support is open 24/7 from 15 March.'],
+    ['40 users, 11 pay, one left', '40 users and 11 paying users. 1 paying user left.'], ['$20 plan', 'It costs $20.'],
+  ];
+  assert.deepEqual(same.map(([known, draft]) => ai.guardNumbers(draft, known)), same.map(([, draft]) => draft));
+});
+
+test('inventions are caught: another kind of number, shares, names and tests nobody gave', () => {
+  const known = 'an app for students, we have 40 users';
+  assert.equal(ai.guardNumbers('We have 40 paying customers and 40 university partners.', known), 'We have [number] paying customers and [number] university partners.');
+  assert.equal(ai.guardNumbers('Half of our users come back daily. Revenue doubled.', known), '[share] of our users come back daily. Revenue [grew by how much].');
+  assert.equal(ai.guardNames('Trusted by Stanford and MIT.', known), 'Trusted by [names].');
+  assert.equal(ai.guardNames('In our pilot, students loved it.', known), 'In [your test], students loved it.');
+  assert.equal(ai.guardNames('In our pilot, students loved it.', 'we ran a pilot'), 'In our pilot, students loved it.');
+  assert.equal(ai.guardNumbers('Start with one customer.', known), 'Start with one customer.');
+});
+
+test('a big task is written whole, without the small step it is on', () => {
+  assert.equal(ai.bigTask('Write my pitch deck'), true);
+  assert.equal(ai.bigTask('Build the landing page'), true);
+  assert.equal(ai.bigTask('Call the bank'), false);
+  const first = ai.helpOpening('Write my pitch deck', 'Write the problem in one sentence.', '');
+  assert.doesNotMatch(first, /one sentence/);
+  assert.match(first, /whole/);
+  assert.match(ai.helpOpening('Call the bank', 'Find the number.', ''), /Find the number/);
+});
+
+test('a reply that points to a crisis line counts as danger', () => {
+  assert.deepEqual(ai.validateHelp(JSON.stringify({ care: false, reply: 'Please call a crisis line now, such as 988.', draft: null })), { care: true });
+  assert.deepEqual(ai.validateTell(JSON.stringify({ care: false, ask: null, reply: 'Call a helpline, please.', tasks: [] }), 'x', '2026-12-31'), { care: true });
 });
 
 (async () => {

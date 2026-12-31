@@ -1,18 +1,18 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out.
 // Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=31';
-import { celebrateStep, clearCelebration } from './completion.js?v=31';
-import { finishTask } from './celebration.js?v=31';
-import * as store from './store.js?v=31';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=31';
-import { allowSleep, keepAwake } from './wakelock.js?v=31';
-import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=31';
-import { addOneMore, following, position, prepare, progressOf, tickLast } from './chain.js?v=31';
-import { dropUndo, offerUndo } from './undo.js?v=31';
-import { openHelp } from './lazy.js?v=31';
-import { aiState } from './ai.js?v=31';
-import { askFinished } from './finish.js?v=31';
+import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=32';
+import { celebrateStep, clearCelebration } from './completion.js?v=32';
+import { finishTask } from './celebration.js?v=32';
+import * as store from './store.js?v=32';
+import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=32';
+import { allowSleep, keepAwake } from './wakelock.js?v=32';
+import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=32';
+import { addOneMore, following, position, prepare, progressOf, tickLast } from './chain.js?v=32';
+import { dropUndo, offerUndo } from './undo.js?v=32';
+import { openHelp } from './lazy.js?v=32';
+import { aiState } from './ai.js?v=32';
+import { askFinished } from './finish.js?v=32';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent

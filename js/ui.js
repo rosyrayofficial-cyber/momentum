@@ -1,6 +1,6 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=31';
+import * as store from './store.js?v=32';
 
 export const $ = (id) => document.getElementById(id);
 

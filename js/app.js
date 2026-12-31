@@ -1,21 +1,19 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=31';
-import * as store from './store.js?v=31';
-import { setUpNow } from './now.js?v=31';
-import { setUpWeek } from './week.js?v=31';
-import { setUpFinish } from './finish.js?v=31';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=31';
-import { recoverTold, setUpTell } from './tell.js?v=31';
-import { setUpTasks } from './tasks.js?v=31';
-import { applyMotion, setUpSettings } from './settings.js?v=31';
-import { setUpSound } from './sound.js?v=31';
-import { setUpInstall } from './install.js?v=31';
-import { startSync } from './sync.js?v=31';
-import { setUpUndo } from './undo.js?v=31';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=31';
-import { setUpReminders } from './reminders.js?v=31';
-import { refreshPush } from './push.js?v=31';
+import { $, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=32';
+import * as store from './store.js?v=32';
+import { setUpNow } from './now.js?v=32';
+import { setUpFinish } from './finish.js?v=32';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=32';
+import { recoverTold, setUpTell } from './tell.js?v=32';
+import { applyMotion, setUpSettings } from './settings.js?v=32';
+import { setUpSound } from './sound.js?v=32';
+import { setUpInstall } from './install.js?v=32';
+import { startSync } from './sync.js?v=32';
+import { setUpUndo } from './undo.js?v=32';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=32';
+import { setUpReminders } from './reminders.js?v=32';
+import { refreshPush } from './push.js?v=32';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -24,11 +22,9 @@ applyMotion();
 setUpSound();
 setUpInstall();
 setUpNow();
-setUpWeek();
 setUpFinish();
 setUpFocus();
 setUpTell();
-setUpTasks();
 setUpSettings();
 setUpIntro();
 setUpReminders();
@@ -50,6 +46,7 @@ try {
   } else {
     loaded = true;
     store.pruneChats();            // only once the tasks are really there
+    store.rollRepeats();
     recoverTold();
   }
 } catch {
@@ -84,6 +81,12 @@ navigator.serviceWorker?.addEventListener('message', ({ data }) => {
 });
 
 store.whenOtherTabChanges(refresh);
+// A home screen app stays open for days: repeats come round each time it is looked at.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  store.rollRepeats();
+  refresh();
+});
 
 let warned = false;
 startSync({

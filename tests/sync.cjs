@@ -833,6 +833,36 @@ test('Reminders: each person saves only their own phone, only at a real push ser
   psql(`delete from auth.users where id in ('${ann}', '${bob}')`);
 });
 
+test('Reminders: a repeat comes round again unticked, and the morning message skips what is for a later day', async () => {
+  const [cat] = ['rem-cat@test.dev'].map((email) => psql(`insert into auth.users (email) values (${quote(email)}) returning id`));
+  const as = (id, sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${id}"}'; ${sql}`);
+  const server = (sql) => psql(`set role service_role; ${sql}`);
+  const claimed = () => server(`select string_agg(kind || ' ' || title, ', ' order by kind, title) from public.claim_notices() where user_id = '${cat}'`);
+  // The morning message is set to one minute ago, in the phone's own time.
+  const morning = psql(`select to_char(now() at time zone 'Europe/Amsterdam' - interval '1 minute', 'HH24:MI')`);
+  as(cat, `select public.save_push('https://web.push.apple.com/cat', 'k', 'a', true, 'Europe/Amsterdam', '${morning}', false)`);
+  const add = (title, more = {}) => {
+    const row = { queue_at: '1', ...more };
+    psql(`insert into public.tasks (id, user_id, title, status, created_at, updated_at, ${Object.keys(row).join(', ')})
+      values (gen_random_uuid(), '${cat}', '${title}', 'open', now(), now(), ${Object.values(row).join(', ')})`);
+  };
+  add('Pills', { remind_at: `now() - interval '3 days' - interval '1 minute'`, repeat_rule: `'daily'` });
+  add('Gym', { remind_at: `now() - interval '2 days' - interval '1 minute'`, repeat_rule: `'weekly'` });
+  add('Rent', { deadline: `now() + interval '3 days'`, repeat_rule: `'monthly'` });
+  add('Dentist', { remind_at: `now() + interval '5 days'` });
+  add('Old note');
+  add('Pitch', { deadline: `now() + interval '6 days'` });
+  assert.equal(claimed(), 'at Pills, morning Pitch', 'today’s turn of the daily one, not the weekly one of another day');
+  assert.equal(claimed(), '', 'once a day');
+  psql(`update public.tasks set status = 'done' where user_id = '${cat}' and title = 'Pills'`);
+  server(`delete from public.notices where user_id = '${cat}'`);
+  assert.equal(claimed(), 'morning Pitch', 'not the rent or the dentist, which are for later');
+  psql(`update public.tasks set status = 'done' where user_id = '${cat}' and title = 'Pitch'`);
+  server(`delete from public.notices where user_id = '${cat}'`);
+  assert.equal(claimed(), 'morning Old note');
+  psql(`delete from auth.users where id = '${cat}'`);
+});
+
 test('Open twice on one phone: neither copy overwrites the other', async () => {
   const a = await phone();
   await add(a, 'Alpha'); await add(a, 'Beta');

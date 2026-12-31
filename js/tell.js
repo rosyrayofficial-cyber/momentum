@@ -1,16 +1,16 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=31';
-import * as store from './store.js?v=31';
-import { aiState, talk } from './ai.js?v=31';
-import { answerFromList, keepTask, listed, missed, questionIn, upgrade } from './capture.js?v=31';
-import { readTasks, sayTime } from './when.js?v=31';
-import { pushState } from './push.js?v=31';
-import { offerReminders } from './reminders.js?v=31';
-import { openVoice } from './lazy.js?v=31';
-import { careBox, inCrisis } from './care.js?v=31';
-import { deletePending, offerUndo } from './undo.js?v=31';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=32';
+import * as store from './store.js?v=32';
+import { aiState, talk } from './ai.js?v=32';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, upgrade } from './capture.js?v=32';
+import { readTasks, sayTime } from './when.js?v=32';
+import { pushState } from './push.js?v=32';
+import { offerReminders } from './reminders.js?v=32';
+import { openVoice } from './lazy.js?v=32';
+import { careBox, inCrisis } from './care.js?v=32';
+import { deletePending, offerUndo } from './undo.js?v=32';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -40,7 +40,7 @@ function paint(form) {
 }
 
 const SLOW = Symbol();          // capture is never held up by the AI for longer than this
-const PATIENCE = 4_000;          // after this the phone writes the list, and the AI's plan catches up
+const PATIENCE = 5_000;          // after this the phone writes the list, and the AI's plan replaces it
 
 // Someone may be in danger. Nothing is kept, and where to get help is shown, even if they have
 // moved to another screen since.
@@ -85,6 +85,8 @@ async function send(form, text) {
     respond(where, 'One moment.');
     asked = talk({ text: text.slice(0, 600), speak: false });
     heard = await Promise.race([asked, new Promise((resolve) => { setTimeout(resolve, PATIENCE, SLOW); })]);
+    // A question has nothing to write down meanwhile: wait for the answer.
+    if (heard === SLOW && asking(text)) heard = await asked;
   }
   busy = false;
   field.readOnly = false;
@@ -94,11 +96,29 @@ async function send(form, text) {
   // The AI may read danger in words the phone's own check missed.
   if (heard && !late && danger(heard)) { care(where, text); return; }
   if (heard && !late && heard.ask) { answerQuestion(form, heard.ask); return; }
+  // A question the AI couldn't answer just now stays in the box. It is not a task.
+  if (asking(text) && (!heard || heard.failed)) {
+    const line = aiState() === 'ready' ? 'I couldn’t answer just now. Try again.' : 'Sign in and I can answer that.';
+    respond(where, line);
+    announce(line);
+    return;
+  }
   const tasks = listed(late ? null : heard, text);
 
   const hadTasks = Boolean(store.currentTask());
-  const added = keepAll(tasks);
-  if (late) asked.then((late) => { if (danger(late)) care(where, text, added); else if (upgrade(added, late)) planArrived(where); });
+  let added = keepAll(tasks);
+  let fresh = added.filter((entry) => !entry.again);
+  if (late) {
+    asked.then((answer) => {
+      if (danger(answer)) { care(where, text, added); return; }
+      const next = upgrade(added, answer);
+      if (!next) return;
+      added = next;
+      fresh = added.filter((entry) => !entry.again);
+      if (added.length) planArrived(where);
+      else respond(where, answer.ask ? answerFromList(answer.ask) : answer.reply);
+    });
+  }
   if (!added.length) {
     // A general question gets its answer. Otherwise the words stay in the field.
     const answered = !late && heard?.reply && !heard.failed;
@@ -110,7 +130,6 @@ async function send(form, text) {
   }
   field.value = '';
   paint(form);
-  const fresh = added.filter((entry) => !entry.again);
   const count = fresh.length;
   const timed = added.find((entry) => entry.at);
   const on = pushState() === 'on';
@@ -119,7 +138,7 @@ async function send(form, text) {
   const more = count === 1 ? 'Added' : `Added ${count}`;
   const line = (!count ? time || 'Already on your list.'
     : !hadTasks ? `${got} ${time || (count === 1 ? 'Start here.' : 'Start with this.')}`
-      : time ? `${more}. ${time}` : `${more} to your list.`) + (count && !late ? missed(heard) : '');
+      : time ? `${more}. ${time}` : `${more} to your list.`) + (count ? (late ? ' Writing the plan.' : missed(heard)) : '');
   respond(where, line);
   announce(line);
   // A delete that can still be undone keeps its Undo: what was just added is easy to remove.
@@ -140,8 +159,7 @@ export function recoverTold() {
   const text = store.prefs.get('pendingTell');
   if (!text) return;
   store.prefs.set('pendingTell', null);
-  const tasks = readTasks(text);
-  if (!inCrisis(text) && keepAll(tasks).length) refresh();
+  if (!inCrisis(text) && !asking(text) && keepAll(readTasks(text)).length) refresh();
 }
 
 export function setUpTell() {

@@ -14,3 +14,12 @@ export function dayStart(now = Date.now()) {
 export function daysAgo(count, from = new Date()) {
   return new Date(from.getFullYear(), from.getMonth(), from.getDate() - count, 12);
 }
+
+// "1 h 25 min"
+export function durationText(minutes) {
+  const whole = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(whole / 60);
+  const rest = whole % 60;
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}

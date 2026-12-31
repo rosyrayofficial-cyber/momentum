@@ -1,10 +1,10 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=31';
-import { byNext, picked, previousOf, timeHasCome, waitsForLater } from './core.js?v=31';
-import { appDay } from './days.js?v=31';
-import { nextTime } from './when.js?v=31';
+import * as db from './db.js?v=32';
+import { byNext, picked, previousOf, restsUntilDue, timeHasCome, waitsForLater } from './core.js?v=32';
+import { appDay, dayStart } from './days.js?v=32';
+import { nextTime } from './when.js?v=32';
 
 export { waitsForLater };
 
@@ -125,7 +125,17 @@ export function notNow(task) {
   prefs.set('later', { day: appDay(), tasks: { ...tasks, [task.id]: after } });
 }
 export const parkedTasks = () => tables.tasks.filter((task) => task.status === 'parked');
-export const currentTask = () => openTasks()[0] ?? null;
+export const currentTask = () => openTasks().find((task) => !restsUntilDue(task)) ?? null;
+
+// A repeating task that wasn't done comes round again: on its next day, its time is that day's.
+export function rollRepeats(now = Date.now()) {
+  const start = dayStart(now);
+  for (const task of tables.tasks) {
+    if (task.status !== 'open' || !task.repeat_rule || !(Date.parse(task.remind_at) < start)) continue;
+    const turn = nextTime(task.remind_at, task.repeat_rule, new Date(start - 1));
+    if (turn.getTime() < start + 86_400_000) change('tasks', task, { remind_at: turn.toISOString() });
+  }
+}
 export const findTask = (id) => tables.tasks.find((task) => task.id === id) ?? null;
 
 export function addTask(title) {

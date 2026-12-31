@@ -2515,15 +2515,30 @@ test('Reminders: a time is read out of plain words, English or Dutch, and left o
     ['Look at 5 flats', 'Look at 5 flats'],
     ['hand in essay by Friday', 'Hand in essay by Friday'],
     ['Read pages 10 to 20', 'Read pages 10 to 20'],
+    ['gym every Monday and Thursday at 7', 'Gym @ 4 07:00 weekly 2027-1-4 | Gym @ 31 07:00 weekly 2026-12-31'],
+    ['every Monday at 9 write the update', 'Write the update @ 4 09:00 weekly 2027-1-4'],
+    ['every weekday at 9 stretch', 'Stretch @ 30 09:00 weekdays 2026-12-30'],
+    ['pay rent on the 1st of every month', 'Pay rent monthly 2027-01-01'],
+    ['every month on the 31st do the books', 'Do the books monthly 2026-12-31'],
+    ['elke maand op de 1e huur betalen', 'Huur betalen monthly 2027-01-01'],
   ];
   const read = await page.evaluate(async ([v, words]) => {
     const { readTasks } = await import(`/js/when.js?v=${v}`);
     const now = new Date(2026, 11, 29, 14, 5);          // a Tuesday afternoon
     const two = (n) => String(n).padStart(2, '0');
     return words.map((said) => readTasks(said, now)
-      .map((task) => task.title + (task.at ? ` @ ${task.at.getDate()} ${two(task.at.getHours())}:${two(task.at.getMinutes())}` : '')).join(' | '));
+      .map((task) => task.title + (task.at ? ` @ ${task.at.getDate()} ${two(task.at.getHours())}:${two(task.at.getMinutes())}` : '')
+        + (task.repeat ? ` ${task.repeat} ${task.due ?? `${task.at.getFullYear()}-${task.at.getMonth() + 1}-${task.at.getDate()}`}` : '')).join(' | '));
   }, [version, cases.map(([said]) => said)]);
   assert.deepEqual(read, cases.map(([, expected]) => expected));
+  const months = await page.evaluate(async (v) => {
+    const { nextTime } = await import(`/js/when.js?v=${v}`);
+    let at = new Date(2027, 0, 31, 9);
+    const out = [];
+    for (let i = 0; i < 4; i++) { at = nextTime(at, 'monthly', at); out.push(`${at.getDate()}/${at.getMonth() + 1}`); }
+    return [...out, nextTime(new Date(2027, 0, 15, 9), 'monthly', new Date(2027, 0, 15, 9)).getDate()];
+  }, version);
+  assert.deepEqual(months, ['28/2', '31/3', '30/4', '31/5', 15]);
   return page;
 });
 
@@ -2637,6 +2652,74 @@ test('Atlas’s plan: the due day shows, “Step 1 of 2”, and the last step en
   await page.waitForTimeout(500);
   await page.tap('#step-done');
   await page.waitForSelector('#finish-yes', { state: 'visible' });
+  return page;
+});
+
+test('A slow AI: the list is written meanwhile, then the AI’s whole plan replaces it', async () => {
+  const held = gate();
+  const PLANNED = ['Clean my room', 'Email Sam', 'Call the bank'].map((title) => ({ title, due: null, at: null, repeat: null, step: `First bit of ${title}.`, minutes: 2,
+    steps: [{ text: `First bit of ${title}.`, minutes: 2 }, { text: 'Then finish it.', minutes: 3 }] }));
+  const page = await signedInPhone(async () => { await held.shut; return { text: 'x', reply: 'Got 3.', ask: null, tasks: PLANNED }; });
+  await say(page, 'clean my room and email sam');
+  await page.waitForFunction(() => !document.querySelector('#tell-now-text').value, null, { timeout: 8000 });
+  assert.match(await atlas(page), /Writing the plan\.$/);
+  assert.equal((await keptTitles(page)).length, 2);
+  held.open();
+  await page.waitForFunction(() => document.querySelector('#atlas-line').textContent === 'Here’s the plan.');
+  await page.waitForTimeout(150);
+  assert.deepEqual(await keptTitles(page), ['Call the bank', 'Clean my room', 'Email Sam']);
+  assert.equal(await text(page, '#card-step'), 'First bit of Clean my room.');
+  await page.tap('#card-undo button');
+  assert.equal(await page.locator('#card-empty').isVisible(), true, 'Undo takes back what the AI listed');
+  return page;
+});
+
+test('A general question is never saved as a task, however slow or absent the AI', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  for (const words of ['how do I get more users?', 'What should I focus on today?', 'hoe krijg ik meer klanten?']) {
+    await page.fill('#tell-now-text', words);
+    await page.press('#tell-now-text', 'Enter');
+    await page.waitForTimeout(400);
+  }
+  assert.deepEqual(await keptTitles(page), ['Write the report']);
+  assert.equal(await atlas(page), 'Sign in and I can answer that.');
+  await add(page, 'can you remind me to call mum at 5?');
+  if (await page.isVisible('#sheet-reminders')) await page.tap('#sheet-reminders [data-close]');
+  assert.equal((await keptTitles(page)).length, 2, 'asking to be reminded is a task');
+
+  const held = gate();
+  const signed = await signedInPhone(async () => { await held.shut; return { text: 'x', reply: 'Talk to ten users this week.', ask: null, tasks: [] }; });
+  await say(signed, 'how do I get more users?');
+  await signed.waitForTimeout(5600);
+  held.open();
+  await signed.waitForFunction(() => document.querySelector('#atlas-line').textContent === 'Talk to ten users this week.');
+  assert.deepEqual(await keptTitles(signed), []);
+  assert.equal(await signed.inputValue('#tell-now-text'), '');
+  await signed.context().close();
+  return page;
+});
+
+test('A repeat that isn’t due stays off Home; a missed daily one is today’s again', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });            // Monday 07:40
+  await say(page, 'every day at 9 take my pills');
+  await page.tap('#reminders-no');
+  assert.equal(await text(page, '#card-title'), 'Take my pills');
+  await openScreen(page, 'tasks');
+  await page.tap('#open-list button[aria-label="Mark done: Take my pills"]');
+  if (await page.isVisible('#celebrate-continue')) await page.tap('#celebrate-continue');
+  await openScreen(page, 'now');
+  await page.waitForSelector('#card-empty:not([hidden])');
+  assert.equal(await text(page, '#empty-heading'), 'All done for today.', 'tomorrow’s turn waits');
+  assert.equal(await page.isVisible('#today'), false);
+  await page.clock.fastForward('26:00:00');                                // Tuesday 09:40, not ticked yet
+  await page.reload();
+  await page.waitForSelector('#card-filled:not([hidden])');
+  await page.clock.fastForward('48:00:00');                                // Thursday: two turns missed
+  await page.reload();
+  await page.waitForSelector('#card-filled:not([hidden])');
+  const [open] = (await stored(page, 'tasks')).filter((task) => task.status === 'open');
+  assert.equal(new Date(open.remind_at).getDate(), 31, 'its time is today’s');
   return page;
 });
 

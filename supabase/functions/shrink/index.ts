@@ -137,8 +137,9 @@ Words that are both a task and a question count as A. "ask" is null unless it is
 Each task:
 - one entry for each separate thing, at most 8, also when joined by "and". An exam, meeting or launch
   they mention that needs preparing is a task to prepare for it.
-- "title": short and plain, in their own words, starting with a verb, no full stop. Leave out filler
-  such as "I need to", and time or deadline words. Keep names and places they said.
+- "title": short and plain, in their own words and in the natural word order of their language, no
+  full stop. English: "Send Sam the deck". Dutch: "Pitch afmaken voor investeerders", "Boekhouder
+  bellen". Leave out filler such as "I need to", and time or deadline words. Keep names and places.
 - put first the one to begin with: the one due soonest or called urgent, otherwise the order they said.
 - "steps": 2 to 6 steps, in order, that get the whole task done. A tiny errand gets 1 or 2. Each step is
   a small piece of the actual work: at most 10 words, one sentence, starts with a verb, ends with a full
@@ -159,7 +160,8 @@ Each task:
   Monday", "before the 15th"), counted from "Now". Otherwise null.
 - "repeat": "daily", "weekdays", "weekly" or "monthly" when they said it comes back (every day, every
   Monday, each month). Then "at" is the next time it happens if they named a clock time, else "due" is
-  the next day it happens. Otherwise null.
+  the next day it happens. Several days ("every Monday and Thursday") are one task for each day, with
+  the same title and "weekly". Otherwise null.
 "reply" for A: one or two very short sentences, under 20 words, direct: how many things you wrote down
 and which to begin with ("Got 3. Start with the pitch."). Mention a set time once. No small talk, never
 judge, praise or hurry them, never suggest they are behind. No exclamation marks, lists or emoji.
@@ -191,6 +193,11 @@ Facts, the most important rule:
 How to help:
 - You are there to get the whole task done. The step only shows where they are: what you write is the
   thing the task is about (the email, the post, the pitch), not notes about it or about who it is for.
+- A big thing is written whole, never one part of it: a deck is one short block per slide (Problem,
+  Solution, How it works, Who it's for, Traction, Business model, Ask); a landing page is the page's
+  own words (headline, line under it, three benefits, proof, price if given, button), not notes about
+  it; a business plan has every section; an email is the complete email, ready to send. Write full
+  sentences around their facts; a missing fact gets one short bracket, never a draft mostly brackets.
 - Big things are a pitch or pitch deck, a landing page, an investor or sales email, a business plan and
   an application. Judge by the task, not by the small step they are on. For a big thing, your first
   answer is questions, not a draft: ask for everything the task and About them don't already say, out
@@ -297,7 +304,7 @@ const plainStep = (value: unknown, title: string) => {
 export function validateVoice(text: string, timed = false) {
   const data = parse(text);
   if (!data) return null;
-  if (data.care === true) return { care: true };          // nothing is listed for someone in danger
+  if (data.care === true || CRISIS_LINE.test(String(data.reply ?? ''))) return { care: true };          // nothing is listed for someone in danger
   if (!Array.isArray(data.tasks)) return null;
   const seen = new Set<string>();
   const tasks: { title: string; step: string | null; minutes: number; at?: string | null }[] = [];
@@ -348,7 +355,7 @@ function planSteps(list: unknown, title: string, said: string): Step[] {
 export function validateTell(text: string, said = '', today = '') {
   const data = parse(text);
   if (!data) return null;
-  if (data.care === true) return { care: true };
+  if (data.care === true || CRISIS_LINE.test(String(data.reply ?? ''))) return { care: true };
   if (!Array.isArray(data.tasks)) return null;
   const seen = new Set<string>();
   const tasks: Told[] = [];
@@ -380,12 +387,22 @@ const block = (value: unknown, max: number) =>
 export function validateHelp(text: string) {
   const data = parse(text);
   if (!data) return null;
-  if (data.care === true) return { care: true };
+  if (data.care === true || CRISIS_LINE.test(String(data.reply ?? ''))) return { care: true };
   const said = block(data.reply, 800).replace(/!+/g, '.');
   const reply = BLAME.test(said) ? '' : said;             // a scolding line is never shown
   const draft = block(data.draft, 4000) || null;
   return reply || draft ? { reply, draft } : null;
 }
+
+// A reply that sends someone to a crisis line means the model saw danger, whatever it set "care" to.
+const CRISIS_LINE = /crisis (?:line|number|text)|helpline|hotline|suicid|\b988\b|116 123|0800-?0113|zelfmoord|113 zelfmoordpreventie/i;
+
+// Things written whole. The step they are on is left out, or the model writes only the step.
+const BIG = /\b(?:pitch|deck|slides?|landing page|website|homepage|business plan|application|cover letter|proposal|investor (?:update|email)|(?:cold|sales|outreach) emails?|newsletter|press release|speech|essay|report|cv|resume)\b/i;
+export const bigTask = (title: string) => BIG.test(title);
+export const helpOpening = (title: string, step: string, about: string) => lines(`Task: ${title}`,
+  bigTask(title) ? 'Write the whole thing this task is about.' : !!step && `The step they are on: ${step}`,
+  !!about && `About them: ${about}`, 'Help me with this.');
 
 // ---------- Made-up facts ----------
 // The prompt forbids them; this makes sure. Any number in a draft that the person didn't give is
@@ -394,24 +411,75 @@ export function validateHelp(text: string) {
 const WORDS: Record<string, number> = {
   two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
   twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100, thousand: 1000, million: 1e6,
+  twee: 2, drie: 3, vijf: 5, zes: 6, zeven: 7, negen: 9, tien: 10, twaalf: 12, twintig: 20, dertig: 30,
+  veertig: 40, vijftig: 50, honderd: 100, duizend: 1000,
 };
+// Read in what the person said, never looked for in a draft: "one" and "vier" are ordinary words there.
+const THEIR_WORDS: Record<string, number> = { one: 1, vier: 4, acht: 8, elf: 11, een: 1, 'één': 1 };
 const NUMBER = String.raw`(?:[€$£]\s?)?\d+(?:[.,]\d+)*(?:\s?(?:%|percent\b|k\b|K\b|M\b|x\b))?`;
-const CLAIM_NOUN = String.raw`(?:users?|customers?|people|students?|signups?|sign-ups?|downloads?|partners?|partnerships?|universit(?:y|ies)|schools?|compan(?:y|ies)|businesses|investors?|clients?|teams?|countries|cities|members?|subscribers?|followers?|visitors?|sales|leads|orders|months?|weeks?|years?)`;
+const CLAIM_NOUN = String.raw`(?:users?|customers?|people|students?|signups?|sign-ups?|downloads?|partners?|partnerships?|universit(?:y|ies)|schools?|compan(?:y|ies)|businesses|investors?|clients?|teams?|countries|cities|members?|subscribers?|followers?|visitors?|sales|leads|orders|months?|weeks?|years?|gebruikers|klanten|studenten|bedrijven|scholen)`;
 const WORK_UNIT = String.raw`-?\s?(?:(?!(?:users?|customers?|students?|partners?|investors?|clients?)\b)\p{L}+[\s-])?(?:minutes?|mins?\b|hours?|hrs?\b|seconds?|days?|questions?|points?|bullets?|slides?|sentences?|lines?|words?|steps?|things|ideas?|examples?|topics?|sections?|pages?|cards?|flashcards?|problems?|reasons?|options?|posts?|emails?|calls?|drafts?|paragraphs?|pomodoros?|sessions?|rounds?|quick\b|short\b)`;
 const STRUCTURE = /(?:^|\n)\s*(?:[-•]\s*)?$|(?:\b(?:slide|day|step|week|part|option|phase|section|chapter|question|q|module|unit|lesson|round|block|session|email|post|variant|version)\s*#?\s*)$/i;
+const MONTH = String.raw`(?:jan(?:uary|uari)?|feb(?:ruary|ruari)?|march|maart|april|may|mei|june|juni|july|juli|august|augustus|september|october|oktober|november|december)`;
 
-const value = (raw: string) => raw.replace(/[€$£\s%]|percent|[kKMx]$/g, '').replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
+// What a count is a count of. "40 users" says nothing about 40 customers or partners.
+const KINDS: [string, RegExp][] = [
+  ['users', /^(?:users?|people|members?|students?|gebruikers?|mensen|studenten|leden)$/i],
+  ['paying', /^(?:paying|pay|pays|paid|payers?|customers?|clients?|subscribers?|klanten|klant|betalende?)$/i],
+  ['partners', /^(?:partners?|partnerships?|universit(?:y|ies)|schools?|scholen)$/i],
+  ['companies', /^(?:compan(?:y|ies)|business(?:es)?|teams?|bedrijven)$/i],
+  ['investors', /^investors?$/i],
+  ['downloads', /^(?:downloads?|installs?|signups?|sign-ups?)$/i],
+  ['places', /^(?:countries|cities|landen|steden)$/i],
+];
+// The first such word just after a number, before any other number or punctuation.
+function kindAfter(after: string) {
+  const near = after.match(/^\s*(?:of\s+)?((?:[\p{L}-]+\s*){1,3})/u)?.[1] ?? '';
+  for (const word of near.trim().split(/\s+/)) {
+    const found = KINDS.find(([, pattern]) => pattern.test(word));
+    if (found) return found[0];
+  }
+  return '';
+}
+
+const value = (raw: string) => raw.replace(/[€$£\s%]|percent|[kKMx]$/g, '').replace(/[.,](?=\d{3}(?!\d))/g, '').replace(',', '.');
 const unit = (raw: string) => (/%|percent/i.test(raw) ? '%' : /[€$£]/.test(raw) ? '€' : '');
 
-// Everything the person themselves gave, as numbers with their kind.
+// Everything the person themselves gave, as numbers with their kind, and what each count was of.
 function given(known: string) {
   const set = new Set<string>();
-  for (const [raw] of known.matchAll(new RegExp(NUMBER, 'g'))) {
+  const of = new Map<string, Set<string>>();
+  const count = (n: string, after: string) => {
+    const kind = kindAfter(after);
+    if (kind) of.set(n, (of.get(n) ?? new Set()).add(kind));
+  };
+  for (const match of known.matchAll(new RegExp(NUMBER, 'g'))) {
+    const [raw] = match;
     set.add(`${unit(raw)}${value(raw)}`);
     set.add(value(raw));
+    const after = known.slice(match.index! + raw.length, match.index! + raw.length + 40);
+    if (/^\s?(?:euros?|eur\b|dollars?|usd\b|pounds?|gbp\b)/i.test(after)) set.add(`€${value(raw)}`);
+    count(value(raw), after);
   }
-  for (const [word, n] of Object.entries(WORDS)) if (new RegExp(`\\b${word}\\b`, 'i').test(known)) set.add(String(n));
-  return set;
+  for (const [word, n] of Object.entries({ ...WORDS, ...THEIR_WORDS })) {
+    for (const match of known.matchAll(new RegExp(`(?<![\\p{L}])${word}(?![\\p{L}])`, 'giu'))) {
+      set.add(String(n));
+      count(String(n), known.slice(match.index! + word.length, match.index! + word.length + 40));
+    }
+  }
+  return { set, of };
+}
+
+// Times, dates, years and phone numbers are never claims about them, so they are left alone.
+function isWhen(draft: string, at: number, raw: string) {
+  const after = draft.slice(at + raw.length, at + raw.length + 20);
+  const before = draft.slice(Math.max(0, at - 20), at);
+  const phone = [...draft.matchAll(/(?:\+|\b0)\d[\d\s().-]{6,}\d/g)].some((m) => at >= m.index! && at < m.index! + m[0].length);
+  return phone
+    || /^(?::\d{2}|\/\d|\s?(?:[ap]\.?m\.?(?![\p{L}])|uur\b|o['’]?clock\b|h\b))/iu.test(after) || /\d[:/]$/.test(before)
+    || /^(?:st|nd|rd|th|ste|de)\b/i.test(after) || new RegExp(`^\\s?${MONTH}\\b`, 'i').test(after) || new RegExp(`\\b${MONTH}\\s$`, 'i').test(before)
+    || (/^(?:19|20)\d\d$/.test(raw) && !new RegExp(`^\\s+(?:\\w+\\s+)?${CLAIM_NOUN}\\b`, 'i').test(after))
+    || (/\b(?:at|om|tot|until)\s$/i.test(before) && Number(raw) <= 24 && !kindAfter(after));
 }
 
 export function guardNumbers(draft: string, known: string) {
@@ -423,12 +491,15 @@ export function guardNumbers(draft: string, known: string) {
   for (const match of draft.matchAll(pattern)) {
     const raw = match[0];
     const at = match.index!;
-    const after = draft.slice(at + raw.length, at + raw.length + 30);
+    const after = draft.slice(at + raw.length, at + raw.length + 40);
     const before = draft.slice(Math.max(0, at - 30), at);
     const word = WORDS[raw.toLowerCase().replace(/s$/, '')];
     const kind = unit(raw);
-    const known = word !== undefined ? mine.has(String(word)) : mine.has(kind ? `${kind}${value(raw)}` : value(raw));
-    if (known || inBrackets(at)) continue;
+    const number = word !== undefined ? String(word) : value(raw);
+    const known = word !== undefined ? mine.set.has(number) : mine.set.has(kind ? `${kind}${number}` : number);
+    const counted = kind ? '' : kindAfter(after);
+    const otherThing = counted && mine.of.has(number) && !mine.of.get(number)!.has(counted);
+    if (inBrackets(at) || (known && !otherThing) || (word === undefined && isWhen(draft, at, raw))) continue;
     const listMarker = STRUCTURE.test(before) && (/^\s*[.):]/.test(after) || !/(?:^|\n)\s*(?:[-•]\s*)?$/.test(before));
     if (!kind && word === undefined && listMarker) continue;
     const next = after.match(/^\s*(?:of\s+)?([\p{L}-]+)/u)?.[1] ?? '';
@@ -441,7 +512,12 @@ export function guardNumbers(draft: string, known: string) {
     out += draft.slice(from, at) + put;
     from = at + raw.length;
   }
-  return out + draft.slice(from);
+  out += draft.slice(from);
+  // Shares and growth said in words are claims too.
+  const has = (said: string) => known.toLowerCase().includes(said.toLowerCase());
+  return out
+    .replace(/\b(half|a third|a quarter|two thirds)\b(?=\s+of\s+(?:our|all|the)\s+(?:\w+\s+)?(?:users?|customers?|students?|people|clients?|members?))/gi, (all) => (has(all) ? all : '[share]'))
+    .replace(/\b(doubled|tripled|quadrupled)\b/gi, (all) => (has(all) ? all : '[grew by how much]'));
 }
 
 // Names in a greeting or a signature that the person never gave.
@@ -451,7 +527,10 @@ export function guardNames(draft: string, known: string) {
     .replace(/^(Hi|Hello|Hey|Dear|Hoi|Beste|Hallo)\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+)?)/gmu,
       (all, hello, name) => (mine.includes(name.toLowerCase().split(' ')[0]) || /^(there|all|team|everyone)$/i.test(name) ? all : `${hello} [name]`))
     .replace(/((?:Best|Thanks|Thank you|Regards|Kind regards|Best regards|Cheers|Sincerely|Groeten|Groetjes|Met vriendelijke groet),?\s*\n+)([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+)?)\s*$/u,
-      (all, sign, name) => (mine.includes(name.toLowerCase()) ? all : `${sign}[your name]`));
+      (all, sign, name) => (mine.includes(name.toLowerCase()) ? all : `${sign}[your name]`))
+    .replace(/\b((?:[Tt]rusted|[Uu]sed|[Ll]oved|[Bb]acked|[Cc]hosen) by|[Ff]eatured (?:in|on)|[Pp]artner(?:ed|s)? with|[Aa]s seen (?:in|on))\s+([A-Z][\p{L}\d&'-]*(?:(?:,\s*|\s+and\s+|\s+)[A-Z][\p{L}\d&'-]*)*)/gu,
+      (all, lead, names) => (names.split(/,\s*|\s+and\s+|\s+/).some((name: string) => mine.includes(name.toLowerCase())) ? all : `${lead} [names]`))
+    .replace(/\b(?:our|the|a) (pilot|beta test|study|survey|trial run)\b/gi, (all, test) => (mine.includes(test.toLowerCase()) ? all : '[your test]'));
 }
 
 export function validate(text: string, title = '', notes = '', done: string[] = []) {
@@ -615,7 +694,7 @@ export async function handle(request: Request): Promise<Response> {
           .reverse().filter((turn: Turn) => (room -= turn.content.length) >= 0).reverse();
         const about = v2 ? field(input.about, 800) : '';
         const turns: Turn[] = [
-          { role: 'user', content: lines(`Task: ${title}`, !!step && `The step they are on: ${step}`, !!about && `About them: ${about}`, 'Help me with this.') },
+          { role: 'user', content: v2 ? helpOpening(title, step, about) : lines(`Task: ${title}`, !!step && `The step they are on: ${step}`, 'Help me with this.') },
           ...before,
           ...(said ? [{ role: 'user' as const, content: said }] : []),
         ];

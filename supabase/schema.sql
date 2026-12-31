@@ -314,28 +314,57 @@ grant select, delete on public.notices to service_role;                -- to let
 
 -- What is due this minute, claimed so that it is sent once. A reminder at its time (dropped when
 -- more than an hour late), one message each morning, and, at three in the afternoon, a nudge about
--- a task left untouched for two days: once per task, and at most one a day.
+-- a task left untouched for two days: once per task, and at most one a day. A task that repeats is
+-- reminded each time it comes round, whether or not the last one was ticked.
 create or replace function public.claim_notices() returns table (user_id uuid, kind text, ref text, task_id uuid, title text, step text)
 language sql security definer set search_path = '' as $$
   with phone as (       -- the phone used last says which time zone and settings count
-    select distinct on (s.user_id) s.user_id, s.morning, s.nudge, now() at time zone s.tz as local
+    select distinct on (s.user_id) s.user_id, s.morning, s.nudge, s.tz, now() at time zone s.tz as local
     from public.push_subscriptions s order by s.user_id, s.updated_at desc
   ), open as (
     select t.*, coalesce(t.frozen_step, t.first_step) as next_step from public.tasks t where t.status = 'open'
-  ), due as (
-    select t.user_id, 'at' as kind, t.id::text || '|' || extract(epoch from t.remind_at)::bigint as ref,
-      t.id as task_id, t.title, t.next_step as step
-    from open t join phone p on p.user_id = t.user_id
-    where t.remind_at <= now() and t.remind_at > now() - interval '1 hour'
+  ), turns as (         -- each time a reminder comes: once, or today's and yesterday's turn of a repeat
+    select t.user_id, t.id, t.title, t.next_step, t.remind_at as at
+    from open t where t.repeat_rule is null and t.remind_at is not null
     union all
+    select t.user_id, t.id, t.title, t.next_step, (d.day + (t.remind_at at time zone p.tz)::time) at time zone p.tz
+    from open t
+    join phone p on p.user_id = t.user_id
+    cross join lateral (values (p.local::date), (p.local::date - 1)) as d(day)
+    cross join lateral (select (t.remind_at at time zone p.tz)::date as day) as first
+    cross join lateral (select
+      extract(day from first.day) as day,
+      extract(day from date_trunc('month', first.day) + interval '1 month - 1 day') as last,
+      extract(day from date_trunc('month', d.day) + interval '1 month - 1 day') as this_last) as m
+    where t.remind_at is not null and d.day >= first.day and case t.repeat_rule
+      when 'daily' then true
+      when 'weekdays' then extract(isodow from d.day) < 6
+      when 'weekly' then extract(isodow from d.day) = extract(isodow from first.day)
+      when 'monthly' then extract(day from d.day) =
+        case when m.day >= 28 and m.day = m.last then m.this_last else least(m.day, m.this_last) end
+      else false end
+  ), due as (
+    select t.user_id, 'at' as kind, t.id::text || '|' || extract(epoch from t.at)::bigint as ref,
+      t.id as task_id, t.title, t.next_step as step
+    from turns t join phone p on p.user_id = t.user_id
+    where t.at <= now() and t.at > now() - interval '1 hour'
+    union all
+    -- The morning message names the work to start with, in Home's order. Left out: what is for a
+    -- later day, and what has a time today or repeats at a time, which gets a message of its own.
     select p.user_id, 'morning', p.local::date::text, f.id, f.title, f.next_step
     from phone p cross join lateral (
-      select * from open t where t.user_id = p.user_id order by t.priority desc nulls last, t.deadline, t.created_at limit 1) f
+      select * from open t where t.user_id = p.user_id
+        and (t.remind_at is null or (t.repeat_rule is null and (t.remind_at at time zone p.tz)::date < p.local::date))
+        and (t.repeat_rule is null or t.deadline is null or (t.deadline at time zone p.tz)::date <= p.local::date)
+      order by t.priority desc nulls last,
+        case when (t.deadline at time zone p.tz)::date <= p.local::date + 1 then t.deadline end nulls last,
+        jsonb_path_exists(t.substeps, '$[*] ? (@.done == true)') desc nulls last,
+        t.deadline nulls last, t.created_at limit 1) f
     where p.local - (p.local::date + p.morning) between interval '0' and interval '1 hour'
     union all
     select p.user_id, 'nudge', f.id::text, f.id, f.title, f.next_step
     from phone p cross join lateral (
-      select * from open t where t.user_id = p.user_id and t.remind_at is null
+      select * from open t where t.user_id = p.user_id and t.remind_at is null and t.repeat_rule is null
         and t.updated_at < now() - interval '2 days'
         and not exists (select 1 from public.sessions x where x.task_id = t.id and x.started_at > now() - interval '2 days')
         and not exists (select 1 from public.notices n where n.user_id = p.user_id and n.kind = 'nudge' and n.ref = t.id::text)

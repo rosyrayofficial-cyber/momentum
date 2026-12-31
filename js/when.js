@@ -1,7 +1,7 @@
 // Reading a time out of plain words, English or Dutch: "call mum at 5", "in 20 minutes",
 // "herinner me morgen om 9 aan de was". All on the phone, so it works without the AI.
 
-import { splitTasks, VERBS } from './tasklist.js?v=31';
+import { splitTasks, VERBS } from './tasklist.js?v=32';
 
 const DAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
 const NUMBERS = { a: 1, an: 1, een: 1, one: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vijf: 5, ten: 10, tien: 10, fifteen: 15, vijftien: 15, twenty: 20, twintig: 20, thirty: 30, dertig: 30 };
@@ -63,7 +63,7 @@ function hoursFor({ hour, half, exact }, part) {
 const onDay = (now, days, hour, minute = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour, minute);
 
 // Gives { at, text }: when to remind (or null), and the words without the time.
-export function findTime(input, now = new Date()) {
+export function findTime(input, now = new Date(), repeats = false) {
   let text = tidy(input);
   const asked = ASKED.test(text);
   text = text.replace(ASKED, ' ');
@@ -97,7 +97,7 @@ export function findTime(input, now = new Date()) {
       const wanted = DAYS.findIndex((names) => names.split('|').includes(weekday[1].toLowerCase()));
       day = (wanted - now.getDay() + 7) % 7;
     }
-    const clock = take(asked || named || weekday ? [...CLOCK, ...LOOSE] : CLOCK);
+    const clock = take(asked || repeats || named || weekday ? [...CLOCK, ...LOOSE] : CLOCK);
     let time = null;
     if (clock) {
       cut(clock.found);
@@ -105,7 +105,7 @@ export function findTime(input, now = new Date()) {
       if (time.hour < 0 || time.hour > 23 || time.minute > 59) time = null;
     }
     if (time) {
-      const hours = hoursFor(time, part);
+      const hours = hoursFor(time, part).slice(0, repeats ? 1 : 2);
       const tries = day === null ? [0, 1] : [day];
       for (const offset of tries) {
         at = hours.map((hour) => onDay(now, offset, hour, time.minute)).find((date) => date > now) ?? null;
@@ -141,6 +141,20 @@ const EVERY = [
   [/\b(?:every\s+week|weekly|each\s+week|elke\s+week|wekelijks)\b/i, 'weekly'],
   [/\b(?:every\s+month|monthly|each\s+month|elke\s+maand|maandelijks)\b/i, 'monthly'],
 ];
+// "on the 1st of every month", "every month on the 25th", "elke maand op de 1e"
+const MONTH_DAY = [
+  /\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\s+(?:of\s+)?(?:every|each|the)\s+month\b/i,
+  /\b(?:every|each)\s+month\s+on\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b/i,
+  /\b(?:elke|iedere)\s+maand\s+op\s+de\s+(\d{1,2})(?:e|ste|de)?\b|\bop\s+de\s+(\d{1,2})(?:e|ste|de)\s+van\s+(?:elke|iedere)\s+maand\b/i,
+];
+// "every Monday and Thursday": each day is its own task, so each comes round on its own.
+const SEVERAL = new RegExp(String.raw`\b(every|each|elke|iedere)\s+((?:${DAYS.join('|')})(?:\s*(?:,|&|\+|and|en)\s*(?:(?:every|each|elke|iedere)\s+)?(?:${DAYS.join('|')}))+)\b`, 'i');
+const eachDay = (part) => {
+  const found = SEVERAL.exec(part);
+  if (!found) return [part];
+  return found[2].match(new RegExp(DAYS.join('|'), 'gi'))
+    .map((day) => `${part.slice(0, found.index)}${found[1]} ${day}${part.slice(found.index + found[0].length)}`);
+};
 
 export const dayKey = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 const dayNumber = (word) => DAYS.findIndex((names) => names.split('|').includes(word.toLowerCase()));
@@ -154,25 +168,44 @@ export function findDue(text, now = new Date()) {
   return dayKey(onDay(now, days, 12));
 }
 
+const without = (text, found) => `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, ' ').trim();
+
 // "write the update every Monday": how often, and on which day it next happens.
 export function findRepeat(text, now = new Date()) {
+  for (const pattern of MONTH_DAY) {
+    const found = pattern.exec(text);
+    const day = Number(found?.[1] ?? found?.[2]);
+    if (!found || day < 1 || day > 31) continue;
+    const inMonth = (months) => new Date(now.getFullYear(), now.getMonth() + months, Math.min(day, lastDay(now.getFullYear(), now.getMonth() + months)), 12);
+    const next = inMonth(dayKey(inMonth(0)) >= dayKey(now) ? 0 : 1);
+    return { every: 'monthly', on: dayKey(next), text: without(text, found) };
+  }
   for (const [pattern, every] of EVERY) {
     const found = pattern.exec(text);
     if (!found) continue;
     const named = found[1] ? (dayNumber(found[1]) - now.getDay() + 7) % 7 : 0;
     const next = onDay(now, named, 12);
     while (every === 'weekdays' && [0, 6].includes(next.getDay())) next.setDate(next.getDate() + 1);
-    return { every, on: dayKey(next), text: `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, ' ').trim() };
+    return { every, on: dayKey(next), text: without(text, found) };
   }
   return null;
 }
 
+const lastDay = (year, month) => new Date(year, month + 1, 0).getDate();
+
 // The time of the next one after `from`, the same time of day and, for a week, the same weekday.
 export function nextTime(from, every, now = new Date()) {
   const next = new Date(from);
+  // The last day of a month stays the last day; any other day stays that day, or the month's last.
+  const day = next.getDate();
+  const atEnd = day >= 28 && day === lastDay(next.getFullYear(), next.getMonth());
   do {
-    if (every === 'monthly') next.setMonth(next.getMonth() + 1);
-    else next.setDate(next.getDate() + (every === 'weekly' ? 7 : 1));
+    if (every === 'monthly') {
+      next.setDate(1);
+      next.setMonth(next.getMonth() + 1);
+      const last = lastDay(next.getFullYear(), next.getMonth());
+      next.setDate(atEnd ? last : Math.min(day, last));
+    } else next.setDate(next.getDate() + (every === 'weekly' ? 7 : 1));
   } while (next <= now || (every === 'weekdays' && [0, 6].includes(next.getDay())));
   return next;
 }
@@ -181,9 +214,12 @@ export function nextTime(from, every, now = new Date()) {
 export function readTasks(input, now = new Date()) {
   const tasks = [];
   let waiting = null;               // "at 5, call mum": the time belongs to what follows
-  for (const part of splitTasks(tidy(input))) {
+  for (const part of splitTasks(tidy(input)).flatMap(eachDay)) {
     const repeat = findRepeat(part, now);
-    const { at, text } = findTime(repeat ? repeat.text : part, now);
+    // "Every Monday at 9" is read as of Monday: next Monday at 9, not today or this evening.
+    const from = repeat && repeat.on !== dayKey(now) ? new Date(`${repeat.on}T00:00`) : now;
+    let { at, text } = findTime(repeat ? repeat.text : part, from, Boolean(repeat));
+    if (at && repeat && at <= now) at = nextTime(at, repeat.every, now);
     if (text.length < 2) {
       if (at && tasks.length && !tasks.at(-1).at) tasks.at(-1).at = at;
       else waiting = at ?? waiting;

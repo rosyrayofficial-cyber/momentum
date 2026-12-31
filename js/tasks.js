@@ -1,15 +1,15 @@
 // Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
 // opens it, to change its name or day, pick it, set a time or delete it.
 
-import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=31';
-import * as store from './store.js?v=31';
-import { finishTask } from './celebration.js?v=31';
-import { offerUndo } from './undo.js?v=31';
-import { reply } from './tell.js?v=31';
-import { dueLine, openTimeSheet, reminderLine } from './reminders.js?v=31';
-import { dayKey as dateValue } from './when.js?v=31';
-import { dayStart } from './days.js?v=31';
-import { shrink } from './steps.js?v=31';
+import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=32';
+import * as store from './store.js?v=32';
+import { finishTask } from './celebration.js?v=32';
+import { offerUndo } from './undo.js?v=32';
+import { reply } from './tell.js?v=32';
+import { dueLine, openTimeSheet, reminderLine } from './reminders.js?v=32';
+import { dayKey as dateValue } from './when.js?v=32';
+import { dayStart } from './days.js?v=32';
+import { shrink } from './steps.js?v=32';
 
 const GROUPS = ['Today', 'Later', 'No date'];
 let editing = null;              // the task in the sheet

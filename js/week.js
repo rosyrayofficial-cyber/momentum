@@ -1,14 +1,14 @@
 // "Your week": the steps done this week, what got finished, and one true thing about how you work.
 // Only good or neutral facts: nothing about what was missed, and no number that is zero.
 
-import { $, closeSheet, defineScreen, el, note, openSheet, refresh, show } from './ui.js?v=31';
-import * as store from './store.js?v=31';
-import { mailtoFor } from './core.js?v=31';
-import { appDay, dayKey, dayStart, daysAgo } from './days.js?v=31';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=31';
-import { offerReminders } from './reminders.js?v=31';
-import { pushState } from './push.js?v=31';
-import { sayTime } from './when.js?v=31';
+import { $, closeSheet, defineScreen, el, note, openSheet, refresh, show } from './ui.js?v=32';
+import * as store from './store.js?v=32';
+import { mailtoFor } from './core.js?v=32';
+import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=32';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=32';
+import { offerReminders } from './reminders.js?v=32';
+import { pushState } from './push.js?v=32';
+import { sayTime } from './when.js?v=32';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LOGGED = 30;                       // finished tasks listed
@@ -20,14 +20,6 @@ const make = (name, attributes, text) => {
 };
 const weekday = (date, style) => date.toLocaleDateString('en-GB', { weekday: style });
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-
-export function durationText(minutes) {
-  const whole = Math.max(1, Math.round(minutes));
-  const hours = Math.floor(whole / 60);
-  const rest = whole % 60;
-  if (!hours) return `${rest} min`;
-  return rest ? `${hours} h ${rest} min` : `${hours} h`;
-}
 
 // Monday to Sunday, the week a date is in, counted back by whole weeks.
 const weekOf = (back = 0) => {
