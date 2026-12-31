@@ -453,6 +453,9 @@ test('Start over clears the account\'s tasks, keeps you signed in, and touches n
 const VOICE = { care: false, ask: null, reply: 'I wrote down two things. Start with your room.',
   tasks: [told('clean my room.', 'Pick one thing off the floor.'), told('Email Sam', 'Work on the email.', 9)] };
 
+// Added by the server to English input: a fixed sentence, nothing of the person's.
+const IN_ENGLISH = 'They said this in English: every title, step and the reply are in English.';
+
 test('AI: what you tell Atlas is saved with the suggested step, and only those words are sent', async () => {
   const a = await phone();
   await signedIn(a, 'ai@test.dev', { create: true });
@@ -467,7 +470,7 @@ test('AI: what you tell Atlas is saved with the suggested step, and only those w
   assert.equal(await stepFor(a, 'Write the report'), 'Open the file and type one heading.');
   await settled(a);
   assert.match(ai.calls[0].sent.messages[1].content, /^Now: [A-Z][a-z]+day \d{4}-\d\d-\d\dT\d\d:\d\d\n/);       // the time, for reminders
-  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content.replace(/^Now: .*\n/, '')), ['What they said:\nWrite the report']);
+  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content.replace(/^Now: .*\n/, '')), [`${IN_ENGLISH}\nWhat they said:\nWrite the report`]);
   assert.equal(ai.calls[0].sent.response_format.json_schema.name, 'task_list');
   assert.equal(ai.calls[0].key, 'Bearer test-groq-key');
   assert.equal(psql(`select first_step || '|' || size_estimate || '|' || coalesce(cue, '-') from public.tasks where title = 'Write the report' and user_id = '${userId('ai@test.dev')}'`),
@@ -596,7 +599,7 @@ test('AI: a typed ramble becomes a tidy list, and only those words are sent', as
   await a.waitForSelector('#voice-list li');
   assert.deepEqual(await a.locator('#voice-list .row-title').allInnerTexts(), ['Clean my room', 'Email Sam']);
   assert.equal(await a.locator('#voice-line').innerText(), 'I wrote down two things. Start with your room.');
-  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content.replace(/^Now: .*\n/, '')), ['What they said:\nuh my room and sam needs an email']);
+  assert.deepEqual(ai.calls.map((call) => call.sent.messages[1].content.replace(/^Now: .*\n/, '')), [`${IN_ENGLISH}\nWhat they said:\nuh my room and sam needs an email`]);
   assert.ok(!ai.calls.some((call) => call.url.endsWith('/speech-model')), 'typed words were read aloud');
   assert.equal(await stepFor(a, 'Clean my room'), 'Pick one thing off the floor.');
   assert.notEqual(await stepFor(a, 'Email Sam'), 'Work on the email.');       // a vague step is thrown away
