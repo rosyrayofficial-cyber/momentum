@@ -1,75 +1,151 @@
-// Tasks: one card each, with what you can do with it written on buttons.
+// Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
+// opens it, to change its name or day, pick it, set a time or delete it.
 
-import { $, announce, defineScreen, el, refresh, show } from './ui.js?v=30';
-import * as store from './store.js?v=30';
-import { finishTask } from './celebration.js?v=30';
-import { offerUndo } from './undo.js?v=30';
-import { reply } from './tell.js?v=30';
-import { dueLine, openTimeSheet, reminderLine } from './reminders.js?v=30';
+import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=31';
+import * as store from './store.js?v=31';
+import { finishTask } from './celebration.js?v=31';
+import { offerUndo } from './undo.js?v=31';
+import { reply } from './tell.js?v=31';
+import { dueLine, openTimeSheet, reminderLine } from './reminders.js?v=31';
+import { dayKey as dateValue } from './when.js?v=31';
+import { dayStart } from './days.js?v=31';
+import { shrink } from './steps.js?v=31';
 
-function action(label, task, className, onClick) {
-  const button = el('button', className, label);
-  button.type = 'button';
-  button.setAttribute('aria-label', `${label}: ${task.title}`);
-  button.addEventListener('click', () => {
-    const list = $('open-list');
-    const place = [...list.children].indexOf(button.closest('li'));
-    onClick(store.findTask(task.id));
-    // The card has moved or gone: stay near where the finger and the screen reader were.
-    if (document.querySelector('dialog[open]') || button.isConnected) return;
-    const next = list.children[Math.min(place, list.children.length - 1)];
-    (next?.querySelector('button') ?? $('screen-tasks').querySelector('h1')).focus({ preventScroll: true });
-    announce(`${label}: ${task.title}`);
-  });
-  return button;
+const GROUPS = ['Today', 'Later', 'No date'];
+let editing = null;              // the task in the sheet
+
+function groupOf(task, index) {
+  const end = dayStart() + 86_400_000;
+  const times = [task.remind_at, task.deadline].map(Date.parse).filter(Number.isFinite);
+  if (index === 0 || times.some((time) => time < end)) return 'Today';
+  return times.length ? 'Later' : 'No date';
 }
 
-function choose(task) {
-  store.makeCurrent(task);
-  show('now');
+// The row has moved or gone: stay near where the finger and the screen reader were.
+function keepPlace(place, said) {
+  if (document.querySelector('dialog[open]')) return;
+  const list = $('open-list');
+  const next = list.children[Math.min(place, list.children.length - 1)];
+  (next?.querySelector('button') ?? $('screen-tasks').querySelector('h1')).focus({ preventScroll: true });
+  announce(said);
 }
 
-function remove(task) {
-  const undo = store.deleteTask(task);
-  refresh();
-  offerUndo('Deleted.', 10, undo, () => store.purge(task.id));
+const placeOf = (id) => [...$('open-list').children].findIndex((item) => item.dataset.task === id);
+
+function tick(id) {
+  const task = store.findTask(id);
+  const place = placeOf(id);
+  const said = `Mark done: ${task.title}`;
+  finishTask(task, { then: () => { refresh(); keepPlace(place, said); } });
 }
 
-const done = (task) => finishTask(task, { then: refresh });
-
-function card(task, index) {
+function row(task, index, heading) {
   const item = el('li', 'task');
   item.dataset.task = task.id;
-  if (index === 0) item.append(el('span', 'badge', 'On Home'));
-  item.append(el('p', 'row-title', task.title));
-  const due = dueLine(task);
-  if (due) item.append(el('p', 'row-due', due));
+  if (heading) item.append(el('h2', 'group', heading));
+  const line = el('div', 'row-task');
+  const done = el('button', 'tick');
+  done.type = 'button';
+  done.setAttribute('aria-label', `Mark done: ${task.title}`);
+  done.append(el('i'));
+  done.addEventListener('click', () => tick(task.id));
+  const open = el('button', 'task-open');
+  open.type = 'button';
+  const words = el('span', 'words');
+  if (index === 0) words.append(el('span', 'badge', 'On Home'));
+  words.append(el('span', 'row-title', task.title));
   const step = store.stepOf(task);
-  if (step !== task.title) item.append(el('p', 'row-step', `Next: ${step}`));
-  const reminder = reminderLine(task);
-  if (reminder) item.append(el('p', 'row-step', reminder));
-  const bar = el('div', 'row-actions');
-  if (index) bar.append(action('Do this one', task, 'primary', choose));
-  const time = action(reminder ? 'Change time' : 'Remind me', task, '', openTimeSheet);
-  time.dataset.remind = '';
-  bar.append(action('Mark done', task, '', done), time, action('Delete', task, '', remove));
-  item.append(bar);
+  if (step !== task.title) words.append(el('span', 'row-step', `Next: ${step}`));
+  const times = [dueLine(task), reminderLine(task)].filter(Boolean).join(' · ');
+  if (times) words.append(el('span', 'row-due', times));
+  open.append(words);
+  open.addEventListener('click', () => openTask(task.id));
+  line.append(done, open);
+  item.append(line);
   return item;
 }
 
 function render() {
   // Tasks set aside in an earlier version come after the open ones.
-  const rows = [...store.openTasks(), ...store.parkedTasks()].map(card);
+  const all = [...store.openTasks(), ...store.parkedTasks()].map((task, index) => ({ task, index, group: groupOf(task, index) }));
+  all.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
+  const rows = all.map(({ task, index, group }, i) => row(task, index, group !== all[i - 1]?.group ? group : ''));
   const list = $('open-list');
   // Syncing redraws often. Leave the list alone if nothing changed, so a screen reader
   // keeps its place.
-  const same = rows.length === list.children.length && rows.every((row, i) => row.isEqualNode(list.children[i]));
+  const same = rows.length === list.children.length && rows.every((each, i) => each.isEqualNode(list.children[i]));
   if (!same) list.replaceChildren(...rows);
   list.hidden = !rows.length;
   $('open-empty').hidden = rows.length > 0;
   $('tasks-note').textContent = reply('tasks');
 }
 
+// ---------- One task ----------
+
+function openTask(id) {
+  const task = store.findTask(id);
+  if (!task) return;
+  editing = id;
+  $('task-name').value = task.title;
+  $('task-due').value = task.deadline ? dateValue(new Date(task.deadline)) : '';
+  const step = store.stepOf(task);
+  $('task-step').hidden = step === task.title;
+  $('task-step').textContent = `Next: ${step}`;
+  $('task-choose').hidden = store.currentTask() === task;
+  $('task-time').textContent = reminderLine(task) ? 'Change time' : 'Remind me';
+  openSheet('sheet-task');
+}
+
+function save(event) {
+  event.preventDefault();
+  const task = store.findTask(editing);
+  const title = $('task-name').value.trim().slice(0, 120);
+  if (!task) { closeSheet(); return; }
+  if (!title) { needWords($('task-name')); return; }
+  const changes = { title };
+  // A step the phone made from the old name is made again from the new one.
+  if (title !== task.title && !task.substeps?.length && task.first_step === shrink(task.title).step) {
+    Object.assign(changes, { first_step: shrink(title).step, size_estimate: shrink(title).minutes });
+  }
+  const due = $('task-due').value;
+  if (due !== (task.deadline ? dateValue(new Date(task.deadline)) : '')) {
+    changes.deadline = due ? new Date(`${due}T23:59:00`).toISOString() : null;
+  }
+  store.updateTask(task, changes);
+  closeSheet();
+  refresh();
+  announce('Saved.');
+}
+
+function choose() {
+  const task = store.findTask(editing);
+  closeSheet();
+  if (!task) return;
+  store.makeCurrent(task);
+  show('now');
+}
+
+function remind() {
+  const task = store.findTask(editing);
+  if (task) openTimeSheet(task);
+}
+
+function remove() {
+  const task = store.findTask(editing);
+  closeSheet();
+  if (!task) return;
+  const place = placeOf(task.id);
+  const said = `Delete: ${task.title}`;
+  const undo = store.deleteTask(task);
+  refresh();
+  offerUndo('Deleted.', 10, undo, () => store.purge(task.id));
+  keepPlace(place, said);
+}
+
 export function setUpTasks() {
   defineScreen('tasks', render);
+  $('task-form').addEventListener('submit', save);
+  $('task-choose').addEventListener('click', choose);
+  $('task-time').addEventListener('click', remind);
+  $('task-delete').addEventListener('click', remove);
 }

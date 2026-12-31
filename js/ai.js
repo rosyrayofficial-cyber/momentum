@@ -1,7 +1,7 @@
 // Asking for a first step. This never throws: without the AI, the stored steps take over.
 
-import * as cloud from './cloud.js?v=30';
-import { nowStamp } from './when.js?v=30';
+import * as cloud from './cloud.js?v=31';
+import { nowStamp } from './when.js?v=31';
 
 export const aiState = () => (!cloud.isSetUp ? 'none' : !cloud.account() ? 'signed_out' : 'ready');
 

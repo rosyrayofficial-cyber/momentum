@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=30';
-import * as store from './store.js?v=30';
-import { openAccount } from './account.js?v=30';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=30';
-import { sayDue, sayRepeat, sayTime } from './when.js?v=30';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=31';
+import * as store from './store.js?v=31';
+import { openAccount } from './account.js?v=31';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=31';
+import { sayDue, sayRepeat, sayTime } from './when.js?v=31';
 
 const WHY = {
   off: 'I’ll message you at the times you set, even when Atlas is closed.',
@@ -78,7 +78,7 @@ function setTime(date) {
   const line = date ? `Reminder ${sayTime(date)}.` : 'Reminder removed.';
   note('tasks-note', line);
   announce(line);
-  document.querySelector(`#open-list li[data-task="${task.id}"] [data-remind]`)?.focus({ preventScroll: true });
+  document.querySelector(`#open-list li[data-task="${task.id}"] .task-open`)?.focus({ preventScroll: true });
   if (date) openReminders();       // says what is still missing, if the phone won't get it
 }
 

@@ -1,9 +1,10 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=30';
-import { byNext, picked, previousOf, waitsForLater } from './core.js?v=30';
-import { nextTime } from './when.js?v=30';
+import * as db from './db.js?v=31';
+import { byNext, picked, previousOf, timeHasCome, waitsForLater } from './core.js?v=31';
+import { appDay } from './days.js?v=31';
+import { nextTime } from './when.js?v=31';
 
 export { waitsForLater };
 
@@ -100,8 +101,29 @@ function create(table, fields, id = crypto.randomUUID()) {
 
 // ---------- Tasks ----------
 
-// The card on Now is simply the first of these. core.js says what "first" means.
-export const openTasks = () => tables.tasks.filter((task) => task.status === 'open').sort(byNext);
+// "Not now": a task steps back behind the others until tomorrow, until you pick it, or until a
+// time of its own comes round again. Kept on this phone only.
+const putOff = () => {
+  const kept = prefs.get('later');
+  return kept?.day === appDay() ? kept.tasks : {};
+};
+const HALF_HOUR = 30 * 60_000;
+
+// The card on Home is simply the first of these. core.js says what "first" means.
+export function openTasks() {
+  const later = putOff();
+  const aside = (task) => {
+    const since = later[task.id];
+    return since && !(timeHasCome(task) && Date.parse(task.remind_at) - HALF_HOUR > since) ? since : 0;
+  };
+  return tables.tasks.filter((task) => task.status === 'open').sort(byNext).sort((a, b) => aside(a) - aside(b));
+}
+
+export function notNow(task) {
+  const tasks = putOff();
+  const after = Math.max(Date.now(), ...Object.values(tasks).map((time) => time + 1));
+  prefs.set('later', { day: appDay(), tasks: { ...tasks, [task.id]: after } });
+}
 export const parkedTasks = () => tables.tasks.filter((task) => task.status === 'parked');
 export const currentTask = () => openTasks()[0] ?? null;
 export const findTask = (id) => tables.tasks.find((task) => task.id === id) ?? null;
@@ -156,6 +178,8 @@ function reversibly(table, record, fields) {
 }
 
 export const makeCurrent = (task) => {
+  const { [task.id]: aside, ...others } = putOff();
+  if (aside) prefs.set('later', { day: appDay(), tasks: others });
   if (currentTask() !== task) updateTask(task, picked(openTasks()));
 };
 
@@ -314,7 +338,16 @@ const liveChats = () => Object.fromEntries(Object.entries(prefs.get('help', {}))
   .filter(([id]) => ['open', 'parked'].includes(findTask(id)?.status)));
 export const pruneChats = () => prefs.set('help', liveChats());
 
-export const exportAll = () => ({ app: 'Atlas', exported_at: new Date().toISOString(), ...tables, help_chats: liveChats() });
+// The last thing Atlas wrote for a finished task stays on this phone, so it can be read and copied
+// again from the Finished list.
+const DRAFTS = 30;
+export const draftOf = (id) => prefs.get('drafts', {})[id] ?? '';
+export function keepDraft(id) {
+  const draft = [...(prefs.get('help', {})[id] ?? [])].reverse().find((message) => message.draft)?.draft;
+  if (draft) prefs.set('drafts', Object.fromEntries([...Object.entries(prefs.get('drafts', {})).filter(([other]) => other !== id), [id, draft]].slice(-DRAFTS)));
+}
+
+export const exportAll = () => ({ app: 'Atlas', exported_at: new Date().toISOString(), ...tables, help_chats: liveChats(), kept_drafts: prefs.get('drafts', {}) });
 
 // Removes the records but keeps this phone's settings. Used when signing out.
 export async function clearData() {
@@ -325,6 +358,10 @@ export async function clearData() {
   prefs.set('lastSynced', null);
   prefs.set('purge', []);
   prefs.set('help', {});
+  prefs.set('drafts', {});
+  prefs.set('later', null);
+  prefs.set('days', []);
+  prefs.set('best', 0);
   prefs.set('pendingTell', null);
   tell('cleared');
 }

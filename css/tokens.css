@@ -4,11 +4,14 @@
 :root {
   color-scheme: light;      /* one look, on every phone */
 
-  /* Daylight: white, near-black and one dark orange, with a Strava feel (the owner's choice,
-     29 December 2026). Orange marks the one thing to do next. */
-  --paper: #FFFFFF;
+  /* Daylight: near-black and one dark orange (the owner's choice, 29 December 2026), laid out like
+     Revolut: a light grey page, white cards, thin grey outlines (31 December 2026). Orange marks
+     the one thing to do next. */
+  --paper: #F3F3F5;
   --card: #FFFFFF;
   --line: #E4E4E9;          /* dividers and the edges of things that can't be tapped */
+  --outline: #8A8A93;       /* the edge of anything you can tap */
+  --rest: #FDEDE5;          /* a forgiven day in the week's row of dots */
   --white: #FFFFFF;
   --black: #121212;
   --grey: #5C5C63;
@@ -64,10 +67,10 @@
   --leading-heading: 1.12;
   --leading-tight: 1.02;
 
-  --radius: 8px;
-  --radius-card: 14px;
+  --radius: 12px;
+  --radius-card: 20px;
   --radius-pill: 999px;
-  --edge: 2px;              /* the outline of anything you can tap */
+  --edge: 1.5px;            /* the outline of anything you can tap */
   --hair: 1px;
   --tap: 48px;
   --tap-large: 56px;

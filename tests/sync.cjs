@@ -251,7 +251,15 @@ test('One account can never read, change, delete or forge another’s rows', asy
   assert.equal(count(`public.tasks where user_id = '${ids[0]}'`), 1);
 });
 
-const onTasks = async (page, name) => { await page.tap('[data-screen=tasks]'); await page.getByRole('button', { name, exact: true }).tap(); };
+// The circle on a task's row ticks it off; the rest are in its sheet.
+const onTasks = async (page, name) => {
+  await page.tap('[data-screen=tasks]');
+  const [action, title] = [name.slice(0, name.indexOf(': ')), name.slice(name.indexOf(': ') + 2)];
+  if (action === 'Mark done') { await page.getByRole('button', { name, exact: true }).tap(); return; }
+  await page.locator(`#open-list li:has(.row-title:text-is("${title}")) .task-open`).tap();
+  await page.waitForTimeout(400);
+  await page.tap(action === 'Delete' ? '#task-delete' : '#task-choose');
+};
 const smaller = async (page, times = 1) => { for (let i = 0; i < times; i++) await page.tap('#frozen'); };
 const cardStep = (page) => page.locator('#card-step').innerText();
 

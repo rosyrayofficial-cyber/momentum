@@ -103,6 +103,17 @@ test('older apps still get the old shape', () => {
   assert.deepEqual(out, { tasks: [{ title: 'Buy milk', step: 'Put your shoes on.', minutes: 2 }], reply: 'Got it.' });
 });
 
+test('words that someone is in danger are caught on the phone, and everyday ones are not', async () => {
+  const fs = require('node:fs');
+  const { careLevel } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(__dirname, '..', 'js', 'care.js'), 'utf8')));
+  const danger = ['I cannot go on anymore', 'i can not go on', 'I can’t go on living like this', 'I can no longer go on',
+    'I don’t want to go on', 'i do not want to go on anymore', 'I dont think i can go on', 'I can’t go on any longer'];
+  assert.deepEqual(danger.filter((words) => careLevel(words) !== 'crisis'), []);
+  const everyday = ['I cannot go on holiday this year', 'we can’t go on stage before 5', 'I don’t want to go on the call',
+    'I can not only email but call', 'go on a run', 'i can no longer go on Tuesdays', 'don’t want to go on with this deck design'];
+  assert.deepEqual(everyday.filter((words) => careLevel(words)), []);
+});
+
 (async () => {
   globalThis.Deno = { env: { get: () => '' }, serve: () => {} };
   ai = await import(path.join(__dirname, '..', 'supabase', 'functions', 'shrink', 'index.ts'));

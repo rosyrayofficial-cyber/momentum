@@ -1,10 +1,10 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import * as store from './store.js?v=30';
-import { shrink } from './steps.js?v=30';
-import { aiState } from './ai.js?v=30';
-import { fromStamp, readTasks, sayTime } from './when.js?v=30';
+import * as store from './store.js?v=31';
+import { shrink } from './steps.js?v=31';
+import { aiState } from './ai.js?v=31';
+import { fromStamp, readTasks, sayTime } from './when.js?v=31';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.

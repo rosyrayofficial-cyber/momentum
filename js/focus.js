@@ -1,17 +1,18 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out.
 // Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheet, openSheetId, show, whenBackDuringFocus } from './ui.js?v=30';
-import { celebrateStep, clearCelebration } from './completion.js?v=30';
-import { finishTask } from './celebration.js?v=30';
-import * as store from './store.js?v=30';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=30';
-import { allowSleep, keepAwake } from './wakelock.js?v=30';
-import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=30';
-import { addOneMore, following, position, prepare, progressOf, tickLast } from './chain.js?v=30';
-import { dropUndo, offerUndo } from './undo.js?v=30';
-import { openHelp } from './lazy.js?v=30';
-import { aiState } from './ai.js?v=30';
+import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=31';
+import { celebrateStep, clearCelebration } from './completion.js?v=31';
+import { finishTask } from './celebration.js?v=31';
+import * as store from './store.js?v=31';
+import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=31';
+import { allowSleep, keepAwake } from './wakelock.js?v=31';
+import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=31';
+import { addOneMore, following, position, prepare, progressOf, tickLast } from './chain.js?v=31';
+import { dropUndo, offerUndo } from './undo.js?v=31';
+import { openHelp } from './lazy.js?v=31';
+import { aiState } from './ai.js?v=31';
+import { askFinished } from './finish.js?v=31';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -127,8 +128,7 @@ async function stepDone() {
   finding = false;
   if (session !== mine || openSheetId()) return;       // stopped while we waited
   if (next.end) {
-    $('finish-title').textContent = task.title;
-    openSheet('sheet-finish');
+    askFinished(task.title, (yes) => (yes ? taskDone(true) : moreToDo()));
     return;
   }
   const { step: before, outcome } = mine;
@@ -200,8 +200,6 @@ export function setUpFocus() {
   $('done-for-now').addEventListener('click', stop);
   $('task-done').addEventListener('click', () => taskDone());
   $('keep-going').addEventListener('click', keepGoing);
-  $('finish-yes').addEventListener('click', () => taskDone(true));
-  $('finish-more').addEventListener('click', moreToDo);
 
   // Coming back from the lock screen, a call or another app.
   const wake = () => {

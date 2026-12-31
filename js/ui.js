@@ -1,6 +1,6 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=30';
+import * as store from './store.js?v=31';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -45,12 +45,12 @@ const screens = {};
 let currentScreen = null;
 
 // Screens without their own tab light up the tab they came from.
-const PARENT = { voice: 'now', help: 'now' };
+const PARENT = { voice: 'now', help: 'now', week: 'now' };
 export const setParent = (name, parent) => { PARENT[name] = parent; };
-const NO_TABS = ['focus', 'voice', 'intro', 'help'];
-// White everywhere, black while talking; the phone's own bars match. The talking screens choose for themselves.
-const TONES = { now: 'paper', focus: 'paper', tasks: 'paper', settings: 'paper' };
-const COLOURS = { paper: '#FFFFFF', night: '#101012' };
+const NO_TABS = ['focus', 'voice', 'intro', 'help', 'week'];
+// Light grey everywhere, black while talking; the phone's own bars match. The talking screens choose for themselves.
+const TONES = { now: 'paper', focus: 'paper', tasks: 'paper', settings: 'paper', week: 'paper' };
+const COLOURS = { paper: '#F3F3F5', night: '#101012' };
 
 export function setTone(tone) {
   document.documentElement.dataset.tone = tone;
@@ -204,7 +204,7 @@ function capTextSize() {
 }
 
 // A double tap must not also press whatever appears under the finger.
-const ONCE = '#step-done, #done-for-now, #task-done, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop, #help-turn';
+const ONCE = '#step-done, #done-for-now, #task-done, #done-home, #later, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop, #help-turn';
 let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader

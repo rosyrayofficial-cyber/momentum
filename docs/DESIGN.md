@@ -1,28 +1,41 @@
 # Design rules
 
-The look is **Daylight** (chosen by the owner on 29 December 2026): white, black text, dark orange,
-with a Strava-like feel. The audience is ambitious people who want to get things done, and the app
-is their productivity buddy. It replaced the pastel picture and all of its doodles.
+The look is **Daylight** (29 December 2026): near-black and dark orange, for ambitious people who
+want to get things done. Since 31 December 2026 it is laid out the way Revolut does it: a light grey
+page, white cards, thin grey outlines, round buttons, one very large thing at the top.
 
 ## In use
 
 - Colours live in [`css/tokens.css`](../css/tokens.css). Nothing else defines one.
-- White everywhere. Black only while talking (with an orange circle) and on the finished-task card.
-- **Dark orange is for the thing to do next**, one per screen. Everything else you can tap has a 2 px
-  outline. The bottom bar is the one exception, as in the approved mockup.
-- No doodles, drawings or mascots. Structure comes from stats rows, hairlines, cards and bar charts.
+- Light grey page, white cards and sheets. Black only while talking and on the finished-task card.
+- **Dark orange is for the thing to do next.** On Home that is the round **Done** button and the
+  microphone. Everything else you can tap has a thin grey outline (#8A8A93). Cards you can't tap
+  have a lighter hairline. The bottom bar is the one exception, as in the approved mockup.
+- **Home**, top to bottom: Atlas and Your week; a short orange line; the next step, the biggest
+  words on the screen; task and step number with Make it smaller; a progress bar; four round
+  actions (Done, Help me, 5 min, Not now); Today (two rows, three on tall phones); days in a row;
+  Tell Atlas. **All of it fits an iPhone 17e without scrolling** (a test checks this); the Undo bar
+  takes the place of the days-in-a-row card while it shows.
+- No doodles, drawings, mascots, adverts or badges.
 - **One font everywhere:** Schibsted Grotesk. Headlines and numbers are extra heavy.
-- Spacing: 4, 8, 12, 16, 24, 32, 48 pixels.
-- Bottom bar: **Home, Tasks, Talk, You**. Talk is a big orange circle. The bar hides on the timer,
-  in a help chat, while talking and on the first visit.
-- A finished task goes in the log on You with its time and steps. Nothing is posted or shared.
+- Spacing: 4, 8, 12, 16, 24, 32, 48 pixels. Corners: 20 on cards, fully round on buttons.
+- Bottom bar: **Home, Tasks, You**. It hides on the timer, in a help chat, while talking, on Your
+  week and on the first visit.
+- A finished task is kept under Your week with its time, steps and last draft. Nothing is posted
+  or shared.
+
+## Days in a row
+
+A day counts after one done step, a finished task or a five-minute timer. It ends at 03:00. Two
+rest days a week (Monday to Sunday) are forgiven. A longer gap starts again without a word. Nothing
+ever says a day was missed; the card shows from two days and can be switched off under You.
 
 `tests/design.cjs` checks contrast, that values come from the token file, the one font and the
 wording. It runs first in `npm test`.
 
 ## Words
 
-Momentum is a helper. Ask what the person wants done; never suggest they are a procrastinator,
+Atlas is a helper. Ask what the person wants done; never suggest they are a procrastinator,
 lazy, late or behind. Plain words, no exclamation marks.
 
 ## Talking and helping
@@ -35,10 +48,10 @@ lazy, late or behind. Plain words, no exclamation marks.
 
 ## Moments
 
-- **A step done:** one clean orange ring from the timer and "Beautifully done." for a second and a
-  half. It never blocks a tap.
-- **A task finished:** a full screen, "You Did It.", a black card with the task, time, steps and
-  done today, one button. Undo afterwards.
+- **A step done:** one clean orange ring from the Done button or the timer, and the next step
+  slides in. It never blocks a tap, and Undo is offered.
+- **A task finished:** a full screen with a black card: the task, time, steps and done today, one
+  button. Undo afterwards.
 
 ## Sound
 

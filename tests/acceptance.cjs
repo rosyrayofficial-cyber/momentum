@@ -85,6 +85,25 @@ const longTimer = (page) => page.evaluate(() => localStorage.setItem('momentum.m
 // Press with the keyboard: starts the timer without waiting for the finger's rhythm.
 const startTimer = (page) => page.press('#start', 'Enter');
 const openScreen = (page, name) => page.tap(`[data-screen=${name}]`);
+// One task's controls: the circle on its row ticks it off; the rest are in its sheet.
+const CONTROLS = { 'Do this one': '#task-choose', Delete: '#task-delete', 'Remind me': '#task-time', 'Change time': '#task-time' };
+const openTask = (page, title) => page.locator(`#open-list li:has(.row-title:text-is("${title}")) .task-open`).tap();
+async function onTask(page, label) {
+  const [action, title] = [label.slice(0, label.indexOf(': ')), label.slice(label.indexOf(': ') + 2)];
+  if (action === 'Mark done') { await page.getByRole('button', { name: label, exact: true }).tap(); return; }
+  await openTask(page, title);
+  if (action.endsWith('me') || action.endsWith('time')) assert.equal((await page.textContent('#task-time')), action);
+  await page.waitForTimeout(370);
+  await page.tap(CONTROLS[action]);
+  await page.waitForTimeout(370);          // as long as a person takes to tap the next thing
+}
+// Your week, from wherever the phone is.
+async function openWeek(page) {
+  if (await page.isVisible('#screen-week')) await page.tap('#week-back');
+  if (!(await page.isVisible('#screen-now'))) await openScreen(page, 'now');
+  await page.waitForTimeout(370);
+  await page.tap('#open-week');
+}
 const text = async (page, selector) => (await page.locator(selector).innerText()).replace(/\s+/g, ' ').trim();
 const stored = (page, store) => page.evaluate((name) => new Promise((resolve) => {
   const open = indexedDB.open('momentum');
@@ -153,13 +172,14 @@ test('First visit: never shown to someone who already has tasks', async () => {
 
 test('A typed task gets a first step, and is still there after a restart', async () => {
   const page = await phone();
-  assert.equal(await text(page, '#card-empty h1'), 'What needs doing?');
+  assert.equal(await text(page, '#card-empty h1'), 'What’s the one thing?');
   await add(page, 'Write the biology report');
   await page.waitForTimeout(100);
   await page.reload();
   assert.equal(await text(page, '#card-title'), 'Write the biology report');
   assert.equal(await text(page, '#card-step'), 'Open the document and type the title.');
-  assert.equal(await text(page, '#start'), 'Start 5-minute timer');
+  assert.equal(await page.getAttribute('#start', 'aria-label'), 'Start 5-minute timer');
+  assert.equal(await text(page, '#start'), '5 min');
   return page;
 });
 
@@ -213,7 +233,7 @@ test('Make it smaller: one tap each, a 2-minute timer, and back to the full step
   const seen = [await text(page, '#card-step')];
   for (let i = 0; i < 3; i++) { await page.tap('#frozen'); seen.push(await text(page, '#card-step')); }
   assert.equal(new Set(seen).size, 4, seen.join(' | '));
-  assert.equal(await text(page, '#start'), 'Start 2-minute timer');
+  assert.equal(await page.getAttribute('#start', 'aria-label'), 'Start 2-minute timer');
   assert.equal(await text(page, '#frozen'), 'Back to the full step');
   await page.tap('#frozen');
   assert.equal(await text(page, '#card-step'), seen[0]);
@@ -247,15 +267,18 @@ for (const [name, viewport] of [['small iPhone', { width: 375, height: 667 }], [
       const box = await page.locator(selector).boundingBox();
       assert.ok(box.y >= viewport.height * 0.6, `${selector} starts at ${box.y}`);
     };
+    // The four actions sit where the approved picture has them: under the step, never at the very top.
+    const reach = async (selector) => {
+      const box = await page.locator(selector).boundingBox();
+      assert.ok(box.y >= viewport.height * 0.25 && box.y + box.height <= viewport.height * 0.75, `${selector} is at ${box.y}`);
+    };
     await low('#tell-now-text'); await low('#tell-now button'); await targets(page, 'empty');
     await add(page, 'Write the report'); await add(page, 'Call the dentist');
-    await low('#start'); await low('#tell-now button'); await targets(page, 'home');
-    // The box now sits under Start, which lifts Help a little: it may start from 55% down, not 60%.
-    const second = await page.locator('#help-now').boundingBox();
-    assert.ok(second.y >= viewport.height * 0.55, `#help-now starts at ${second.y}`);
-    // "Make it smaller" belongs to the step, so it sits under it, not with the buttons at the bottom.
-    const [task, smaller, help] = await Promise.all(['#card-for', '#frozen', '#help-now'].map((id) => page.locator(id).boundingBox()));
-    assert.ok(smaller.y >= task.y + task.height && smaller.y + smaller.height < help.y, `Make it smaller is at ${smaller.y}`);
+    for (const id of ['#done-home', '#help-now', '#start', '#later']) await reach(id);
+    await low('#tell-now button'); await targets(page, 'home');
+    // "Make it smaller" belongs to the step, so it sits between the step and the actions.
+    const [step, smaller, done] = await Promise.all(['#card-step', '#frozen', '#done-home'].map((id) => page.locator(id).boundingBox()));
+    assert.ok(smaller.y >= step.y + step.height && smaller.y + smaller.height < done.y, `Make it smaller is at ${smaller.y}`);
     await openScreen(page, 'tasks'); await low('#tell-tasks-text'); await low('#tell-tasks button'); await targets(page, 'tasks');
     await openScreen(page, 'settings'); await targets(page, 'you');
     await openScreen(page, 'now'); await page.tap('#help-now'); await targets(page, 'help, signed out'); await page.tap('#help-close');
@@ -480,13 +503,13 @@ test('Tasks: do this one, mark done, and delete with 10 seconds to undo', async 
   const page = await phone({ clock: true });
   for (const title of ['Alpha', 'Beta', 'Gamma']) { await add(page, title); await page.clock.runFor(400); }
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Do this one: Gamma' }).tap();
+  await onTask(page, 'Do this one: Gamma');
   assert.equal(await text(page, '#card-title'), 'Gamma');
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Delete: Beta' }).tap();
+  await onTask(page, 'Delete: Beta');
   await page.tap('#tasks-undo button');
   assert.equal(await page.locator('#open-list li').count(), 3);
-  await page.getByRole('button', { name: 'Delete: Beta' }).tap();
+  await onTask(page, 'Delete: Beta');
   await page.clock.runFor(11_000);
   assert.equal(await page.locator('#tasks-undo').isVisible(), false);
   await page.waitForTimeout(150);
@@ -501,9 +524,9 @@ test('Two quick deletes lose nothing: Undo brings both back', async () => {
   const page = await phone();
   for (const title of ['Alpha', 'Beta', 'Gamma']) await add(page, title);
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Delete: Alpha' }).tap();
+  await onTask(page, 'Delete: Alpha');
   await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'Delete: Beta' }).tap();
+  await onTask(page, 'Delete: Beta');
   assert.equal(await text(page, '#tasks-undo .undo-text'), '2 deleted.');
   await page.tap('#tasks-undo button');
   assert.equal(await page.locator('#open-list li').count(), 3);
@@ -514,8 +537,9 @@ test('A double tap on Delete removes one task, not the one that moves up', async
   const page = await phone();
   for (const title of ['Alpha', 'Beta', 'Gamma']) await add(page, title);
   await openScreen(page, 'tasks');
-  const box = await page.getByRole('button', { name: 'Delete: Alpha' }).boundingBox();
+  await openTask(page, 'Alpha');
   await page.waitForTimeout(400);
+  const box = await page.locator('#task-delete').boundingBox();
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForTimeout(100);
@@ -737,20 +761,24 @@ test('Spoken words about self-harm are answered with help, and never saved', asy
 
 // ---------- You ----------
 
-test('You shows the week: minutes, finished tasks and active days, never a zero', async () => {
-  const page = await phone({ clock: true });
-  await openScreen(page, 'settings');
+test('Your week: steps done, tasks finished and time on the timer, never a zero', async () => {
+  const page = await phone({ clock: true });          // Monday 28 December
+  await openWeek(page);
+  assert.equal(await text(page, '#week-big'), 'A fresh week');
+  assert.equal(await page.textContent('#week-sub'), '');
   assert.equal(await page.isVisible('#week-empty'), true);
-  assert.equal(await page.isVisible('#stats'), false);
-  await openScreen(page, 'now');
+  assert.equal(await page.isVisible('#chart'), false);
+  assert.equal(await page.isVisible('#tabs'), false);
+  await page.tap('#week-back');
   await add(page, 'Write the report');
   await startTimer(page);
   await page.clock.fastForward(3 * MINUTE);
   await page.tap('#task-done'); await page.tap('#celebrate [data-close]');
-  await openScreen(page, 'settings');
-  assert.deepEqual(await page.locator('#stats li:visible').allInnerTexts().then((all) => all.map((one) => one.replace(/\s+/g, ' '))),
-    ['3 minutes', '1 task finished', '1 active day']);
-  assert.match(await page.getAttribute('#chart', 'aria-label'), /Monday 3|Tuesday 3|Wednesday 3|Thursday 3|Friday 3|Saturday 3|Sunday 3/);
+  await openWeek(page);
+  assert.equal(await text(page, '#week-range'), '28 December – 3 January');
+  assert.equal(await text(page, '#week-big'), '1 step done');
+  assert.equal(await text(page, '#week-sub'), '1 task finished · 3 min on the timer');
+  assert.match(await page.getAttribute('#chart', 'aria-label'), /Monday 1, Tuesday 0/);
   return page;
 });
 
@@ -760,14 +788,14 @@ test('The timer length under You is the one that starts', async () => {
   await openScreen(page, 'settings');
   await page.locator('.choices label', { hasText: '10 min' }).tap();
   await openScreen(page, 'now');
-  assert.equal(await text(page, '#start'), 'Start 10-minute timer');
+  assert.equal(await page.getAttribute('#start', 'aria-label'), 'Start 10-minute timer');
   return page;
 });
 
 test('A phone in dark mode gets the same light look', async () => {
   const page = await phone({ colorScheme: 'dark' });
-  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(255, 255, 255)');
-  assert.equal(await page.getAttribute('meta[name=theme-color]', 'content'), '#FFFFFF');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(243, 243, 245)');
+  assert.equal(await page.getAttribute('meta[name=theme-color]', 'content'), '#F3F3F5');
   return page;
 });
 
@@ -775,7 +803,7 @@ test('Each screen’s colour is shared with the phone’s own bars: white, and b
   const page = await signedInPhone((body) => (body.audio ? LIST : { reply: 'Who is it for?', draft: null }));
   await add(page, 'Write the report');
   const colour = () => page.evaluate(() => [document.querySelector('meta[name=theme-color]').content, getComputedStyle(document.documentElement).backgroundColor]);
-  const white = ['#FFFFFF', 'rgb(255, 255, 255)'];
+  const white = ['#F3F3F5', 'rgb(243, 243, 245)'];
   const black = ['#101012', 'rgb(16, 16, 18)'];
   for (const name of ['now', 'tasks', 'settings']) {
     await openScreen(page, name);
@@ -807,7 +835,7 @@ test('A phone that can’t talk (signed out, or offline) makes a typed list on a
     await page.tap('#voice-form button[type=submit]');
     await page.waitForSelector('#voice-list li');
     assert.equal(await page.isVisible('#voice-orb'), false);
-    assert.equal(await page.getAttribute('meta[name=theme-color]', 'content'), '#FFFFFF');
+    assert.equal(await page.getAttribute('meta[name=theme-color]', 'content'), '#F3F3F5');
     assert.deepEqual(page.problems, []);
     if (signedIn) return page;
     await page.context().close();
@@ -944,15 +972,15 @@ test('Text at 200%: nothing overflows sideways or overlaps, and the main actions
   return page;
 });
 
-test('Reading order is Atlas’s line, step, task, smaller, help, Start, then the box; every control has a name', async () => {
+test('Reading order is Atlas’s line, step, task, smaller, Done, Help, timer, then the box; every control has a name', async () => {
   const page = await phone();
   await add(page, 'Write the report');
   const tree = await page.locator('#screen-now').ariaSnapshot();
-  const order = ['Got it. Start here.', 'Open the document and type the title.', 'Write the report', 'Step 1 of 5', 'button "Make it smaller"',
-    'button "Help me with this"', 'button "Start 5-minute timer"', 'textbox "Tell Atlas"', 'button "Talk to Atlas"'].map((part) => tree.indexOf(part));
+  const order = ['Got it. Start here.', 'Open the document and type the title.', 'Write the report', 'step 1 of 5', 'button "Make it smaller"',
+    'button "Done"', 'button "Help me with this"', 'button "Start 5-minute timer"', 'textbox "Tell Atlas"', 'button "Talk to Atlas"'].map((part) => tree.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), tree);
   const nameless = await page.$$eval('button, input[type=text]', (nodes) => nodes
-    .filter((n) => !(n.tagName === 'BUTTON' && n.textContent.trim()) && !n.ariaLabel && !n.labels?.length).map((n) => n.outerHTML));
+    .filter((n) => n.checkVisibility() && !(n.tagName === 'BUTTON' && n.textContent.trim()) && !n.ariaLabel && !n.labels?.length).map((n) => n.outerHTML));
   assert.deepEqual(nameless, []);
   return page;
 });
@@ -1031,13 +1059,14 @@ test('Swiping a sheet down closes it', async () => {
   return page;
 });
 
-test('On the narrowest common iPhone, three task buttons stay on one line and four sit two by two', async () => {
+test('On the narrowest common iPhone, task rows and the task sheet fit, with full-size targets', async () => {
   const page = await phone({ viewport: { width: 375, height: 667 } });
-  for (const title of ['Clean my room', 'Email Sam']) await add(page, title);
+  for (const title of ['Clean my room', 'Write the introduction for the biology report and send it to Sam']) await add(page, title);
   await openScreen(page, 'tasks');
-  const rows = await page.locator('#open-list .row-actions').evaluateAll((bars) => bars.map((bar) => new Set([...bar.children].map((button) => Math.round(button.getBoundingClientRect().top))).size));
-  assert.deepEqual(rows, [1, 2]);       // the second card also has “Do this one”
-  assert.equal(await page.evaluate(() => document.querySelector('#screen-tasks .scroll').scrollWidth <= innerWidth), true);
+  await fits(page, 'tasks'); await targets(page, 'tasks');
+  await openTask(page, 'Clean my room');
+  await page.waitForTimeout(370);
+  await fits(page, 'task sheet'); await targets(page, 'task sheet');
   return page;
 });
 
@@ -1087,7 +1116,7 @@ test('Delete removes everything from the phone, and an old Undo cannot bring it 
   await add(page, 'Write the report'); await add(page, 'Do the dishes');
   await page.evaluate(() => localStorage.setItem('momentum.help', JSON.stringify({ any: [{ from: 'you', text: 'private words' }] })));
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Delete: Do the dishes' }).tap();
+  await onTask(page, 'Delete: Do the dishes');
   await openScreen(page, 'settings'); await page.tap('#data summary'); await page.tap('#delete-open'); await page.tap('#delete-yes');
   await page.waitForSelector('#card-empty:not([hidden])');
   assert.doesNotMatch(await page.evaluate(() => Object.values(localStorage).join()), /private words/, 'the help chats are gone too');
@@ -1190,39 +1219,39 @@ test('Home names the task and which step this is; no row of numbers or week char
   await add(page, 'Clean my room'); await add(page, 'Do the dishes');
   assert.equal(await page.locator('#card-figures, #home-week, #home-chart').count(), 0);
   assert.equal(await text(page, '#card-title'), 'Clean my room');
-  assert.equal(await page.textContent('#card-count'), 'Step 1 of 5');
+  assert.equal(await page.textContent('#card-count'), 'step 1 of 5');
   assert.equal(await page.isVisible('#card-count'), true);
   await startTimer(page); await page.tap('#step-done'); await page.tap('#done-for-now');
-  assert.equal(await page.textContent('#card-count'), 'Step 2 of 5');
+  assert.equal(await page.textContent('#card-count'), 'step 2 of 5');
   await startTimer(page); await page.tap('#task-done'); await page.tap('#celebrate [data-close]');
   assert.equal(await text(page, '#card-title'), 'Do the dishes');
-  assert.match(await page.textContent('#card-count'), /^Step 1 of \d$/);
+  assert.match(await page.textContent('#card-count'), /^step 1 of \d$/);
   return page;
 });
 
-// The week is counted under You now.
-test('You’s week counts time and finished tasks, not deleted ones, and still does the next day', async () => {
+test('Your week counts time and finished tasks, not deleted ones, and still does the next day', async () => {
   const page = await phone({ clock: true });          // Monday 28 December
   await add(page, 'Write the report'); await add(page, 'Do the dishes'); await add(page, 'Call the dentist');
   const week = async () => {
-    await openScreen(page, 'now'); await openScreen(page, 'settings');
-    return (await page.locator('#stats li:visible').allInnerTexts()).map((one) => one.replace(/\s+/g, ' '));
+    await openWeek(page);
+    return [await text(page, '#week-big'), await page.textContent('#week-sub')];
   };
   await startTimer(page);
   await page.clock.fastForward(3 * MINUTE);
   await page.tap('#done-for-now');
-  assert.deepEqual(await week(), ['3 minutes', '1 active day']);
+  assert.deepEqual(await week(), ['3 min on the timer', '']);
+  await page.tap('#week-back');
   await openScreen(page, 'tasks');
   await page.getByRole('button', { name: 'Mark done: Do the dishes' }).tap();
   await page.tap('#celebrate [data-close]');
   await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'Delete: Call the dentist' }).tap();     // deleting is not finishing
-  assert.deepEqual(await week(), ['3 minutes', '1 task finished', '1 active day']);
+  await onTask(page, 'Delete: Call the dentist');     // deleting is not finishing
+  assert.deepEqual(await week(), ['1 step done', '1 task finished · 3 min on the timer']);
   await page.clock.runFor(11_000);
   await page.waitForTimeout(150);
   await page.clock.fastForward(24 * 60 * MINUTE);     // the next day
   await page.reload();
-  assert.deepEqual(await week(), ['3 minutes', '1 task finished', '1 active day'], 'the week still counts, without the deleted one');
+  assert.deepEqual(await week(), ['1 step done', '1 task finished · 3 min on the timer'], 'the week still counts, without the deleted one');
   return page;
 });
 
@@ -1246,9 +1275,9 @@ test('A short phone (640px) keeps the step, help, Start, the box and all of “M
 
 // ---------- The celebration and the log ----------
 
-const logged = (page) => page.locator('#log-list li').evaluateAll((all) => all.map((item) => [
-  item.querySelector('.label').textContent, item.querySelector('.what').textContent,
-  ...[...item.querySelectorAll('.figures > div')].map((one) => `${one.querySelector('dt').textContent} ${one.querySelector('dd').textContent}`)]));
+const logged = (page) => page.locator('#log-list .log-row').evaluateAll((all) => all.map((row) => [
+  row.querySelector('.label').textContent, row.querySelector('.what').textContent,
+  ...row.querySelector('.meta').textContent.split(' · ').filter(Boolean)]));
 
 test('The celebration shows the time, the steps and how many are done today; never a zero', async () => {
   const page = await phone({ clock: true });
@@ -1275,16 +1304,16 @@ test('“Task finished” after the last step counts that step too, in the celeb
   await page.tap('#finish-yes');
   assert.equal(await page.textContent('#celebrate-steps'), '5', 'five steps were done');
   await page.tap('#celebrate [data-close]');
-  await openScreen(page, 'settings');
-  assert.ok((await logged(page))[0].includes('Steps 5'));
+  await openWeek(page);
+  assert.ok((await logged(page))[0].includes('5 steps'));
   return page;
 });
 
-test('You keeps a log of finished tasks: newest first, with the day, the time and the steps', async () => {
+test('Your week keeps a log of finished tasks: newest first, with the day, the time and the steps', async () => {
   const page = await phone({ clock: true });
-  await openScreen(page, 'settings');
+  await openWeek(page);
   assert.equal(await page.isVisible('#log'), false, 'no empty log');
-  await openScreen(page, 'now');
+  await page.tap('#week-back');
   await add(page, 'Clean my room'); await add(page, 'Do the dishes');
   await startTimer(page);
   await page.tap('#step-done');
@@ -1294,16 +1323,16 @@ test('You keeps a log of finished tasks: newest first, with the day, the time an
   await openScreen(page, 'tasks');
   await page.getByRole('button', { name: 'Mark done: Do the dishes' }).tap();
   await page.tap('#celebrate [data-close]');
-  await openScreen(page, 'settings');
+  await openWeek(page);
   assert.equal(await page.textContent('#log h2'), 'Finished');
-  assert.deepEqual(await logged(page), [['Today', 'Do the dishes'], ['Today', 'Clean my room', 'Time 3 min', 'Steps 1']]);
+  assert.deepEqual(await logged(page), [['Today', 'Do the dishes'], ['Today', 'Clean my room', '3 min', '1 step']]);
   await page.waitForTimeout(150);
   await page.clock.fastForward(24 * 60 * MINUTE);
   await page.reload();
-  await openScreen(page, 'settings');
+  await openWeek(page);
   assert.deepEqual((await logged(page)).map(([day]) => day), ['Yesterday', 'Yesterday']);
   await page.clock.fastForward(48 * 60 * MINUTE);
-  await openScreen(page, 'now'); await openScreen(page, 'settings');
+  await openWeek(page);
   for (const [day] of await logged(page)) assert.match(day, /^Mon,? 28 Dec$/);
   return page;
 });
@@ -1312,18 +1341,20 @@ test('A deleted task is not logged as finished, and Undo takes a finished one ou
   const page = await phone({ clock: true });
   await add(page, 'Alpha'); await add(page, 'Beta');
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Delete: Alpha' }).tap();
-  await openScreen(page, 'settings');
+  await onTask(page, 'Delete: Alpha');
+  await openWeek(page);
   assert.equal(await page.isVisible('#log'), false, 'deleted is not finished');
+  await page.tap('#week-back');
   await page.clock.runFor(11_000);
   await openScreen(page, 'tasks');
   await page.getByRole('button', { name: 'Mark done: Beta' }).tap();
   await page.tap('#celebrate [data-close]');
-  await openScreen(page, 'settings');
+  await openWeek(page);
   assert.deepEqual(await logged(page), [['Today', 'Beta']]);
+  await page.tap('#week-back');
   await openScreen(page, 'tasks');
   await page.tap('#tasks-undo button');
-  await openScreen(page, 'settings');
+  await openWeek(page);
   assert.equal(await page.isVisible('#log'), false);
   return page;
 });
@@ -1410,6 +1441,7 @@ test('Help: if the phone refuses to copy, the words are selected to copy by hand
   const page = await helping(() => ({ reply: 'Here’s an outline.', draft: outline }),
     { init: () => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); } });
   await drafted(page);
+  await page.waitForTimeout(370);          // a second tap this soon is ignored on purpose
   await page.locator('#help-chat .draft').getByRole('button', { name: 'Copy' }).tap();
   await page.locator('#help-chat .draft button', { hasText: 'Selected. Now copy it.' }).waitFor();
   assert.equal(await page.evaluate(() => String(getSelection()).trim()), outline);
@@ -1437,7 +1469,7 @@ test('Help: each task keeps its own chat on this phone: reopening asks nothing, 
   assert.equal(page.sent.length, 2, 'reopening asks for nothing new');
   await page.tap('#help-close');
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Do this one: Plan the trip' }).tap();
+  await onTask(page, 'Do this one: Plan the trip');
   await page.tap('#help-now');
   await asked(page, 'Plan the trip');
   assert.deepEqual(page.sent[2].history, []);
@@ -1458,12 +1490,12 @@ test('Help: a chat goes once its task is deleted or finished and the Undo time i
   await page.tap('#help-close');
   await add(page, 'Call the dentist');
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Do this one: Call the dentist' }).tap();
+  await onTask(page, 'Do this one: Call the dentist');
   await page.tap('#help-now'); await asked(page); await page.tap('#help-close');
   assert.equal(Object.keys(await chats(page)).length, 2);
 
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Delete: Call the dentist' }).tap();
+  await onTask(page, 'Delete: Call the dentist');
   await page.tap('#tasks-undo button');
   await openScreen(page, 'now');
   await page.tap('#help-now');
@@ -1472,7 +1504,7 @@ test('Help: a chat goes once its task is deleted or finished and the Undo time i
   await page.tap('#help-close');
 
   await openScreen(page, 'tasks');
-  await page.getByRole('button', { name: 'Delete: Call the dentist' }).tap();
+  await onTask(page, 'Delete: Call the dentist');
   await page.clock.runFor(11_000);
   assert.equal(Object.keys(await chats(page)).length, 1, 'the deleted task’s chat is gone');
 
@@ -2157,7 +2189,7 @@ test('Atlas’s line goes when you do something else or leave; then it says the 
   await say(page, 'Write the report');
   assert.equal(await atlas(page), 'Got it. Start here.');
   await openScreen(page, 'tasks'); await openScreen(page, 'now');
-  assert.equal(await atlas(page), 'Morning. Start here.');
+  assert.equal(await atlas(page), 'Today’s one');
   await page.clock.fastForward(4 * 60 * MINUTE);
   await say(page, 'Do the dishes');
   assert.equal(await atlas(page), 'Added to your list.');
@@ -2166,17 +2198,17 @@ test('Atlas’s line goes when you do something else or leave; then it says the 
   await page.tap('#frozen'); await page.tap('#frozen');
   assert.equal(await atlas(page), 'Smallest move.');
   await page.tap('#frozen');
-  assert.equal(await atlas(page), 'Start here.');
+  assert.equal(await atlas(page), 'Today’s one');
   await say(page, 'Call the dentist');
   await startTimer(page); await page.tap('#done-for-now');
-  assert.equal(await atlas(page), 'Start here.');
+  assert.equal(await atlas(page), 'Today’s one');
   await startTimer(page); await page.tap('#task-done'); await page.tap('#celebrate [data-close]');
-  assert.equal(await atlas(page), 'Next one.');
+  assert.equal(await atlas(page), 'Next · 1 step done');
   await openScreen(page, 'tasks');
   await say(page, 'Plan the trip', 'tasks');
   assert.equal(await text(page, '#tasks-note'), 'Added to your list.');
   await page.clock.fastForward(61_000);
-  await page.getByRole('button', { name: 'Delete: Plan the trip' }).tap();      // draws the screen again
+  await onTask(page, 'Delete: Plan the trip');      // draws the screen again
   assert.equal(await text(page, '#tasks-note'), '', 'an answer is old after a minute');
   return page;
 });
@@ -2509,7 +2541,7 @@ test('Reminders: a typed time is kept and said honestly; turning them on asks ab
   await page.waitForFunction(() => document.querySelector('#atlas-line').textContent === 'Added. Reminder today 18:00. Atlas is offline, so steps are simple.');
   assert.equal(await page.isVisible('#sheet-reminders'), false);
   await openScreen(page, 'tasks');
-  assert.match(await cardText(page, 'Email Sam'), /Reminder: today 18:00 /);
+  assert.match(await cardText(page, 'Email Sam'), /Reminder: today 18:00$/);
   await openScreen(page, 'settings');
   assert.equal(await page.isChecked('[name=morning][value=""]'), true, 'no morning message unless asked for');
   await page.tap('#remind-options label:has([value="08:00"])');
@@ -2542,7 +2574,7 @@ test('Reminders: “Remind me” on a task sets, changes and removes its time, a
   await add(page, 'Write the report');
   await openScreen(page, 'tasks');
   const open = async (label) => {
-    await page.getByRole('button', { name: `${label}: Write the report` }).tap();
+    await onTask(page, `${label}: Write the report`);
     await page.waitForSelector('#sheet-time[open]');
   };
   await open('Remind me');
@@ -2596,7 +2628,7 @@ test('Atlas’s plan: the due day shows, “Step 1 of 2”, and the last step en
   await say(page, 'finish my pitch deck by friday');
   await page.waitForFunction(() => document.querySelector('#card-title').textContent === 'Finish my pitch deck');
   assert.equal(await text(page, '#card-step'), 'Write the problem in one sentence.');
-  assert.equal(await text(page, '#card-count'), 'Step 1 of 2');
+  assert.equal(await text(page, '#card-count'), 'step 1 of 2');
   assert.equal(await text(page, '#card-due'), 'Due Fri', 'and what is due comes before what has no date');
   await startTimer(page);
   await page.tap('#step-done');
@@ -2677,6 +2709,200 @@ test('Words sent as the app closed are added the next time it opens', async () =
   assert.equal(await text(page, '#card-title'), 'Water the plants');
   return page;
 });
+// ---------- Release 31: the new Home, days in a row, your week and editing ----------
+
+// The day so many days before the pretend clock's Monday 28 December, as the app writes it down.
+const dayStamp = (back) => { const d = new Date(2026, 11, 28 - back, 12); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+
+test('Done on Home ticks the step and brings the next one, with Undo; the last one asks once', async () => {
+  const page = await phone();
+  await add(page, 'Clean my room'); await add(page, 'Do the dishes');
+  const first = await text(page, '#card-step');
+  await page.tap('#done-home');
+  await page.waitForFunction(() => document.querySelector('#card-count').textContent === 'step 2 of 5');
+  assert.notEqual(await text(page, '#card-step'), first);
+  assert.equal(await text(page, '#atlas-line'), 'Next · 1 step done');
+  assert.equal(await text(page, '#card-undo .undo-text'), 'Step done.');
+  await page.tap('#card-undo button');
+  assert.equal(await text(page, '#card-step'), first);
+  for (let step = 2; step <= 5; step++) {
+    await page.waitForTimeout(400);
+    await page.tap('#done-home');
+    await page.waitForFunction((n) => document.querySelector('#card-count').textContent === `step ${n} of 5`, step);
+  }
+  await page.waitForTimeout(400);
+  await page.tap('#done-home');
+  await page.waitForSelector('#sheet-finish[open]');
+  await page.tap('#finish-yes');
+  assert.equal(await page.textContent('#celebrate-goal'), 'Clean my room');
+  assert.equal(await page.textContent('#celebrate-steps'), '5');
+  await page.tap('#celebrate-continue');
+  assert.equal(await text(page, '#card-title'), 'Do the dishes');
+  return page;
+});
+
+test('A task with nothing but its name is finished by one Done, and can be taken back', async () => {
+  const page = await phone();
+  await add(page, 'Call mum');
+  await page.evaluate(() => new Promise((resolve) => {
+    const open = indexedDB.open('momentum');
+    open.onsuccess = () => {
+      const store = open.result.transaction('tasks', 'readwrite').objectStore('tasks');
+      store.getAll().onsuccess = (event) => {
+        for (const task of event.target.result) store.put({ ...task, first_step: task.title, substeps: null });
+        store.transaction.oncomplete = () => { open.result.close(); resolve(); };
+      };
+    };
+  }));
+  await page.reload();
+  await page.tap('#done-home');
+  assert.equal(await page.textContent('#celebrate-goal'), 'Call mum');
+  await page.tap('#celebrate [data-close]');
+  assert.equal(await page.isVisible('#card-empty'), true);
+  assert.equal(await text(page, '#empty-heading'), 'All done for today.');
+  await page.tap('#card-undo button');
+  assert.equal(await text(page, '#card-title'), 'Call mum');
+  return page;
+});
+
+test('Not now brings the next task without a word, and comes round again', async () => {
+  const page = await phone();
+  await add(page, 'Alpha');
+  assert.equal(await page.isVisible('#later'), false, 'nothing to move to');
+  await add(page, 'Beta'); await add(page, 'Gamma');
+  const seen = [await text(page, '#card-title')];
+  for (let i = 0; i < 3; i++) {
+    await page.waitForTimeout(400);
+    await page.tap('#later');
+    seen.push(await text(page, '#card-title'));
+  }
+  assert.deepEqual(seen, ['Alpha', 'Beta', 'Gamma', 'Alpha']);
+  assert.equal(await page.isVisible('#card-undo'), true, 'the Undo for what was added stays');
+  await openScreen(page, 'tasks');
+  await onTask(page, 'Do this one: Gamma');
+  assert.equal(await text(page, '#card-title'), 'Gamma', 'picking it beats having put it off');
+  return page;
+});
+
+test('Today on Home: what is now and next, anything with a time, and how many are done; a tap opens Tasks', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });
+  await add(page, 'Alpha');
+  assert.equal(await page.isVisible('#today'), false, 'one task needs no list');
+  await add(page, 'Beta'); await add(page, 'Gym at 6pm');
+  if (await page.isVisible('#sheet-reminders')) await page.tap('#sheet-reminders [data-close]');
+  await add(page, 'Delta');
+  assert.equal(await text(page, '#today .tile-head'), 'Today 4 tasks');
+  assert.deepEqual(await page.locator('#today .today-row').allInnerTexts().then((all) => all.map((row) => row.replace(/\s+/g, ' ').trim())),
+    ['Alpha now', 'Gym 18:00']);
+  assert.equal(await text(page, '#today .tile-more'), '+2 more');
+  await openScreen(page, 'tasks');
+  await page.getByRole('button', { name: 'Mark done: Alpha' }).tap();
+  await page.tap('#celebrate [data-close]');
+  await openScreen(page, 'now');
+  assert.equal(await text(page, '#today .tile-head'), 'Today 1 of 4 done');
+  assert.match(await text(page, '#today'), /Gym 18:00/);
+  await page.tap('#today');
+  assert.equal(await page.isVisible('#screen-tasks'), true);
+  return page;
+});
+
+test('Home fits an iPhone 17e with its notch and home bar: nothing is hidden, before or after Done', async () => {
+  const page = await phone();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } });
+  await page.evaluate(() => localStorage.setItem('momentum.days', JSON.stringify([1, 2].map((back) => { const d = new Date(Date.now() - back * 86_400_000); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }))));
+  for (const title of ['Write the investor update for January', 'Ship the landing page', 'Reply to Sam about the internship', 'Email 5 leads']) await add(page, title);
+  await page.reload();
+  const hidden = () => page.$eval('#screen-now .home-body', (body) => body.scrollHeight - body.clientHeight);
+  assert.equal(await page.isVisible('#streak'), true);
+  assert.equal(await hidden(), 0, 'at rest');
+  await page.tap('#done-home');
+  await page.waitForSelector('#card-undo:not([hidden])');
+  await page.waitForTimeout(600);
+  assert.equal(await hidden(), 0, 'after Done, with Undo showing');
+  return page;
+});
+
+test('Days in a row: shown from two, two rest days a week forgiven, never a word about a miss, and it can be off', async () => {
+  const page = await phone({ clock: true });          // Monday 28 December
+  await add(page, 'Clean my room');
+  assert.equal(await page.isVisible('#streak'), false, 'one day is not a run');
+  const kept = (backs) => page.evaluate((days) => localStorage.setItem('momentum.days', JSON.stringify(days)), backs);
+  // Yesterday (Sunday) and Friday, with Saturday as a rest day.
+  await kept([1, 3].map(dayStamp));
+  await page.reload();
+  assert.equal(await text(page, '#streak-title'), '2 days in a row');
+  await page.tap('#done-home');
+  await page.waitForFunction(() => document.querySelector('#streak-title').textContent === '3 days in a row');
+  assert.deepEqual(await page.locator('#week-dots i').evaluateAll((all) => all.map((dot) => `${dot.textContent}${dot.className && `:${dot.className}`}`)),
+    ['M:on', 'T', 'W', 'T', 'F', 'S', 'S']);
+  // Three days missed in one week end it, without a word.
+  await kept([5, 6].map(dayStamp));
+  await page.evaluate(() => indexedDB.deleteDatabase('momentum'));
+  await page.reload();
+  assert.equal(await page.isVisible('#streak'), false);
+  assert.doesNotMatch(await page.locator('body').innerText(), /lost|broke|missed|streak/i);
+  await kept([0, 1].map(dayStamp));
+  await page.reload();
+  assert.equal(await page.isVisible('#streak'), true);
+  await openScreen(page, 'settings');
+  await page.locator('label', { hasText: 'Days in a row on Home' }).tap();
+  await openScreen(page, 'now');
+  assert.equal(await page.isVisible('#streak'), false);
+  return page;
+});
+
+test('Tap a task to rename it, give it a day or delete it', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });
+  await add(page, 'Write the report'); await add(page, 'Buy milk');
+  await openScreen(page, 'tasks');
+  await openTask(page, 'Buy milk');
+  await page.fill('#task-name', '');
+  await page.tap('#task-save');
+  assert.match(await text(page, '#task-form .need'), /few words/);
+  await page.fill('#task-name', 'Buy oat milk');
+  await page.fill('#task-due', '2026-12-29');
+  await page.tap('#task-save');
+  assert.equal(await page.isVisible('#sheet-task'), false);
+  assert.match(await cardText(page, 'Buy oat milk'), /Due tomorrow/);
+  assert.deepEqual(await page.locator('#open-list .group').allInnerTexts(), ['Today', 'No date']);
+  await openScreen(page, 'now');
+  assert.equal(await text(page, '#card-title'), 'Buy oat milk', 'what is due tomorrow comes first');
+  await page.reload();
+  assert.match(await text(page, '#atlas-line'), /^Today’s one · due tomorrow$/);
+  return page;
+});
+
+test('Monday’s first thing is put first on Monday at 09:00', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });          // Monday 28 December
+  await add(page, 'Alpha'); await add(page, 'Beta');
+  await openWeek(page);
+  await page.tap('#monday-first');
+  await page.getByRole('button', { name: 'Beta', exact: true }).tap();
+  assert.match(await text(page, '#week-note'), /^Monday 09:00: Beta\.$|^4 Jan 09:00: Beta\.$/);
+  const beta = (await stored(page, 'tasks')).find((task) => task.title === 'Beta');
+  assert.equal(new Date(beta.remind_at).getDay(), 1);
+  return page;
+});
+
+test('A finished task keeps what Atlas wrote: read it, copy it, or say it isn’t finished', async () => {
+  const page = await helping(helper, { clock: true });
+  await asked(page);
+  await tell(page, 'Sam, two more days'); await drafted(page);
+  await markDone(page);
+  await page.tap('#celebrate [data-close]');
+  await page.clock.runFor(11_000);
+  assert.deepEqual(await chats(page), {}, 'the chat is gone');
+  await openWeek(page);
+  assert.ok((await logged(page))[0].includes('draft kept'));
+  await page.tap('#log-list .log-row');
+  assert.equal((await page.textContent('#finished-text')).trim(), DRAFT);
+  await page.tap('#finished-open');
+  await page.tap('#week-back');
+  assert.equal(await text(page, '#card-title'), 'Email Sam');
+  return page;
+});
+
 
 (async () => {
   const shared = await serve();

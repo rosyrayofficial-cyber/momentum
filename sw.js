@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-30';
+const VERSION = 'momentum-31';
 
 const FILES = [
   './',
@@ -31,6 +31,8 @@ const FILES = [
   'js/config.js',
   'js/core.js',
   'js/days.js',
+  'js/finish.js',
+  'js/streak.js',
   'js/db.js',
   'js/focus.js',
   'js/install.js',

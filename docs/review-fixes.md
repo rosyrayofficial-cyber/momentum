@@ -7,7 +7,7 @@ automated tests, not yet tried on the owner's iPhone.
 |---|---|---|
 | 1 | The core is free elsewhere | In progress: today's one thing, plans and honest drafts (30); morning pick next |
 | 2 | No tools | "Open in email" works; calendar comes in 33 |
-| 3 | Treats the wrong problem | Due dates now decide what's first (30); the reason on Home in 31 |
+| 3 | Treats the wrong problem | Done: due dates decide what's first (30), and Home says why ("due tomorrow") (31) |
 | 4 | Can make people feel small | Done (30): steps are real work; "Just look at it" only after asking for smaller twice |
 | 5 | "Ambitious people" is nobody | Founders first (owner): offline steps done (30); examples in 32 |
 | 6 | Hard paywall not earned | Owner's choice: pay first |
@@ -40,13 +40,13 @@ automated tests, not yet tried on the owner's iPhone.
 | 33 | Known bugs open | 34 |
 | 34 | Blind to where people quit | 33, after the owner picks what to count |
 | 35 | Little pulls you back | 33: timer-finished, check-back and Monday messages |
-| 36 | Little builds up | 31: gentle streak and week |
+| 36 | Little builds up | Done (31): days in a row with two rest days a week, a week screen, finished tasks keep their drafts |
 | 37 | AI subscriptions cancel fast | Owner: talk to testers weekly |
-| 38 | Character barely there | 31 and 33 |
+| 38 | Character barely there | Partly (31): Atlas says what you've done and what's due; following up by message comes in 33 |
 | 39 | No due dates | Done (30) |
-| 40 | Can't edit a task | 31 |
-| 41 | No Done or Not now on Home | 31 |
-| 42 | Finishing deletes the draft | 31: drafts kept on the phone and shown in the log |
+| 40 | Can't edit a task | Done (31): tap a task to rename it, give it a day or delete it |
+| 41 | No Done or Not now on Home | Done (31): both are round buttons on Home |
+| 42 | Finishing deletes the draft | Done (31): the draft stays on the phone; read or copy it under Your week |
 | 43 | Reminders don't repeat | Done (30) |
 | 44 | Reminders behind three walls | Owner: try one on the iPhone |
 | 45 | Timer can't alert a locked phone | 33 |
@@ -59,11 +59,11 @@ automated tests, not yet tried on the owner's iPhone.
 | 52 | Nothing to post | Owner's choice: no sharing; video in the X plan |
 | 53 | No store presence | Later (owner) |
 | 54 | "Market it on X" is not a plan | 34 |
-| 55 | Home is not one next step | 31 |
-| 56 | Looks like a wireframe | 31 |
-| 57 | Forgettable | 31 |
-| 58 | Confusing words | 31 |
-| 59 | Streak, week and messages switch off in two taps | 31 and 33 |
-| 60 | "I want to hurt myself" shows help, saves nothing | Done (30) |
+| 55 | Home is not one next step | Changed (31) to the picture the owner approved: the step, then four round actions with one filled |
+| 56 | Looks like a wireframe | Done (31): soft grey page, white cards, one orange action |
+| 57 | Forgettable | Changed (31): new Home, days in a row and Your week. Whether it sticks, only testers can tell |
+| 58 | Confusing words | Done (31): Atlas's line now matches the step; "Keep it for later" is gone |
+| 59 | Streak, week and messages switch off in two taps | Days in a row can be switched off under You (31); messages in 33 |
+| 60 | "I want to hurt myself" shows help, saves nothing | Done (30), and "I cannot go on" and "I don't want to go on" are caught too (31) |
 
 Numbers in brackets are release numbers.

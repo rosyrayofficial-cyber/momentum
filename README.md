@@ -2,15 +2,20 @@
 
 A phone helper that gets things done with you. Tell it what needs doing, and it shows one small next step.
 
-- **Home:** Atlas says your next step. Start a short timer, ask **Help me with this**, or make the step smaller.
-  Type to Atlas in the box, or tap the circle and talk. Say a day ("by Friday") or a repeat ("every Monday")
-  and it keeps them. Ask "what should I do first?" and it answers from your list.
-- **Help me with this:** drafts and plans the task with you. It uses only facts you gave it and puts
+- **Home:** one step, with why it's first. Four buttons: **Done**, **Help me**, a short timer and **Not now**.
+  **Make it smaller** sits under the step. Below: today's tasks and, from the second day, your days in a row
+  (two rest days a week are forgiven). Type to Atlas in the box, or tap the circle and talk. Say a day
+  ("by Friday") or a repeat ("every Monday") and it keeps them. Ask "what should I do first?" and it
+  answers from your list.
+- **Help me:** drafts and plans the task with you. It uses only facts you gave it and puts
   [brackets] where one is missing.
-- **Tasks:** your list. **Do this one**, **Mark done**, **Remind me** or **Delete**.
-- **You:** the last 7 days, reminders, timer length, sounds, sign-in and your data.
+- **Your week** (top right of Home): steps done, time on the timer, what you finished (with the drafts
+  Atlas wrote), and **Monday's first thing**.
+- **Tasks:** your list, grouped by today, later and no date. The circle ticks one off; tap a task to
+  rename it, give it a day, **Do this one**, **Remind me** or **Delete**.
+- **You:** reminders, timer length, sounds, days in a row, sign-in and your data.
 
-**Reminders:** say "call mum at 5" (or "herinner me morgen om 9"), or use **Remind me** on a task.
+**Reminders:** say "call mum at 5" (or "herinner me morgen om 9"), or tap a task and use **Remind me**.
 On an iPhone they need the Home Screen app, an account, and **Turn on reminders**. A morning message
 is optional. A task left untouched for two days gets one gentle nudge.
 
@@ -56,7 +61,7 @@ You do this once. It is free and takes about ten minutes. A computer makes the c
 5. Find two values:
    - **Project URL**, like `https://abcdefgh.supabase.co`. Press **Connect** at the top of the project.
    - **Publishable key**, starting `sb_publishable_`. Open **Project Settings**, then **API Keys**.
-6. Already done for your project. For a different project, put them between the quotes in `js/config.js`, run `python3 tools/version.py 28` (the next number), and wait two minutes before opening the app.
+6. Already done for your project. For a different project, put them between the quotes in `js/config.js`, run `python3 tools/version.py 32` (the next number), and wait two minutes before opening the app.
 
 Both values are safe to publish. **Never** share or commit the **secret** key (`sb_secret_…`) or the **service_role** key.
 
@@ -99,7 +104,7 @@ Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (defaul
 
 When a new version is published, the app picks it up the next time you bring it to the front while online. **You** shows the version number at the bottom. If it hasn’t changed, close the app fully and open it again.
 
-If you change any file yourself, run `python3 tools/version.py 28` (the next number). It puts the number in `sw.js`, `js/version.js` and every code address. Otherwise phones keep the old copy, or mix old and new.
+If you change any file yourself, run `python3 tools/version.py 32` (the next number). It puts the number in `sw.js`, `js/version.js` and every code address. Otherwise phones keep the old copy, or mix old and new.
 
 ## Known limits
 
@@ -123,6 +128,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `index.html` | All screens, sheets and doodles |
 | `css/tokens.css`, `css/app.css` | The look ([rules](docs/DESIGN.md)) |
 | `js/intro.js`, `now.js`, `focus.js`, `tasks.js`, `settings.js`, `week.js`, `voice.js`, `capture.js` | One part of the app each |
+| `js/days.js`, `js/streak.js`, `js/finish.js` | When a day starts (03:00), days in a row, the "finished?" question |
 | `js/core.js`, `js/steps.js`, `js/chain.js`, `js/tasklist.js` | The rules: order, stored first steps, the step chain, splitting a ramble into tasks |
 | `js/care.js` | Words that may mean someone is in danger, and where to send them |
 | `js/store.js`, `js/db.js`, `js/cloud.js`, `js/sync.js`, `js/account.js` | Saving, signing in, syncing |

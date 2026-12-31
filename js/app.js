@@ -1,19 +1,21 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=30';
-import * as store from './store.js?v=30';
-import { setUpNow } from './now.js?v=30';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=30';
-import { recoverTold, setUpTell } from './tell.js?v=30';
-import { setUpTasks } from './tasks.js?v=30';
-import { applyMotion, setUpSettings } from './settings.js?v=30';
-import { setUpSound } from './sound.js?v=30';
-import { setUpInstall } from './install.js?v=30';
-import { startSync } from './sync.js?v=30';
-import { setUpUndo } from './undo.js?v=30';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=30';
-import { setUpReminders } from './reminders.js?v=30';
-import { refreshPush } from './push.js?v=30';
+import { $, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=31';
+import * as store from './store.js?v=31';
+import { setUpNow } from './now.js?v=31';
+import { setUpWeek } from './week.js?v=31';
+import { setUpFinish } from './finish.js?v=31';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=31';
+import { recoverTold, setUpTell } from './tell.js?v=31';
+import { setUpTasks } from './tasks.js?v=31';
+import { applyMotion, setUpSettings } from './settings.js?v=31';
+import { setUpSound } from './sound.js?v=31';
+import { setUpInstall } from './install.js?v=31';
+import { startSync } from './sync.js?v=31';
+import { setUpUndo } from './undo.js?v=31';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=31';
+import { setUpReminders } from './reminders.js?v=31';
+import { refreshPush } from './push.js?v=31';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -22,6 +24,8 @@ applyMotion();
 setUpSound();
 setUpInstall();
 setUpNow();
+setUpWeek();
+setUpFinish();
 setUpFocus();
 setUpTell();
 setUpTasks();

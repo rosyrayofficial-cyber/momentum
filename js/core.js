@@ -40,6 +40,14 @@ const compare = (a, b) => (a === b ? 0 : a < b ? -1 : 1);       // Infinity - In
 // "Do this one" raises a task above the others.
 export const picked = (openTasks) => ({ status: 'open', priority: Math.max(0, ...openTasks.map((task) => task.priority ?? 0)) + 1 });
 
+// ---------- Drafts ----------
+
+// A draft with a subject line is an email: the phone's own email app can take it from here.
+export function mailtoFor(draft) {
+  const mail = /^(?:Subject|Onderwerp|Betreff|Objet|Asunto):[ \t]*(.*)\n+([\s\S]+)$/.exec(draft ?? '');
+  return mail ? `mailto:?subject=${encodeURIComponent(mail[1])}&body=${encodeURIComponent(mail[2])}` : '';
+}
+
 // ---------- Undo ----------
 
 // What to write back to put a record exactly as it was before some changes.

@@ -3,16 +3,17 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=30';
-import * as store from './store.js?v=30';
-import { aiState, helpWith } from './ai.js?v=30';
-import { openAccount } from './account.js?v=30';
-import { careBox, inCrisis } from './care.js?v=30';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=30';
-import { base64, canRecord, listen } from './listen.js?v=30';
-import { finishTask } from './celebration.js?v=30';
-import { sayTime } from './when.js?v=30';
-import { allowSleep, keepAwake } from './wakelock.js?v=30';
+import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=31';
+import * as store from './store.js?v=31';
+import { mailtoFor } from './core.js?v=31';
+import { aiState, helpWith } from './ai.js?v=31';
+import { openAccount } from './account.js?v=31';
+import { careBox, inCrisis } from './care.js?v=31';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=31';
+import { base64, canRecord, listen } from './listen.js?v=31';
+import { finishTask } from './celebration.js?v=31';
+import { sayTime } from './when.js?v=31';
+import { allowSleep, keepAwake } from './wakelock.js?v=31';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one
@@ -62,11 +63,10 @@ function bubble(message) {
     button.type = 'button';
     button.addEventListener('click', () => copy(message.draft, button));
     box.append(el('p', 'draft-text', message.draft), button);
-    // A draft with a subject line is an email: the phone's own email app can take it from here.
-    const mail = /^(?:Subject|Onderwerp|Betreff|Objet|Asunto):[ \t]*(.*)\n+([\s\S]+)$/.exec(message.draft);
+    const mail = mailtoFor(message.draft);
     if (mail) {
       const link = el('a', '', 'Open in email');
-      link.href = `mailto:?subject=${encodeURIComponent(mail[1])}&body=${encodeURIComponent(mail[2])}`;
+      link.href = mail;
       box.append(link);
     }
     item.append(box);

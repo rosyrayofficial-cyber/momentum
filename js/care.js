@@ -7,7 +7,7 @@
 const normalise = (text) => String(text)
   .replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
   .replace(/[’‘'‛ʼ′´`]/g, '')
-  .toLowerCase().replace(/\s+/g, ' ').replace(/\b(want|going) 2\b/g, '$1 to').trim();
+  .toLowerCase().replace(/\s+/g, ' ').replace(/\b(want|going) 2\b/g, '$1 to').replace(/\bcan ?not\b/g, 'cant').trim();
 
 const CRISIS = [
   /\b(?:want(?:s|ed|ing)?|wanna|wish(?:es|ed|ing)?)(?: (?:just|really|honestly|literally|actually|simply|so|fucking|seriously|kinda|almost))*(?: to)?(?: (?:just|really|honestly|literally|actually|simply|so|fucking|seriously|kinda|almost))* die\b(?! (?:of|from|if|when|laughing|hard|down|out|(?:my|the|these|this) (?:hair|clothes|shirt|jeans|roots|eyebrows|jacket|dress|shoes))\b)/u,
@@ -31,7 +31,8 @@ const CRISIS = [
   /\bno (?:point|reason) (?:in |to )?(?:living(?=\s*(?:$|[.!,?…]|like this\b|this (?:way|life)\b|any ?more\b|itself\b|in general\b))|being alive|being here\b|be here\b|go(?:ing)? on\b(?! (?:holiday|a|the|to|with|about)\b))/u,
   /\b(?:tired|sick) of (?:living(?=\s*(?:$|[.!,?…]|like this\b|this (?:way|life)\b|any ?more\b|itself\b|in general\b))|being alive|life(?=\s*(?:$|[.!,?…]|like this\b|this (?:way|life)\b|any ?more\b|itself\b|in general\b)))|\bdone with (?:life(?=\s*(?:$|[.!,?…]|like this\b|this (?:way|life)\b|any ?more\b|itself\b|in general\b))|living(?=\s*(?:$|[.!,?…]|like this\b|this (?:way|life)\b|any ?more\b|itself\b|in general\b)))/u,
   /\b(?:want|need|wish)(?:ed|ing)? (?:for )?(?:it all|everything)(?: would)? (?:to )?(?:just )?(?:stop|end)(?=\s*(?:$|[.!,?…]|now\b|forever\b|please\b))/u,
-  /\bcant go on(?=\s*(?:$|[.!,?…]|any ?more|like this))/u,
+  /\b(?:cant|can no longer|dont think i can|dont know how (?:i can|to)) (?:keep )?go(?:ing)? on(?=\s*(?:$|[.!,?…]|any ?more|any longer|much longer|like (?:this|that)|living\b|with (?:my )?life\b))/u,
+  /\b(?:dont|do not|no longer) (?:want to|wanna) (?:keep )?go(?:ing)? on(?=\s*(?:$|[.!,?…]|any ?more|any longer|like (?:this|that)|living\b|with (?:my )?life\b))/u,
   /\b(?:(?:want(?:s|ed|ing)?|wanna|going|gonna)(?: to)? (?:hurt|cut|harm)|hurting|harming|cutting) myself\b(?! (?:some|a) )/u,
   /\bi(?:ve| have)? (?:just )?(?:cut|hurt|harmed|burnt|burned) myself (?:again|on purpose)\b|\burges? to (?:(?:hurt|cut|harm) myself|self[- ]?harm)\b|\bnot safe (?:with|from|around) myself\b/u,
   /\bi(?:ve| have)? (?:been |started )?cutting(?=\s*(?:$|[.!,?…]|again\b))/u,

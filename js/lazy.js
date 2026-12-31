@@ -5,8 +5,8 @@ let voice = null;
 let help = null;
 
 const fetched = Promise.all([
-  import('./voice.js?v=30').then((module) => { module.setUpVoice(); voice = module; }),
-  import('./help.js?v=30').then((module) => { module.setUpHelp(); help = module; }),
+  import('./voice.js?v=31').then((module) => { module.setUpVoice(); voice = module; }),
+  import('./help.js?v=31').then((module) => { module.setUpHelp(); help = module; }),
 ]);
 fetched.catch(() => {});            // the next tap tries again to say so
 

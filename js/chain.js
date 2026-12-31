@@ -1,10 +1,10 @@
 // The step chain: when one tiny step is done, the next one is already waiting.
 // Finished steps are kept on the task as ticked steps, so they sync like any other step.
 
-import * as store from './store.js?v=30';
-import { aiState, suggest } from './ai.js?v=30';
-import { chainFor } from './steps.js?v=30';
-import { previousOf } from './core.js?v=30';
+import * as store from './store.js?v=31';
+import { aiState, suggest } from './ai.js?v=31';
+import { chainFor } from './steps.js?v=31';
+import { previousOf } from './core.js?v=31';
 
 const KEEP = 20;                 // finished steps kept on a task
 const LONGEST_WAIT = 4000;
@@ -14,6 +14,7 @@ let ready = null;                // { key, answer } for the step after the one o
 const finished = (task) => (task.substeps ?? []).filter((step) => step.done);
 const keyOf = (task) => `${task.id}|${store.stepOf(task)}`;
 const timed = (minutes) => (minutes ? { minutes } : {});
+const ticked = () => ({ done: true, done_at: new Date().toISOString() });
 
 // The next step the person has already written themselves, if there is one.
 function planned(task) {
@@ -23,7 +24,7 @@ function planned(task) {
 }
 
 // The last of the person's own steps is the end. Nothing is made up after it.
-function lastOfOwn(task) {
+export function lastOfOwn(task) {
   const own = store.openSubstep(task);
   return Boolean(own) && !task.frozen_step && !planned(task) && (own.kept || !chainFor(task.title).includes(own.text));
 }
@@ -110,11 +111,11 @@ export async function following(task) {
     if (task.frozen_step && known) {
       changes = { frozen_step: null };                   // a warm-up step; the real one is still to do
     } else if (current && !task.frozen_step) {
-      steps = steps.map((step) => (step === current ? { ...step, done: true, ...timed(step.minutes ?? task.size_estimate) } : step));
+      steps = steps.map((step) => (step === current ? { ...step, ...ticked(), ...timed(step.minutes ?? task.size_estimate) } : step));
       changes = { substeps: steps };
       if (!known) Object.assign(changes, { first_step: next.step, size_estimate: next.minutes ?? null });
     } else {
-      const done = [...steps.filter((step) => step.done), { text: store.stepOf(task), done: true, ...timed(task.frozen_step ? 1 : task.size_estimate) }].slice(-KEEP);
+      const done = [...steps.filter((step) => step.done), { text: store.stepOf(task), ...ticked(), ...timed(task.frozen_step ? 1 : task.size_estimate) }].slice(-KEEP);
       changes = {
         substeps: [...done, ...steps.filter((step) => !step.done)],
         frozen_step: null,
@@ -132,22 +133,22 @@ export async function following(task) {
 // The last step is done too: it is ticked, so the celebration and the log count it.
 // Returns how to take the tick back.
 export function tickLast(task) {
+  const before = previousOf(task, { substeps: null });
+  store.updateTask(task, { substeps: tickedOff(task) });
+  return () => store.updateTask(task, before);
+}
+
+function tickedOff(task) {
   const current = store.openSubstep(task);
   const steps = task.substeps ?? [];
-  const ticked = current
-    ? steps.map((step) => (step === current ? { ...step, done: true } : step))
-    : [...steps, { text: store.stepOf(task), done: true }].slice(-KEEP);
-  const before = previousOf(task, { substeps: ticked });
-  store.updateTask(task, { substeps: ticked });
-  return () => store.updateTask(task, before);
+  return current
+    ? steps.map((step) => (step === current ? { ...step, ...ticked() } : step))
+    : [...steps, { text: store.stepOf(task), ...ticked() }].slice(-KEEP);
 }
 
 // "There's more to do" after the last step: tick it, and leave one open step to come back to.
 export function addOneMore(task, text) {
-  const current = store.openSubstep(task);
-  const steps = task.substeps ?? [];
-  const ticked = current
-    ? steps.map((step) => (step === current ? { ...step, done: true } : step))
-    : [...steps, { text: store.stepOf(task), done: true }].slice(-KEEP);
-  store.updateTask(task, { substeps: ticked, frozen_step: null, first_step: text, size_estimate: null });
+  const before = previousOf(task, { substeps: null, frozen_step: null, first_step: null, size_estimate: null });
+  store.updateTask(task, { substeps: tickedOff(task), frozen_step: null, first_step: text, size_estimate: null });
+  return () => store.updateTask(task, before);
 }

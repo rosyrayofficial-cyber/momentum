@@ -1,15 +1,17 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=30';
-import * as store from './store.js?v=30';
-import { durationText, startOfDay } from './week.js?v=30';
-import { play } from './sound.js?v=30';
-import { offerUndo } from './undo.js?v=30';
+import { $, openSheet, refresh } from './ui.js?v=31';
+import * as store from './store.js?v=31';
+import { durationText } from './week.js?v=31';
+import { dayStart } from './days.js?v=31';
+import { play } from './sound.js?v=31';
+import { offerUndo } from './undo.js?v=31';
 
 // Marks the task done at once, then celebrates. `then` runs when the celebration closes,
 // and `undoAlso` takes back anything else that belonged to finishing it.
 export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) {
   const before = { status: task.status, frozen_step: task.frozen_step };
+  store.keepDraft(task.id);
   store.updateTask(task, { status: 'done', frozen_step: null });
   const unrepeat = store.repeatTask(task);          // one that repeats comes back for next time
   refresh();                          // the screen underneath shows what's next
@@ -21,7 +23,7 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
   $('celebrate-time').textContent = minutes ? durationText(minutes) : '';
   $('celebrate-steps-box').hidden = !steps;
   $('celebrate-steps').textContent = steps || '';
-  $('celebrate-today').textContent = store.finishedSince(startOfDay()).length;
+  $('celebrate-today').textContent = store.finishedSince(dayStart()).length;
   $('celebrate-continue').textContent = store.currentTask() ? 'Next one' : 'Back to Home';
   openSheet('celebrate', {
     focus: $('celebrate-heading'),

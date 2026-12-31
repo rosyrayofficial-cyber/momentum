@@ -60,6 +60,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
   new messages (timer finished, check back, one Monday message after 3 quiet days); big drafts ask up
   to three things first; €7.99 a month or €59 a year, nothing charged yet; promise: "I only look at
   your tasks if you ask me to fix a problem".
+- **Requests become briefs** (31 December 2026): turn each thing the owner says into a written brief,
+  like one for a sub-agent (goal, what to build, rules, done when), show it to them, then build from it.
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 

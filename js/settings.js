@@ -1,22 +1,21 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js?v=30';
-import * as store from './store.js?v=30';
-import * as cloud from './cloud.js?v=30';
-import { dropUndo } from './undo.js?v=30';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=30';
-import { syncStatus } from './core.js?v=30';
-import { forgetTyped, renderAccount, setUpAccount } from './account.js?v=30';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=30';
-import { renderWeek } from './week.js?v=30';
-import { showInstall } from './install.js?v=30';
-import { renderReminders } from './reminders.js?v=30';
-import { turnOff } from './push.js?v=30';
-import { VERSION } from './version.js?v=30';
-import { SESSION_MINUTES } from './timer.js?v=30';
+import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js?v=31';
+import * as store from './store.js?v=31';
+import * as cloud from './cloud.js?v=31';
+import { dropUndo } from './undo.js?v=31';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=31';
+import { syncStatus } from './core.js?v=31';
+import { forgetTyped, renderAccount, setUpAccount } from './account.js?v=31';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=31';
+import { showInstall } from './install.js?v=31';
+import { renderReminders } from './reminders.js?v=31';
+import { turnOff } from './push.js?v=31';
+import { VERSION } from './version.js?v=31';
+import { SESSION_MINUTES } from './timer.js?v=31';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
-const ON_AT_FIRST = { spoken: true, calm: false };
+const ON_AT_FIRST = { spoken: true, calm: false, streak: true };
 
 // The phone's own setting is honoured by the styles; this class adds the choice made here.
 export const applyMotion = () => document.documentElement.classList.toggle('calm', calm());
@@ -26,7 +25,6 @@ const hasAccountElsewhere = () => !cloud.account() && Boolean(store.prefs.get('h
 
 function render() {
   showInstall();
-  renderWeek();
   renderAccount();
   renderReminders();
   $('sync-line').textContent = cloud.account() ? syncStatus(syncInfo()) : '';
