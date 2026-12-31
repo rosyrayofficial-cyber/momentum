@@ -1,16 +1,16 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=33';
-import * as store from './store.js?v=33';
-import { aiState, talk } from './ai.js?v=33';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand, upgrade } from './capture.js?v=33';
-import { readTasks, sayTime } from './when.js?v=33';
-import { pushState } from './push.js?v=33';
-import { offerReminders } from './reminders.js?v=33';
-import { openVoice } from './lazy.js?v=33';
-import { careBox, inCrisis } from './care.js?v=33';
-import { deletePending, offerUndo } from './undo.js?v=33';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=34';
+import * as store from './store.js?v=34';
+import { aiState, talk } from './ai.js?v=34';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand, upgrade } from './capture.js?v=34';
+import { readTasks, sayTime } from './when.js?v=34';
+import { pushState } from './push.js?v=34';
+import { offerReminders } from './reminders.js?v=34';
+import { openVoice } from './lazy.js?v=34';
+import { careBox, inCrisis } from './care.js?v=34';
+import { deletePending, offerUndo } from './undo.js?v=34';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else

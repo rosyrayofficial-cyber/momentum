@@ -1,8 +1,8 @@
 // Keeping the phone and the account the same. The phone always saves first;
 // this sends changes up and brings other devices' changes down.
 
-import * as cloud from './cloud.js?v=33';
-import * as store from './store.js?v=33';
+import * as cloud from './cloud.js?v=34';
+import * as store from './store.js?v=34';
 
 const EVERY = 5_000;            // other devices see a change within 10 seconds
 const OVERLAP = 15_000;         // look a little further back, in case a save landed late

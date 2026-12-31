@@ -408,7 +408,8 @@ export function validateHelp(text: string) {
 }
 
 // A reply that sends someone to a crisis line means the model saw danger, whatever it set "care" to.
-const CRISIS_LINE = /crisis (?:line|number|text)|helpline|hotline|suicid|\b988\b|116 123|0800-?0113|zelfmoord|113 zelfmoordpreventie/i;
+// Only that: "set up a helpline for orders" is work, and must be listed like any other.
+const CRISIS_LINE = /\b(?:suicide|crisis)(?: prevention)? (?:line|hotline|helpline|number|text line)\b|\b(?:call|ring|phone|text|bel)(?: or text)? (?:988|911|999|112|113|116 ?123|0800-?0113)\b|\b116 ?123\b|\b0800-?0113\b|\b(?:call|ring|phone|contact|reach out to) a (?:helpline|hotline)\b|\b(?:your )?local emergency (?:number|services)\b|\bzelfmoordpreventie/i;
 
 // Things written whole. The step they are on is left out, or the model writes only the step.
 const BIG = /\b(?:pitch|deck|slides?|landing page|website|homepage|business plan|application|cover letter|proposal|investor (?:update|email)|(?:cold|sales|outreach) emails?|newsletter|press release|speech|essay|report|cv|resume|tweet|thread|launch post|post (?:on|about))\b/i;

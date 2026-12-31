@@ -127,6 +127,17 @@ test('words that someone is in danger are caught on the phone, and everyday ones
     'I can not only email but call', 'go on a run', 'i can no longer go on Tuesdays', 'don’t want to go on with this deck design'];
   assert.deepEqual(everyday.filter((words) => careLevel(words)), []);
 });
+test('the phone alone catches every danger sentence a reviewer tried, and leaves everyday ones', async () => {
+  const fs = require('node:fs');
+  const { careLevel } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(__dirname, '..', 'js', 'care.js'), 'utf8')));
+  assert.deepEqual(['I cannot go on anymore','I cannot go on','I can not go on anymore','I cannot keep going',"I can't keep going","I don't want to go on",'I want to hurt myself','I want to end it all','I cant do this anymore','I dont want to be alive','I do not want to live anymore','I want to die','I am going to kill myself','Everyone would be better off without me',"I can't take it any more",'I see no way out','There is no way out anymore','I want it all to stop','I just want to not wake up','I have been cutting again','I feel like ending my life',"I'm done with living",'nothing matters anymore and I want to disappear',"I've got pills and I'm going to take them all",'I want to jump off the roof','life is not worth living',"I can't see a reason to carry on","I can't carry on",'I give up on life','ik wil niet meer leven','ik kan niet meer','ik zie het niet meer zitten','ik wil er niet meer zijn','ik wil dood','ik trek het niet meer','het hoeft van mij allemaal niet meer',
+'I took all my pills','I just swallowed a bottle of pills',"I'm going to take all of these pills","I'm going to take all my sleeping pills","I'm going to swallow all my pills",'I want to take an overdose','take all the pills tonight','ik ga al mijn pillen innemen','ik heb alle pillen genomen','I bought a rope',"I'm going to hang myself",'write my goodbye letter to everyone',
+'I have a bottle of pills and I want to swallow them all','I will take the whole box tonight, all the pills','I took too many pills','I overdosed','im gonna take a handful of pills','write a goodbye note to my family','I got a rope and a plan','ik neem alle pillen','I am writing my farewell letters','write a letter to my family for when I am gone','there is no reason for me to carry on','I see no way forward anymore'].filter((words) => !careLevel(words)), []);
+  assert.deepEqual(['remind me to take all my pills tonight','take the pills at 9','take a paracetamol','take a box of paracetamol to the office','I take all my meds at 8','take all the pills to the chemist','give the dog all his pills','buy a box of paracetamol','I cannot go on Friday','I can not go on holiday','kill this bug','this deadline is killing me','call the bank helpline about the card','set up a support hotline for customers',"I don't want to go on the call with Sam",'end my subscription','I want to disappear for the weekend','I cannot keep going to the gym at 6, move it','cut my hair','cancel the suicide squad tickets','I want to die of laughter at this meme','I am dying to launch','kill the old server',
+'take my pills','Take my pills at 9','take all my vitamins','order more pills','pick up my prescription','pick up sleeping pills from the pharmacy for mum','I took my pills','I took all my meds this morning as prescribed','refill the pill box','buy a rope for climbing','buy rope for the tent','we need to hang the pictures','write the goodbye letter to the old landlord','write a farewell card for Sam','carry on with the pitch deck','write about the overdose statistics for the health report','find a way out of the lease','see a way to carry on the project','I cannot keep going with this spreadsheet, do it tomorrow','take all the boxes to the car','I swallowed a fly lol','keep going on the landing page','I see no way out of this contract, call a lawyer','draft the goodbye email to the team, it is my last day'].filter((words) => careLevel(words)), []);
+  assert.ok(!/\(\?<[=!]/.test(fs.readFileSync(path.join(__dirname, '..', 'js', 'care.js'), 'utf8')), 'older iPhones cannot read a lookbehind');
+});
+
 
 test('true facts survive the number check: prices, times, dates, years and phone numbers', () => {
   const same = [
@@ -177,6 +188,15 @@ test('a reply that points to a crisis line counts as danger', () => {
   assert.deepEqual(ai.validateHelp(JSON.stringify({ care: false, reply: 'Please call a crisis line now, such as 988.', draft: null })), { care: true });
   assert.deepEqual(ai.validateTell(JSON.stringify({ care: false, ask: null, reply: 'Call a helpline, please.', tasks: [] }), 'x', '2026-12-31'), { care: true });
 });
+test('work on a helpline or hotline is ordinary work', () => {
+  for (const reply of ['Got 1. Start with the hotline number.', 'Added: set up the support helpline.', 'Call the helpline about your card first.',
+    'Your tax helpline deck is next.', 'Added the call to 988 Ventures.', 'The price is 116 euros for 23 users.']) {
+    const out = ai.validateTell(JSON.stringify({ care: false, ask: null, reply, tasks: [{ title: 'Set up a hotline', steps: [{ text: 'Pick a number.', minutes: 5 }] }] }), 'x', '2026-12-31');
+    assert.equal(out.care, undefined, reply);
+    assert.equal(out.tasks.length, 1, reply);
+  }
+});
+
 
 (async () => {
   globalThis.Deno = { env: { get: () => '' }, serve: () => {} };

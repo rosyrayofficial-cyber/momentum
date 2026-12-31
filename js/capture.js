@@ -1,10 +1,10 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import * as store from './store.js?v=33';
-import { shrink } from './steps.js?v=33';
-import { aiState } from './ai.js?v=33';
-import { fromStamp, readTasks, sayTime } from './when.js?v=33';
+import * as store from './store.js?v=34';
+import { shrink } from './steps.js?v=34';
+import { aiState } from './ai.js?v=34';
+import { fromStamp, readTasks, sayTime } from './when.js?v=34';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.
@@ -111,7 +111,7 @@ export const asking = (text) => {
 const COMMAND = /^(?:please |can you )?(?:delete|remove|drop|move|push|shift|reschedule|verwijder|wis|verplaats|verzet|done with|finished with|klaar met|i(?:['’]ve| have)? (?:just )?(?:finished|done)|what (?:did|have) i|wat heb ik)\b/i;
 export async function runCommand(text) {
   if (!COMMAND.test(String(text).trim())) return null;
-  return import('./commands.js?v=33').then((module) => module.command(text), () => null);
+  return import('./commands.js?v=34').then((module) => module.command(text), () => null);
 }
 
 // 'next', 'list' or null.

@@ -1,6 +1,6 @@
 // Keeps the screen on during focus and while talking. If the phone says no, the app carries on without it.
 
-import { prefs } from './store.js?v=33';
+import { prefs } from './store.js?v=34';
 
 let lock = null;
 const wanting = new Set();   // 'timer', 'talk': the screen may sleep when neither needs it
