@@ -1,7 +1,7 @@
 // Reading a time out of plain words, English or Dutch: "call mum at 5", "in 20 minutes",
 // "herinner me morgen om 9 aan de was". All on the phone, so it works without the AI.
 
-import { splitTasks, VERBS } from './tasklist.js?v=29';
+import { splitTasks, VERBS } from './tasklist.js?v=30';
 
 const DAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
 const NUMBERS = { a: 1, an: 1, een: 1, one: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vijf: 5, ten: 10, tien: 10, fifteen: 15, vijftien: 15, twenty: 20, twintig: 20, thirty: 30, dertig: 30 };
@@ -131,18 +131,68 @@ export function findTime(input, now = new Date()) {
   return { at, text };
 }
 
+// ---------- Deadlines and repeats ----------
+
+const DUE = new RegExp(String.raw`\b(?:by|before|due(?:\s+on)?|no later than|voor|vóór|uiterlijk)\s+(?:next\s+|this\s+|volgende\s+|aanstaande\s+)?(today|tonight|tomorrow|vandaag|vanavond|morgen|${DAYS.join('|')})\b`, 'i');
+const EVERY = [
+  [/\b(?:every\s+weekday|on\s+weekdays|elke\s+werkdag|op\s+werkdagen)\b/i, 'weekdays'],
+  [/\b(?:every\s+day|daily|each\s+day|elke\s+dag|dagelijks)\b/i, 'daily'],
+  [new RegExp(String.raw`\b(?:every|each|elke|iedere)\s+(${DAYS.join('|')})\b`, 'i'), 'weekly'],
+  [/\b(?:every\s+week|weekly|each\s+week|elke\s+week|wekelijks)\b/i, 'weekly'],
+  [/\b(?:every\s+month|monthly|each\s+month|elke\s+maand|maandelijks)\b/i, 'monthly'],
+];
+
+export const dayKey = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+const dayNumber = (word) => DAYS.findIndex((names) => names.split('|').includes(word.toLowerCase()));
+
+// "finish the pitch by Friday" is due on Friday. The words stay: only the day is read.
+export function findDue(text, now = new Date()) {
+  const found = DUE.exec(text);
+  if (!found) return null;
+  const word = found[1].toLowerCase();
+  const days = /^(today|tonight|vandaag|vanavond)$/.test(word) ? 0 : /^(tomorrow|morgen)$/.test(word) ? 1 : (dayNumber(word) - now.getDay() + 7) % 7;
+  return dayKey(onDay(now, days, 12));
+}
+
+// "write the update every Monday": how often, and on which day it next happens.
+export function findRepeat(text, now = new Date()) {
+  for (const [pattern, every] of EVERY) {
+    const found = pattern.exec(text);
+    if (!found) continue;
+    const named = found[1] ? (dayNumber(found[1]) - now.getDay() + 7) % 7 : 0;
+    const next = onDay(now, named, 12);
+    while (every === 'weekdays' && [0, 6].includes(next.getDay())) next.setDate(next.getDate() + 1);
+    return { every, on: dayKey(next), text: `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`.replace(/\s+/g, ' ').trim() };
+  }
+  return null;
+}
+
+// The time of the next one after `from`, the same time of day and, for a week, the same weekday.
+export function nextTime(from, every, now = new Date()) {
+  const next = new Date(from);
+  do {
+    if (every === 'monthly') next.setMonth(next.getMonth() + 1);
+    else next.setDate(next.getDate() + (every === 'weekly' ? 7 : 1));
+  } while (next <= now || (every === 'weekdays' && [0, 6].includes(next.getDay())));
+  return next;
+}
+
 // What was typed or said as separate tasks, each with its time if it had one.
 export function readTasks(input, now = new Date()) {
   const tasks = [];
   let waiting = null;               // "at 5, call mum": the time belongs to what follows
   for (const part of splitTasks(tidy(input))) {
-    const { at, text } = findTime(part, now);
+    const repeat = findRepeat(part, now);
+    const { at, text } = findTime(repeat ? repeat.text : part, now);
     if (text.length < 2) {
       if (at && tasks.length && !tasks.at(-1).at) tasks.at(-1).at = at;
       else waiting = at ?? waiting;
       continue;
     }
-    tasks.push({ title: text[0].toUpperCase() + text.slice(1), at: at ?? waiting });
+    tasks.push({
+      title: text[0].toUpperCase() + text.slice(1), at: at ?? waiting,
+      repeat: repeat?.every ?? null, due: findDue(text, now) ?? (repeat && !at ? repeat.on : null),
+    });
     waiting = null;
   }
   return tasks;
@@ -159,6 +209,22 @@ const two = (n) => String(n).padStart(2, '0');
 // The phone's time, for the AI to count from.
 export const nowStamp = (now = new Date()) =>
   `${now.toLocaleDateString('en-GB', { weekday: 'long' })} ${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}T${two(now.getHours())}:${two(now.getMinutes())}`;
+
+// "Due today", "Due tomorrow", "Due Fri", "Due 15 Jan", "Was due 3 Jan". Never a word of blame.
+export function sayDue(value, now = new Date()) {
+  const date = new Date(value);
+  const days = Math.round((onDay(date, 0, 12) - onDay(now, 0, 12)) / 86_400_000);
+  if (days === 0) return 'Due today';
+  if (days === 1) return 'Due tomorrow';
+  if (days > 1 && days < 7) return `Due ${date.toLocaleDateString('en-GB', { weekday: 'short' })}`;
+  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return days < 0 ? `Was due ${days === -1 ? 'yesterday' : day}` : `Due ${day}`;
+}
+
+export function sayRepeat(every, value) {
+  if (every === 'weekly' && value) return `Every ${new Date(value).toLocaleDateString('en-GB', { weekday: 'short' })}`;
+  return { daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', monthly: 'Every month' }[every] ?? '';
+}
 
 // "today 17:00", "tomorrow 09:00", "Friday 15:00", "12 Jan 09:00"
 export function sayTime(value, now = new Date()) {

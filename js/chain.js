@@ -1,10 +1,10 @@
 // The step chain: when one tiny step is done, the next one is already waiting.
 // Finished steps are kept on the task as ticked steps, so they sync like any other step.
 
-import * as store from './store.js?v=29';
-import { aiState, suggest } from './ai.js?v=29';
-import { chainFor } from './steps.js?v=29';
-import { previousOf } from './core.js?v=29';
+import * as store from './store.js?v=30';
+import { aiState, suggest } from './ai.js?v=30';
+import { chainFor } from './steps.js?v=30';
+import { previousOf } from './core.js?v=30';
 
 const KEEP = 20;                 // finished steps kept on a task
 const LONGEST_WAIT = 4000;
@@ -76,7 +76,7 @@ export function progressOf(task) {
 // "Step 2 of 7", when the whole chain is known.
 export function position(task) {
   if (task.frozen_step) return '';
-  if (store.openSubstep(task)) return `Step ${finished(task).length + 1} of ${task.substeps.length}`;
+  if (store.openSubstep(task)) return task.substeps.length > 1 ? `Step ${finished(task).length + 1} of ${task.substeps.length}` : '';
   if (aiState() === 'ready') return '';
   const chain = chainFor(task.title);
   const at = chain.indexOf(store.stepOf(task));

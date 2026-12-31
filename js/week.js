@@ -1,9 +1,9 @@
 // What got done: on You, the last 7 days and everything finished.
 // Nothing is counted as zero, and a quiet week is never drawn as a row of empty bars.
 
-import { $, el } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { dayKey, daysAgo } from './days.js?v=29';
+import { $, el } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { dayKey, daysAgo } from './days.js?v=30';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LOGGED = 30;                       // finished tasks listed on You

@@ -2,14 +2,40 @@
 
 // ---------- Which task is the card ----------
 
-// Priority first (higher wins), then deadline (soonest), then age (oldest).
+const HALF_HOUR = 30 * 60_000;
+const endOfDay = (now, days = 0) => {
+  const date = new Date(now);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, 23, 59, 59).getTime();
+};
+
+// Its own time has come: from half an hour before until two hours after.
+export const timeHasCome = (task, now = Date.now()) => {
+  const at = Date.parse(task.remind_at);
+  return at - now <= HALF_HOUR && now - at <= 2 * 3_600_000;
+};
+
+// Not yet: it has a time later than that, or it repeats and isn't due again until another day.
+export const waitsForLater = (task, now = Date.now()) => Date.parse(task.remind_at) - now > HALF_HOUR
+  || Boolean(task.repeat_rule && Date.parse(task.deadline) > endOfDay(now));
+
+const deadlineOf = (task) => (task.deadline ? Date.parse(task.deadline) : Infinity);
+const soon = (task, now) => (deadlineOf(task) <= endOfDay(now, 1) ? deadlineOf(task) : Infinity);
+const halfDone = (task) => Boolean(task.substeps?.some((step) => step.done));
+
+// In order: a time that has come; one you picked; nothing that waits for later; due today or
+// tomorrow; half done; the soonest deadline; the oldest.
 export function byNext(a, b) {
-  return (b.priority ?? 0) - (a.priority ?? 0)
-    || deadlineOf(a) - deadlineOf(b)
+  const now = Date.now();
+  return timeHasCome(b, now) - timeHasCome(a, now)
+    || (b.priority ?? 0) - (a.priority ?? 0)
+    || waitsForLater(a, now) - waitsForLater(b, now)
+    || compare(soon(a, now), soon(b, now))
+    || halfDone(b) - halfDone(a)
+    || compare(deadlineOf(a), deadlineOf(b))
     || a.created_at.localeCompare(b.created_at)
     || a.id.localeCompare(b.id);
 }
-const deadlineOf = (task) => (task.deadline ? Date.parse(task.deadline) : Infinity);
+const compare = (a, b) => (a === b ? 0 : a < b ? -1 : 1);       // Infinity - Infinity is not a number
 
 // "Do this one" raises a task above the others.
 export const picked = (openTasks) => ({ status: 'open', priority: Math.max(0, ...openTasks.map((task) => task.priority ?? 0)) + 1 });

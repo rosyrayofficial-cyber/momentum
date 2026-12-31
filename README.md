@@ -3,7 +3,10 @@
 A phone helper that gets things done with you. Tell it what needs doing, and it shows one small next step.
 
 - **Home:** Atlas says your next step. Start a short timer, ask **Help me with this**, or make the step smaller.
-  Type to Atlas in the box, or tap the circle and talk.
+  Type to Atlas in the box, or tap the circle and talk. Say a day ("by Friday") or a repeat ("every Monday")
+  and it keeps them. Ask "what should I do first?" and it answers from your list.
+- **Help me with this:** drafts and plans the task with you. It uses only facts you gave it and puts
+  [brackets] where one is missing.
 - **Tasks:** your list. **Do this one**, **Mark done**, **Remind me** or **Delete**.
 - **You:** the last 7 days, reminders, timer length, sounds, sign-in and your data.
 
@@ -88,27 +91,28 @@ If steps never change, or talking says it couldn’t hear, open the function's *
 
 Talking also needs the `AI_GATEWAY_API_KEY` secret (Vercel), whichever company makes the steps.
 
-Before real use, look at the data policy and your free limits on the Groq console. You can switch on **Zero Data Retention** under **Data Controls** there.
+Before real use, look at the data policy and limits of the AI company you use.
 
-Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (default `openai/gpt-oss-20b`). Each person gets at most 50 suggestions a day, and 500 for everyone together.
+Settings you can change later with secrets: `AI_PROVIDER` and `AI_MODEL` (default with Vercel: `anthropic/claude-haiku-5.5`; with Groq: `openai/gpt-oss-20b`). Each person gets at most 150 AI requests a day. A ceiling of 20,000 a day for everyone together only stops a runaway: the real money limit is the budget on your AI key.
 
 ## Updating the app
 
-When a new version is published, the app picks it up the next time you bring it to the front while online. **Profile** shows the version number at the bottom. If it hasn’t changed, close the app fully and open it again.
+When a new version is published, the app picks it up the next time you bring it to the front while online. **You** shows the version number at the bottom. If it hasn’t changed, close the app fully and open it again.
 
 If you change any file yourself, run `python3 tools/version.py 28` (the next number). It puts the number in `sw.js`, `js/version.js` and every code address. Otherwise phones keep the old copy, or mix old and new.
 
 ## Known limits
 
 - **It can't alert you while the phone is locked.** Phones pause web apps in the background. The time is correct as soon as you come back. Push notifications could help later, but delivery is never guaranteed.
-- **Without signing in, your tasks are only on this phone.** Deleting the app deletes them. Profile has an export button.
+- **Without signing in, your tasks are only on this phone.** Deleting the app deletes them. **You** has an export button.
 - **Without the AI, first steps come from a fixed list** that looks for English and Dutch words in the title. The steps themselves are in English. That is what you get when signed out or offline.
 
 ## Privacy
 
-Without an account, everything stays on the phone. With an account, tasks sync through Supabase. A task's
-name and steps, and any recording or text for your list, go to an AI service through Vercel. The recording
-is written down and not kept by Momentum. See **Profile → Your data**.
+Without an account, everything stays on the phone. With an account, tasks sync through Supabase. What you
+tell Atlas, a task's name and steps, and what you write in a help chat go to an AI service through Vercel
+(the answers come from Anthropic's Claude; recordings are written down by a Mistral model). Atlas doesn't
+keep recordings, and help chats stay on the phone. See **You → Your data**.
 
 ## The code
 

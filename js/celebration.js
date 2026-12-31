@@ -1,16 +1,17 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { durationText, startOfDay } from './week.js?v=29';
-import { play } from './sound.js?v=29';
-import { offerUndo } from './undo.js?v=29';
+import { $, openSheet, refresh } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { durationText, startOfDay } from './week.js?v=30';
+import { play } from './sound.js?v=30';
+import { offerUndo } from './undo.js?v=30';
 
 // Marks the task done at once, then celebrates. `then` runs when the celebration closes,
 // and `undoAlso` takes back anything else that belonged to finishing it.
 export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) {
   const before = { status: task.status, frozen_step: task.frozen_step };
   store.updateTask(task, { status: 'done', frozen_step: null });
+  const unrepeat = store.repeatTask(task);          // one that repeats comes back for next time
   refresh();                          // the screen underneath shows what's next
   play('goal_complete');
   $('celebrate-goal').textContent = task.title;
@@ -28,6 +29,7 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
       then();
       offerUndo('Done.', 10, () => {
         undoAlso();
+        unrepeat();
         store.updateTask(task, before);
         refresh();
       }, () => store.pruneChats());          // the task stays done, so its chat goes

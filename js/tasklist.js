@@ -8,6 +8,7 @@ const BREAKS = new RegExp([
   '(?:,\\s*|\\s+)(?:and\\s+then|and\\s+also|then|also)\\s+',
   `(?:,\\s*(?:and\\s+)?|\\s+and\\s+)(?=(?:${VERBS})\\b)`,
   `,\\s*(?=i\\s+(?:also\\s+)?(?:need|have|want|should|must)\\b)`,
+  `\\s+and\\s+(?=i\\s+(?:also\\s+|really\\s+)?(?:need|want|should|must|have\\s+to|have\\s+got\\s+to|got\\s+to|gotta)\\b)`,   // "and I need to…", not "and I have not started"
 ].join('|'), 'i');
 const ABBREVIATION = /\b(dr|mr|mrs|ms|prof|st|vs|etc|approx|dhr|mevr|ing|ir)\.(?=\s+\S)/gi;
 const FILLER = /^(?:and|then|also|so|okay|ok|um+|uh+|please|well|maybe|oh|i\s+(?:also\s+|really\s+)?(?:need|have|want|got|should|must)(?:\s+to|\s+have\s+to)?|i(?:'|’)?ve\s+got\s+to|i\s+gotta|i(?:'|’)?ll\s+have\s+to)\b[\s,]*/i;

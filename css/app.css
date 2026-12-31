@@ -201,6 +201,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .badge { display: inline-block; padding: 0 var(--s3); border-radius: var(--radius-pill); background: var(--accent); color: var(--white); font-size: var(--type-14); font-weight: var(--bold); }
 .row-title { font-size: var(--type-20); font-weight: var(--heavy); line-height: var(--leading-heading); overflow-wrap: anywhere; }
 .row-step { color: var(--ink-soft); overflow-wrap: anywhere; }
+.row-due { color: var(--accent-pressed); font-weight: var(--bold); font-size: var(--type-14); }
 .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
 .row-actions button { flex: 1 1 auto; font-size: var(--type-14); padding-inline: var(--s2); }
 .row-actions .primary { width: auto; min-height: var(--tap); }

@@ -1,7 +1,7 @@
 // Asking for a first step. This never throws: without the AI, the stored steps take over.
 
-import * as cloud from './cloud.js?v=29';
-import { nowStamp } from './when.js?v=29';
+import * as cloud from './cloud.js?v=30';
+import { nowStamp } from './when.js?v=30';
 
 export const aiState = () => (!cloud.isSetUp ? 'none' : !cloud.account() ? 'signed_out' : 'ready');
 
@@ -15,15 +15,19 @@ export async function suggest(title, notes = '', done = []) {
   return { failed: true };
 }
 
-// What was said or typed, as tasks and a short answer. Gives { text, tasks, reply, audio },
-// { care: true } or { failed: true }. `limit` says today's requests are used up.
+// Today's requests are used up: when they come back, if the server said.
+const limitOf = (error) => (error.status === 429 ? error.data?.retry_at ?? true : false);
+
+// What was said or typed, as tasks and a short answer. Gives { text, tasks, ask, reply, audio },
+// { care: true } or { failed: true }. `ask` is 'next' or 'list' for a question about your own list,
+// `limit` says today's requests are used up.
 export async function talk(body) {
   if (!navigator.onLine) return { failed: true };
   try {
-    const data = await cloud.invoke('shrink', { mode: 'voice', now: nowStamp(), ...body }, 45_000);
+    const data = await cloud.invoke('shrink', { v: 2, mode: 'voice', now: nowStamp(), ...body }, 45_000);
     if (data?.care || data?.failed || Array.isArray(data?.tasks)) return data;
   } catch (error) {
-    return { failed: true, limit: error.status === 429 };
+    return { failed: true, limit: limitOf(error) };
   }
   return { failed: true };
 }
@@ -33,10 +37,21 @@ export async function talk(body) {
 export async function helpWith(body) {
   if (!navigator.onLine) return { failed: true };
   try {
-    const data = await cloud.invoke('shrink', { mode: 'help', ...body }, 70_000);
+    const data = await cloud.invoke('shrink', { v: 2, mode: 'help', ...body }, 70_000);
     if (data?.care || data?.reply || data?.draft || typeof data?.heard === 'string') return data;
   } catch (error) {
-    return { failed: true, limit: error.status === 429 };
+    return { failed: true, limit: limitOf(error) };
   }
   return { failed: true };
+}
+
+// One line read aloud in Atlas's voice, as mp3 in base64. null when it can't be: the phone's own
+// voice reads it instead.
+export async function sayAloud(text) {
+  if (!navigator.onLine) return null;
+  try {
+    return (await cloud.invoke('shrink', { v: 2, mode: 'say', text }, 15_000))?.audio ?? null;
+  } catch {
+    return null;
+  }
 }

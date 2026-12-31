@@ -194,3 +194,21 @@ approved:
 | Nudge | Once, after 2 days untouched, at 15:00 |
 | Setting a time by hand | A button on each task |
 
+
+## Fixing the review (31 December 2026), approved by the owner
+
+The review is a list of 58 problems (`docs/review-fixes.md` tracks each one).
+
+| Question | Choice |
+| --- | --- |
+| Who it is for | Everybody; examples and marketing speak to founders and side hustlers first |
+| Look | Revolut's layout and motion: light grey page, white cards, thin grey outlines, round buttons. White, black, dark orange. No dark theme |
+| Daily hook | Whatever has the best evidence of bringing people back. No guilt or fake urgency |
+| Paywall | Pay first, as before: no free trial, visitors see examples |
+| Streak | Gentle: two rest days a week are forgiven by themselves, no loss messages, can be switched off |
+| Sharing | None |
+| New messages | Timer finished, check back after sending something, one Monday message after 3 quiet days |
+| AI model | Test Claude Haiku 5.5 (same price as the current one) and use whichever does better |
+| Big drafts | Ask up to three things in one short message, then write |
+| Price (nothing is charged yet) | €7.99 a month or €59 a year |
+| Privacy | "I only look at your tasks if you ask me to fix a problem." The owner has to keep that |

@@ -2,19 +2,19 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { aiState, talk } from './ai.js?v=29';
-import { keepTask, listed } from './capture.js?v=29';
-import { startFocus } from './focus.js?v=29';
-import { openAccount } from './account.js?v=29';
-import { sayTime } from './when.js?v=29';
-import { pushState } from './push.js?v=29';
-import { openReminders, reminderLine } from './reminders.js?v=29';
-import { clearCare, inCrisis, showCare } from './care.js?v=29';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=29';
-import { base64, canRecord, listen } from './listen.js?v=29';
-import { allowSleep, keepAwake } from './wakelock.js?v=29';
+import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { aiState, sayAloud, talk } from './ai.js?v=30';
+import { answerFromList, keepTask, listed, missed, questionIn } from './capture.js?v=30';
+import { startFocus } from './focus.js?v=30';
+import { openAccount } from './account.js?v=30';
+import { sayTime } from './when.js?v=30';
+import { pushState } from './push.js?v=30';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=30';
+import { clearCare, inCrisis, showCare } from './care.js?v=30';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=30';
+import { base64, canRecord, listen } from './listen.js?v=30';
+import { allowSleep, keepAwake } from './wakelock.js?v=30';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
@@ -89,6 +89,8 @@ function card({ task, again }) {
   const item = el('li', 'task');
   const words = el('div');
   words.append(el('p', 'row-title', task.title));
+  const due = dueLine(task);
+  if (due) words.append(el('p', 'row-due', due));
   const step = store.stepOf(task);
   if (again) words.append(el('p', 'row-step', 'Already on your list.'));
   else if (step !== task.title) words.append(el('p', 'row-step', `First: ${step}`));
@@ -181,11 +183,13 @@ async function send(blob, mine) {
   if (mine !== turn) return;
   // The words came through but not the list: make it here, so nothing said is lost.
   if (answer.failed && heard) {
-    take({ tasks: listed(null, heard) }, heard);
+    const ask = questionIn(heard);
+    take(ask ? { ask } : { tasks: listed(null, heard), limit: answer.limit, failed: true }, heard);
     return;
   }
   if (answer.failed) {
-    const line = answer.limit ? 'No more talking today. You can still type.' : 'Didn’t catch that. Type it here instead.';
+    const back = typeof answer.limit === 'string' ? `, back ${sayTime(answer.limit)}` : '';
+    const line = answer.limit ? `No more talking today${back}. You can still type.` : 'Didn’t catch that. Type it here instead.';
     if (!made.length) { toType(line); return; }
     $('voice-line').textContent = line;
     circle('rest');
@@ -199,9 +203,22 @@ function summary(count, first) {
   return count === 1 ? 'Got it. Your first step is ready.' : `Got ${count}. Start with ${first}.`;
 }
 
+// Answers a question, about your list or in general, without adding anything.
+async function answerOnly(line, audio, talked) {
+  lastReply = { text: line, audio };
+  if (made.length) view('list', 'Your list', line);
+  else if (talked) view('talk', 'Atlas', line);
+  else { toType(line); $('voice-text').value = ''; }
+  announce(line);
+  const mine = turn;
+  const seen = () => document.visibilityState === 'visible';
+  if (talked && spoken() && seen()) await hear();
+  if (talked && mine === turn && seen() && screenName() === 'voice' && canTalk()) startTurn();
+}
+
 // Puts the tasks on the list, unless the words sound like someone in danger. After a spoken
 // turn it listens again once the answer has been said.
-async function take({ care, tasks = [], reply, audio }, heard, talked = false) {
+async function take({ care, ask, tasks = [], reply, audio, limit, failed }, heard, talked = false) {
   if (care || inCrisis(heard) || tasks.some((task) => inCrisis(task.title))) {
     hush();
     toType('');
@@ -209,7 +226,15 @@ async function take({ care, tasks = [], reply, audio }, heard, talked = false) {
     showCare($('voice-form'), heard);
     return;
   }
-  const added = tasks.filter((task) => task.title?.trim()).map((task) => keepTask(task.title.trim().slice(0, 120), task.step, task.minutes, task.at));
+  if (ask) {
+    const mine = turn;
+    const line = answerFromList(ask);
+    const voice = talked && spoken() ? await sayAloud(line) : null;
+    if (mine === turn) await answerOnly(line, voice, talked);
+    return;
+  }
+  if (!tasks.length && reply && !failed) { await answerOnly(reply, audio, talked); return; }
+  const added = tasks.filter((task) => task.title?.trim()).map(keepTask);
   if (!added.length && made.length) {          // "that's all": keep the list and stop listening
     view('list', 'Your list', 'Nothing new. Start when ready.');
     announce($('voice-line').textContent);
@@ -224,7 +249,7 @@ async function take({ care, tasks = [], reply, audio }, heard, talked = false) {
   $('voice-list').replaceChildren(...made.map(card));
   $('voice-text').value = '';
   const timed = added.find((entry) => entry.at);
-  const said = reply || summary(made.length, made[0].task.title);
+  const said = reply || `${summary(made.length, made[0].task.title)}${missed({ limit, failed })}`;
   lastReply = { text: !reply && timed ? `${said} Reminder ${sayTime(timed.at)}.` : said, audio };
   view('list', 'Your list', lastReply.text);
   announce(lastReply.text);
@@ -250,6 +275,7 @@ async function typed(event) {
   const text = $('voice-text').value.trim();
   if (!text) { needWords($('voice-text')); return; }
   if (inCrisis(text)) { showCare($('voice-form'), text); return; }      // never sent, never kept
+  if (questionIn(text)) { hush(); take({ ask: questionIn(text) }, text); return; }
   hush();
   const mine = turn;
   unlockVoice();

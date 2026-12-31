@@ -1,8 +1,8 @@
 // Talking to Supabase: signing in, and sending requests as the signed-in person.
 // Plain fetch, so there's no library to download.
 
-import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=29';
-import { prefs } from './store.js?v=29';
+import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=30';
+import { prefs } from './store.js?v=30';
 
 export const isSetUp = Boolean(SUPABASE_URL && SUPABASE_KEY);
 export const account = () => prefs.get('auth')?.user ?? null;
@@ -35,7 +35,7 @@ async function request(path, { method = 'POST', body, token, headers, timeout = 
   let data = null;
   try { data = await response.json(); } catch { /* some replies are empty */ }
   if (!response.ok) {
-    throw new CloudError(response.status, data?.error_code ?? data?.code, data?.msg ?? data?.message);
+    throw Object.assign(new CloudError(response.status, data?.error_code ?? data?.code, data?.msg ?? data?.message), { data });
   }
   return data;
 }

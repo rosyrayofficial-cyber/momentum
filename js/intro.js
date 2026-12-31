@@ -1,14 +1,14 @@
 // The first visit: two screens on what it does, then one real task and its first step.
 // Every way out is remembered, so it shows once.
 
-import { $, defineScreen, needWords, screenName, setTone, show, whenBackOnIntro } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { SESSION_MINUTES } from './timer.js?v=29';
-import { keepTask } from './capture.js?v=29';
-import { atSmallest, makeSmaller } from './now.js?v=29';
-import { startFocus } from './focus.js?v=29';
-import { openAccount } from './account.js?v=29';
-import { clearCare, inCrisis, showCare } from './care.js?v=29';
+import { $, defineScreen, needWords, screenName, setTone, show, whenBackOnIntro } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { SESSION_MINUTES } from './timer.js?v=30';
+import { keepTask } from './capture.js?v=30';
+import { atSmallest, makeSmaller } from './now.js?v=30';
+import { startFocus } from './focus.js?v=30';
+import { openAccount } from './account.js?v=30';
+import { clearCare, inCrisis, showCare } from './care.js?v=30';
 
 let page = 1;
 let task = null;
@@ -57,7 +57,7 @@ function submit(event) {
   const title = $('intro-input').value.trim();
   if (!title) { needWords($('intro-input')); return; }
   if (inCrisis(title)) { showCare($('intro-form'), title); return; }
-  task = keepTask(title).task;
+  task = keepTask({ title }).task;
   store.makeCurrent(task);
   go(4);
 }

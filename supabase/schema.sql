@@ -67,6 +67,8 @@ alter table public.tasks add column if not exists substeps jsonb;   -- [{"text":
 alter table public.tasks add column if not exists want text;        -- something enjoyed only during this task
 alter table public.tasks add column if not exists remind_at timestamptz;   -- when to remind, if asked
 create index if not exists tasks_remind on public.tasks (remind_at) where status = 'open' and remind_at is not null;
+alter table public.tasks add column if not exists repeat_rule text;          -- daily, weekdays, weekly, monthly
+alter table public.tasks drop column if exists draft;                       -- never used: drafts stay on the phone
 
 create index if not exists tasks_sync on public.tasks (user_id, synced_at);
 create index if not exists sessions_sync on public.sessions (user_id, synced_at);
@@ -79,7 +81,8 @@ declare item record;
 begin
   for item in select * from (values
     ('tasks', 'tasks_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000
-      and coalesce(octet_length(substeps::text), 0) <= 16000 and coalesce(char_length(want), 0) <= 200'),
+      and coalesce(octet_length(substeps::text), 0) <= 16000 and coalesce(char_length(want), 0) <= 200
+      and (repeat_rule is null or repeat_rule in (''daily'', ''weekdays'', ''weekly'', ''monthly''))'),
     ('sessions', 'sessions_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000
       and coalesce(char_length(stuck_reason), 0) <= 40 and coalesce(char_length(cue_used), 0) <= 500
       and coalesce(char_length(theme), 0) <= 20 and coalesce(char_length(time_of_day), 0) <= 20
@@ -207,6 +210,13 @@ create table if not exists public.ai_requests (
   created_at timestamptz not null default now()
 );
 create index if not exists ai_requests_recent on public.ai_requests (user_id, created_at);
+-- The log outlives a deleted account for a day, so deleting and signing up again doesn't reset the
+-- daily limit. All that stays is a scrambled form of the email address, erased after two days.
+alter table public.ai_requests add column if not exists email_hash text;
+alter table public.ai_requests alter column user_id drop not null;
+alter table public.ai_requests drop constraint if exists ai_requests_user_id_fkey;
+alter table public.ai_requests add constraint ai_requests_user_id_fkey foreign key (user_id) references auth.users (id) on delete set null;
+create index if not exists ai_requests_email on public.ai_requests (email_hash, created_at) where email_hash is not null;
 
 alter table public.ai_requests enable row level security;
 drop policy if exists own_rows on public.ai_requests;
@@ -217,22 +227,26 @@ revoke all on public.ai_requests from anon, authenticated;
 -- daily limit can't be dodged or filled with made-up rows.
 grant select on public.ai_requests to authenticated;
 
--- Takes one of today's places before the AI is asked, so calls made at the same
--- moment can't all slip under the limit. 50 a day per person, 500 for everyone together.
+-- Takes one of today's places before the AI is asked, so calls made at the same moment can't all
+-- slip under the limit. 150 a day per person; the overall ceiling only stops a runaway, the real
+-- money limit is the prepaid credit at the AI company.
 create or replace function public.ai_reserve(provider text, model text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := (select auth.uid());
+  who text;
   request_id uuid;
 begin
   if me is null then return null; end if;
+  select md5(lower(u.email)) into who from auth.users u where u.id = me;
   perform pg_advisory_xact_lock(hashtext('momentum.ai'));
-  if (select count(*) from public.ai_requests r where r.user_id = me and r.created_at > now() - interval '24 hours') >= 50
-     or (select count(*) from public.ai_requests r where r.created_at > now() - interval '24 hours') >= 500 then
+  update public.ai_requests r set email_hash = null where r.email_hash is not null and r.created_at < now() - interval '2 days';
+  if (select count(*) from public.ai_requests r where (r.user_id = me or r.email_hash = who) and r.created_at > now() - interval '24 hours') >= 150
+     or (select count(*) from public.ai_requests r where r.created_at > now() - interval '24 hours') >= 20000 then
     return null;
   end if;
-  insert into public.ai_requests (user_id, kind, provider, model, latency_ms, status)
-  values (me, 'shrink', provider, model, 0, 'asked') returning id into request_id;
+  insert into public.ai_requests (user_id, email_hash, kind, provider, model, latency_ms, status)
+  values (me, who, 'shrink', provider, model, 0, 'asked') returning id into request_id;
   return request_id;
 end $$;
 

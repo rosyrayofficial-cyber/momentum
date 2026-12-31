@@ -1,16 +1,16 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { aiState, talk } from './ai.js?v=29';
-import { keepTask, listed } from './capture.js?v=29';
-import { readTasks, sayTime } from './when.js?v=29';
-import { pushState } from './push.js?v=29';
-import { offerReminders } from './reminders.js?v=29';
-import { openVoice } from './voice.js?v=29';
-import { careBox, inCrisis } from './care.js?v=29';
-import { deletePending, offerUndo } from './undo.js?v=29';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { aiState, talk } from './ai.js?v=30';
+import { answerFromList, keepTask, listed, missed, questionIn, upgrade } from './capture.js?v=30';
+import { readTasks, sayTime } from './when.js?v=30';
+import { pushState } from './push.js?v=30';
+import { offerReminders } from './reminders.js?v=30';
+import { openVoice } from './lazy.js?v=30';
+import { careBox, inCrisis } from './care.js?v=30';
+import { deletePending, offerUndo } from './undo.js?v=30';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -26,6 +26,12 @@ function respond(where, text) {
   refresh();
 }
 
+// Said when the plan lands after the list was written, so the changed step doesn't surprise.
+function planArrived(where) {
+  if (answer?.where === where) respond(where, 'Here’s the plan.');
+  else refresh();
+}
+
 // The circle listens while the field is empty, and sends once there are words.
 function paint(form) {
   const words = Boolean(form.querySelector('input').value.trim());
@@ -34,7 +40,7 @@ function paint(form) {
 }
 
 const SLOW = Symbol();          // capture is never held up by the AI for longer than this
-const PATIENCE = 4_000;
+const PATIENCE = 4_000;          // after this the phone writes the list, and the AI's plan catches up
 
 // Someone may be in danger. Nothing is kept, and where to get help is shown, even if they have
 // moved to another screen since.
@@ -49,10 +55,25 @@ function care(where, text, added = []) {
 
 const danger = (answer) => answer.care || answer.tasks?.some((task) => inCrisis(task.title ?? ''));
 
+// A question about your own list is answered from this phone. It is never a task.
+function answerQuestion(form, ask) {
+  const field = form.querySelector('input');
+  let where = WHERE[form.id];
+  const line = answerFromList(ask);
+  field.value = '';
+  paint(form);
+  if (ask === 'list' && where === 'now') { show('tasks'); where = 'tasks'; }
+  respond(where, line);
+  announce(line);
+  field.blur();
+}
+
 async function send(form, text) {
   const where = WHERE[form.id];
   const field = form.querySelector('input');
   if (inCrisis(text)) { careBox($(`${where}-care`), text); field.blur(); return; }       // never a task, never sent
+  const question = questionIn(text);
+  if (question) { answerQuestion(form, question); return; }
 
   busy = true;
   field.readOnly = true;
@@ -72,12 +93,21 @@ async function send(form, text) {
   const late = heard === SLOW;
   // The AI may read danger in words the phone's own check missed.
   if (heard && !late && danger(heard)) { care(where, text); return; }
+  if (heard && !late && heard.ask) { answerQuestion(form, heard.ask); return; }
   const tasks = listed(late ? null : heard, text);
 
   const hadTasks = Boolean(store.currentTask());
   const added = keepAll(tasks);
-  if (late) asked.then((answer) => { if (danger(answer)) care(where, text, added); });
-  if (!added.length) { respond(where, 'No task in that. Tell me one thing.'); return; }      // the words stay in the field
+  if (late) asked.then((late) => { if (danger(late)) care(where, text, added); else if (upgrade(added, late)) planArrived(where); });
+  if (!added.length) {
+    // A general question gets its answer. Otherwise the words stay in the field.
+    const answered = !late && heard?.reply && !heard.failed;
+    if (answered) { field.value = ''; paint(form); }
+    const line = answered ? heard.reply : 'No task in that. Tell me one thing.';
+    respond(where, line);
+    announce(line);
+    return;
+  }
   field.value = '';
   paint(form);
   const fresh = added.filter((entry) => !entry.again);
@@ -87,9 +117,9 @@ async function send(form, text) {
   const time = !timed ? '' : on ? `Reminder ${sayTime(timed.at)}.` : `Noted for ${sayTime(timed.at)}. Reminders are off.`;
   const got = count === 1 ? 'Got it.' : `Got ${count}.`;
   const more = count === 1 ? 'Added' : `Added ${count}`;
-  const line = !count ? time || 'Already on your list.'
+  const line = (!count ? time || 'Already on your list.'
     : !hadTasks ? `${got} ${time || (count === 1 ? 'Start here.' : 'Start with this.')}`
-      : time ? `${more}. ${time}` : `${more} to your list.`;
+      : time ? `${more}. ${time}` : `${more} to your list.`) + (count && !late ? missed(heard) : '');
   respond(where, line);
   announce(line);
   // A delete that can still be undone keeps its Undo: what was just added is easy to remove.
@@ -103,8 +133,7 @@ async function send(form, text) {
   if (timed && !on && where === screenName()) offerReminders();
 }
 
-const keepAll = (tasks) => tasks.filter((task) => task.title?.trim())
-  .map((task) => keepTask(task.title.trim().slice(0, 120), task.step, task.minutes, task.at));
+const keepAll = (tasks) => tasks.filter((task) => task.title?.trim()).map(keepTask);
 
 // Words that were sent as the app closed are added now.
 export function recoverTold() {

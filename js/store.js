@@ -1,8 +1,12 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=29';
-import { byNext, picked, previousOf } from './core.js?v=29';
+import * as db from './db.js?v=30';
+import { byNext, picked, previousOf, waitsForLater } from './core.js?v=30';
+import { nextTime } from './when.js?v=30';
+
+export { waitsForLater };
+
 
 const tables = { tasks: [], sessions: [], parked_thoughts: [] };
 let onSaveError = () => {};
@@ -82,10 +86,10 @@ const save = (table, record) => db.put(table, record).then(() => tell('data')).c
 
 let lastMade = 0;          // several made at once (a spoken list) must keep their order
 
-function create(table, fields) {
+function create(table, fields, id = crypto.randomUUID()) {
   lastMade = Math.max(Date.now(), lastMade + 1);
   const record = {
-    id: crypto.randomUUID(),
+    id,
     created_at: new Date(lastMade).toISOString(),
     device_id: deviceId(),
     field_times: {},
@@ -108,9 +112,41 @@ export function addTask(title) {
     title, notes: '', deadline: null, priority: 0, status: 'open',
     first_step: null, size_estimate: null, frozen_step: null,
     cue: null, if_then_plan: null, frozen_count: 0, queue_at: Date.now(), substeps: null, want: null, remind_at: null,
+    repeat_rule: null,
   });
 }
 export const updateTask = (task, fields) => change('tasks', task, fields);
+
+// An id worked out from another one, so two phones that finish the same repeating task make the
+// same next one instead of two.
+function idAfter(id) {
+  let hex = '';
+  for (let seed = 1; seed <= 4; seed++) {
+    let hash = 2166136261 ^ seed;
+    for (const letter of `${seed}:${id}`) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619);
+    hex += (hash >>> 0).toString(16).padStart(8, '0');
+  }
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+// A finished task that repeats comes back, ready for its next time. Gives a way to take that back.
+export function repeatTask(task, now = new Date()) {
+  if (!task.repeat_rule || !task.title) return () => {};
+  const id = idAfter(task.id);
+  const existing = findTask(id);
+  if (existing?.title) return () => {};          // already made, here or on another phone
+  const at = task.remind_at ? nextTime(task.remind_at, task.repeat_rule, now) : null;
+  const dueDay = task.deadline ?? (at ? null : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59));
+  const steps = task.substeps?.map((step) => ({ ...step, done: false })) ?? null;
+  const fields = {
+    title: task.title, notes: task.notes ?? '', status: 'open', priority: 0, frozen_step: null, frozen_count: 0,
+    substeps: steps, first_step: steps?.[0]?.text ?? task.first_step, size_estimate: steps?.[0]?.minutes ?? task.size_estimate,
+    remind_at: at?.toISOString() ?? null, deadline: dueDay ? nextTime(dueDay, task.repeat_rule, now).toISOString() : null,
+    repeat_rule: task.repeat_rule, cue: null, if_then_plan: null, want: null, queue_at: Date.now(),
+  };
+  const next = existing ? change('tasks', existing, fields) : create('tasks', { ...fields }, id);
+  return () => change('tasks', next, { status: 'done', ...ERASED.tasks });
+}
 
 // Makes a change and gives back a function that undoes exactly that change.
 function reversibly(table, record, fields) {

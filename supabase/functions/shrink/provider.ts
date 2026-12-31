@@ -48,11 +48,12 @@ export const PROVIDERS: Record<string, Provider> = {
   // Vercel AI Gateway: for where Groq can't be signed up to.
   vercel: {
     keyName: 'AI_GATEWAY_API_KEY',
-    model: 'openai/gpt-oss-120b',           // the 20b model got lost part-way through a task
+    model: 'anthropic/claude-haiku-5.5',    // tested against gpt-oss-120b: right dates, no invented facts; same price
     send: chat('https://ai-gateway.vercel.sh/v1/chat/completions', (model, prompt) => ({
       max_tokens: prompt.maxTokens ?? 1500,
       // Ask for the fastest host of this model first, with little "thinking": someone is waiting.
       ...(model.startsWith('openai/gpt-oss') && { reasoning: { effort: 'low' }, providerOptions: { gateway: { order: ['groq'] } } }),
+      ...(model.startsWith('anthropic/') && { reasoning_effort: 'low' }),
     })),
   },
 };
@@ -81,8 +82,9 @@ const gateway = async (kind: 'transcription' | 'speech', model: string, body: un
   return { status: 200, data: await response.json() };
 };
 
+// Mistral's: tested on iPhone (mp4) and Chrome (webm) recordings, English and Dutch.
 export async function transcribe(audio: string, mediaType: string, options: { key: string; signal: AbortSignal }) {
-  const { status, data } = await gateway('transcription', 'openai/gpt-4o-mini-transcribe', { audio, mediaType }, options);
+  const { status, data } = await gateway('transcription', 'mistral/voxtral-mini-transcribe-3.1', { audio, mediaType }, options);
   return { status, text: typeof data?.text === 'string' ? data.text : '' };
 }
 

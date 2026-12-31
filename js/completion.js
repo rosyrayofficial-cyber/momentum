@@ -1,8 +1,8 @@
 // The moment a step is done: one clean ring spreads from the timer, and two words. It lasts a
 // second and a half and never blocks a tap.
 
-import { el } from './ui.js?v=29';
-import { play } from './sound.js?v=29';
+import { el } from './ui.js?v=30';
+import { play } from './sound.js?v=30';
 
 const LASTS = 1500;
 let showing = null;

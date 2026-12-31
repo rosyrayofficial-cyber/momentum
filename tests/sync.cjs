@@ -201,7 +201,8 @@ async function add(page, title) {
   await page.waitForTimeout(370);
 }
 // What the AI sends back for typed or spoken words.
-const listed = (title, step = null, minutes = 1) => ({ care: false, reply: '', tasks: [{ title, step, minutes }] });
+const told = (title, step = null, minutes = 1) => ({ title, at: null, due: null, repeat: null, steps: step ? [{ text: step, minutes }] : [] });
+const listed = (title, step = null, minutes = 1) => ({ care: false, ask: null, reply: '', tasks: [told(title, step, minutes)] });
 // The brief's limit: an edit on one device appears on the other within 10 seconds.
 const within10s = (page, selector, expected) => page.waitForFunction(
   ([s, t]) => document.querySelector(s)?.textContent === t, [selector, expected], { timeout: 10_000 });
@@ -441,8 +442,8 @@ test('Start over clears the account\'s tasks, keeps you signed in, and touches n
   assert.ok(await a.evaluate(() => localStorage.getItem('momentum.auth')));
 });
 
-const VOICE = { care: false, reply: 'I wrote down two things. Start with your room.',
-  tasks: [{ title: 'clean my room.', step: 'Pick one thing off the floor.', minutes: 1 }, { title: 'Email Sam', step: 'Work on the email.', minutes: 9 }] };
+const VOICE = { care: false, ask: null, reply: 'I wrote down two things. Start with your room.',
+  tasks: [told('clean my room.', 'Pick one thing off the floor.'), told('Email Sam', 'Work on the email.', 9)] };
 
 test('AI: what you tell Atlas is saved with the suggested step, and only those words are sent', async () => {
   const a = await phone();
@@ -471,9 +472,8 @@ test('AI: what you tell Atlas is saved with the suggested step, and only those w
 test('AI: the next step is asked for while this one is being done, with only this task\'s steps', async () => {
   const a = await phone();
   await signedIn(a, 'chain@test.dev', { create: true });
-  ai.answer = () => 500;
+  ai.answer = () => 500;                              // no plan: the first step is the phone's own
   await add(a, 'Private other task');
-  ai.answer = () => listed('Write the report', 'Open the file.');
   await add(a, 'Write the report');
   await settled(a);
   await onTasks(a, 'Do this one: Write the report');
@@ -482,7 +482,7 @@ test('AI: the next step is asked for while this one is being done, with only thi
   await a.press('#start', 'Enter');
   await a.waitForTimeout(400);
   assert.equal(ai.calls.length, 1);                  // ready before "Done" is tapped
-  assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report\nAlready done, in order:\n- Open the file.');
+  assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report\nAlready done, in order:\n- Open the document and type the title.');
   ai.answer = () => ({ step: 'Write one line.', minutes: 1 });
   await a.tap('#step-done');
   await a.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Type one heading.');
@@ -499,7 +499,7 @@ test('AI: the Vercel setting sends to Vercel with its own key', async () => {
   await add(a, 'Write the report');
   assert.equal(ai.calls[0].url, 'https://ai-gateway.vercel.sh/v1/chat/completions');
   assert.equal(ai.calls[0].key, 'Bearer test-gateway-key');
-  assert.equal(ai.calls[0].sent.model, 'openai/gpt-oss-120b');
+  assert.equal(ai.calls[0].sent.model, 'anthropic/claude-haiku-5.5');
   delete ai.env.AI_PROVIDER;
 });
 
@@ -508,7 +508,7 @@ test('AI: bad answers, rate limits and errors fall back to a standard step', asy
   await signedIn(a, 'bad@test.dev', { create: true });
   // A step asked for on its own, as the timer does for the next one.
   const token = tokenFor('bad@test.dev');
-  const bad = ['not json', { step: 'Work on the report.', minutes: 3 }, { step: 'This step has far too many words in it to pass.', minutes: 3 },
+  const bad = ['not json', { step: 'Work on the report.', minutes: 3 }, { step: 'This step has far too many words in it to ever pass here today.', minutes: 3 },
     { step: 'Open the file.', minutes: 45 }, {}, 429, 500];
   for (const answer of bad) {
     ai.answer = () => answer;
@@ -519,7 +519,7 @@ test('AI: bad answers, rate limits and errors fall back to a standard step', asy
   assert.equal(log, 'invalid,invalid,invalid,invalid,invalid,rate_limited,error_500');
 
   // And through the box.
-  const spoiled = ['not json', listed('Write the report 1', 'Work on the report.'), listed('Write the report 2', 'This step has far too many words in it to pass.'), {}, 429, 500];
+  const spoiled = ['not json', listed('Write the report 1', 'Work on the report.'), listed('Write the report 2', 'This step has far too many words in it to ever pass here today.'), {}, 429, 500];
   for (const [index, answer] of spoiled.entries()) {
     ai.answer = () => answer;
     await add(a, `Write the report ${index}`);
@@ -534,21 +534,35 @@ test('AI: bad answers, rate limits and errors fall back to a standard step', asy
 });
 
 // The brief: “Never block capture on the AI.”
-test('AI: a very slow answer doesn’t hold the task up, and never changes the step under the thumb', async () => {
+test('AI: a very slow answer doesn’t hold the task up; the plan lands later, never on the task being worked on', async () => {
   const a = await phone();
   await signedIn(a, 'slow@test.dev', { create: true });
-  ai.answer = () => listed('Write the report', 'Open the late suggestion.');
+  const PHONE_STEP = 'Open the document and type the title.';
+  const plan = (title) => ({ care: false, ask: null, reply: '', tasks: [{ title, at: null, due: null, repeat: null,
+    steps: [{ text: 'Write the first line.', minutes: 3 }, { text: 'Send it to them.', minutes: 2 }] }] });
+  const send = async (title) => {
+    ai.answer = () => plan(title);
+    await a.fill('#tell-now-text', title);
+    await a.press('#tell-now-text', 'Enter');
+    await a.waitForFunction(() => document.querySelector('#tell-now-text').value === '', null, { timeout: 6000 })
+      .catch(() => assert.fail('not on the list 6 s after Enter: it waits for the AI'));
+  };
   ai.delay = 8000;
   try {
-    await a.fill('#tell-now-text', 'Write the report');
-    await a.press('#tell-now-text', 'Enter');
-    await a.waitForFunction(() => document.querySelector('#card-title').textContent === 'Write the report', null, { timeout: 5000 })
-      .catch(() => assert.fail('not on the list 5 s after Enter: it waits for the AI'));
-    assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
-    await a.waitForTimeout(5000);
-    assert.equal(await a.locator('#card-step').innerText(), 'Open the document and type the title.');
+    await send('Write the report');
+    assert.equal(await a.locator('#card-step').innerText(), PHONE_STEP);
+    await a.waitForFunction(() => document.querySelector('#card-step').textContent === 'Write the first line.', null, { timeout: 9000 });
+    assert.equal(await a.locator('#atlas-line').innerText(), 'Here’s the plan.');
+
+    await send('Write the plan');
+    await a.evaluate(async (release) => {
+      const store = await import(`./js/store.js?v=${release}`);
+      store.startSession(store.openTasks().find((task) => task.title === 'Write the plan'), 5);
+    }, RELEASE);
+    await a.waitForTimeout(6000);
+    assert.equal(await stepFor(a, 'Write the plan'), PHONE_STEP);
   } finally {
-    await a.waitForTimeout(4000);                       // let the late answer land before the next test
+    await a.waitForTimeout(1000);                       // let the late answer land before the next test
     ai.delay = 0;
   }
 });
@@ -619,7 +633,7 @@ test('AI: signed out gets a standard step and nothing is sent', async () => {
   assert.equal(ai.calls.length, 0);
 });
 
-test('AI: 50 a day per person; the log holds no task text and can’t be erased', async () => {
+test('AI: 150 a day per person; the log holds no task text and can’t be erased', async () => {
   psql(`insert into auth.users (email) values ('cap@test.dev'), ('nosy@test.dev')`);
   const token = tokenFor('cap@test.dev');
   ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
@@ -630,16 +644,30 @@ test('AI: 50 a day per person; the log holds no task text and can’t be erased'
   assert.deepEqual(await (await rest(tokenFor('nosy@test.dev'), 'GET')).json(), []);
   assert.ok((await rest(token, 'DELETE')).status >= 400);
   psql(`insert into public.ai_requests (user_id, kind, provider, model, latency_ms, status)
-        select '${userId('cap@test.dev')}', 'shrink', 'groq', 'm', 1, 'ok' from generate_series(1, 49)`);
+        select '${userId('cap@test.dev')}', 'shrink', 'groq', 'm', 1, 'ok' from generate_series(1, 149)`);
   assert.equal((await shrinkAs(token, { title: 'x' })).status, 429);
   assert.equal(ai.calls.length, 1);
+});
+
+test('AI: deleting an account and signing up again doesn’t reset the day’s limit', async () => {
+  psql(`insert into auth.users (email) values ('again@test.dev')`);
+  ai.answer = () => ({ step: 'Open the file.', minutes: 1 });
+  assert.equal((await shrinkAs(tokenFor('again@test.dev'), { title: 'x' })).status, 200);
+  psql(`insert into public.ai_requests (user_id, email_hash, kind, provider, model, latency_ms, status)
+        select user_id, email_hash, 'shrink', 'groq', 'm', 1, 'ok' from public.ai_requests, generate_series(1, 149)
+        where user_id = '${userId('again@test.dev')}'`);
+  psql(`delete from auth.users where email = 'again@test.dev'`);
+  psql(`insert into auth.users (email) values ('again@test.dev')`);
+  const answer = await shrinkAs(tokenFor('again@test.dev'), { title: 'x' });
+  assert.equal(answer.status, 429);
+  assert.equal((await answer.json()).error, 'daily_limit');       // the new account can't see the old rows, so no time is given
 });
 
 test('AI: calls made at the same moment can’t slip past the limit, and the log can’t be faked', async () => {
   psql(`insert into auth.users (email) values ('burst@test.dev')`);
   const token = tokenFor('burst@test.dev');
   psql(`insert into public.ai_requests (user_id, kind, provider, model, latency_ms, status)
-        select '${userId('burst@test.dev')}', 'shrink', 'groq', 'm', 1, 'ok' from generate_series(1, 45)`);
+        select '${userId('burst@test.dev')}', 'shrink', 'groq', 'm', 1, 'ok' from generate_series(1, 145)`);
   const statuses = await Promise.all(Array.from({ length: 20 }, () => shrinkAs(token, { title: 'x' }).then((r) => r.status)));
   assert.equal(statuses.filter((status) => status === 429).length, 15, statuses.join());
   const fake = await fetch(`${origin}/api/rest/v1/ai_requests`, {

@@ -20,7 +20,7 @@ def release(number):
     edit(ROOT / 'sw.js', r"momentum-\d+'", f"momentum-{number}'")
     edit(ROOT / 'js' / 'version.js', r'VERSION = \d+', f'VERSION = {number}')
     for file in (ROOT / 'js').glob('*.js'):
-        edit(file, r"(\bfrom\s+|\bimport\s+)'(\./[\w-]+\.js)(\?v=\d+)?'", rf"\1'\2?v={number}'")
+        edit(file, r"(\bfrom\s+|\bimport\s+|\bimport\()'(\./[\w-]+\.js)(\?v=\d+)?'", rf"\1'\2?v={number}'")
     edit(ROOT / 'index.html', r'\b(href|src)="((?:js|css)/[\w-]+\.(?:js|css))(\?v=\d+)?"', rf'\1="\2?v={number}"')
 
 

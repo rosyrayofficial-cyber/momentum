@@ -35,7 +35,7 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - **Helper, not judge.** Never make anyone feel like a procrastinator. Simple and clear.
 - **Atlas is the app** (29 December 2026): Atlas speaks on Home above the next step, and a "Tell
   Atlas" box with an orange microphone sits under it (and on Tasks). Bottom bar: Home, Tasks, You.
-  No date, no Focus tab, no coach screen, plan, streak, badges or "how did it go?" questions.
+  No date, no Focus tab, no coach screen, plan, badges or "how did it go?" questions.
 - **Atlas's character:** the straight talker: very brief and direct, like a chief of staff ("Open a
   new email." "Done. Next one." "Write one line. Fix it later."). No small talk, never shaming.
 - **Icon:** Atlas's face, the glowing orange circle on black. No eyes, no mascot.
@@ -54,6 +54,12 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - The step chain ("Done, next step") was approved, with a small moment per step, a celebration per
   task and sounds (`docs/reward-system.md`; its mountain art went with "Celestial").
 - One look only. No dark theme (black is only the talking screen and the finished card).
+- **Review fixes** (31 December 2026, table at the end of `docs/plan.md`): Revolut's layout and motion
+  (light grey page, white cards, thin grey outlines, round buttons); a gentle streak with two
+  forgiven rest days a week and no loss messages; no sharing; built for everybody, founders first;
+  new messages (timer finished, check back, one Monday message after 3 quiet days); big drafts ask up
+  to three things first; €7.99 a month or €59 a year, nothing charged yet; promise: "I only look at
+  your tasks if you ask me to fix a problem".
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 
@@ -67,6 +73,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - Commit straight to `main`.
 - Whenever an app file changes: `python3 tools/version.py N` (the next number), and list new files in
   `sw.js`. It numbers every code and style address; without that an iPhone can show an empty page.
+- `docs/review-fixes.md` lists every problem from the 31 December review and where each stands.
+  Keep it true.
 - `npm test`, `npm run test:sync` (needs Postgres and PostgREST), and `npm run test:safari` before
   publishing (needs `webkit2gtk-driver` and `xvfb`): updating is only safe if this passes.
 - Never say a test passed on a real phone unless the owner ran it.

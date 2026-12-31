@@ -649,7 +649,7 @@ test('Talking, signed in: the recording becomes a list with a calm answer', asyn
   assert.equal(await text(page, '#voice-line'), 'I wrote down two things. Start with your room.');
   assert.equal(await page.evaluate(() => window.micStopped), true, 'the microphone is let go');
   assert.equal(await micsOpen(page), 0);
-  assert.deepEqual(Object.keys(page.sent[0]).sort(), ['audio', 'mode', 'now', 'speak', 'type']);       // "now" is the time, for reminders
+  assert.deepEqual(Object.keys(page.sent[0]).sort(), ['audio', 'mode', 'now', 'speak', 'type', 'v']);       // "now" is the time, for reminders
   assert.deepEqual(await page.evaluate(() => window.spoken), ['I wrote down two things. Start with your room.']);
   const tasks = await stored(page, 'tasks');
   assert.equal(tasks.find((task) => task.title === 'Clean my room').first_step, 'Pick one thing off the floor.');
@@ -1106,7 +1106,7 @@ test('Built-in first steps fit the task, in English and Dutch', async () => {
     'Book train tickets': 'Open the booking app or website.', 'Finish the book': 'Open it and read one paragraph.',
     'Write the book report': 'Open the document and type the title.', 'Belastingaangifte': 'Open your tax website.',
     'Scriptie schrijven': 'Open the document and type the title.', 'Go to the gym': 'Put your gym clothes on.',
-    'It was a long week': 'Put what you need within reach.', 'Text the landlord': 'Open the message and type “Hi”.',
+    'It was a long week': 'Write down the very first thing.', 'Text the landlord': 'Open the message and type “Hi”.',
   };
   for (const [title, step] of Object.entries(cases)) assert.equal(shrink(title).step, step, title);
   for (const title of Object.keys(cases)) {
@@ -1137,11 +1137,14 @@ test('Template steps follow the rules: 7 words or fewer', async () => {
 
 test('The offline copy lists every file, and JavaScript is under 80 KB', async () => {
   const list = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  let size = 0;
-  for (const file of fs.readdirSync(path.join(ROOT, 'js'))) {
-    assert.ok(list.includes(`'js/${file}'`), `${file} is missing from sw.js`);
-    size += zlib.gzipSync(fs.readFileSync(path.join(ROOT, 'js', file))).length;
+  for (const file of fs.readdirSync(path.join(ROOT, 'js'))) assert.ok(list.includes(`'js/${file}'`), `${file} is missing from sw.js`);
+  // What the first screen waits for: the page's scripts and everything they import up front.
+  const first = new Set([...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script[^>]*src="js\/([\w-]+\.js)/g)].map((m) => m[1]));
+  for (const file of first) {
+    for (const [, next] of fs.readFileSync(path.join(ROOT, 'js', file), 'utf8').matchAll(/^import\s[^;]*?from\s+'\.\/([\w-]+\.js)/gm)) first.add(next);
   }
+  assert.ok(first.size > 15);
+  const size = [...first].reduce((sum, file) => sum + zlib.gzipSync(fs.readFileSync(path.join(ROOT, 'js', file))).length, 0);
   assert.ok(size < 80 * 1024);
   for (const [, file] of list.matchAll(/'((?:js|css|fonts|icons|public)\/[^']+)'/g)) assert.ok(fs.existsSync(path.join(ROOT, file)), `sw.js lists ${file}, which is gone`);
   console.log(`      JavaScript: ${(size / 1024).toFixed(1)} KB compressed`);
@@ -1365,7 +1368,7 @@ test('Help: the AI asks first; a typed answer gets a draft to copy or open in em
   const step = await page.textContent('#card-step');
   assert.equal(await text(page, '#help-heading'), 'Email Sam');
   assert.equal(await text(page, '#help-step'), `Step: ${step}`);
-  assert.deepEqual(page.sent, [{ mode: 'help', title: 'Email Sam', step, history: [] }]);
+  assert.deepEqual(page.sent, [{ v: 2, mode: 'help', title: 'Email Sam', step, history: [] }]);
   assert.equal(await page.getAttribute('#help-text', 'placeholder'), 'Your answer');
   assert.equal(await page.isVisible('#help-retry'), false);
   assert.equal(await page.locator('#help-chat .draft').count(), 0);
@@ -1940,7 +1943,7 @@ test('Help, hands-free: the recording goes with the chat, the answer is said alo
   await page.tap('#help-turn');
   await page.waitForFunction(() => window.mics.length === 2);
   assert.ok(page.sent[1].audio);
-  assert.deepEqual(page.sent[1], { mode: 'help', title: 'Email Sam', step: await page.textContent('#card-step'),
+  assert.deepEqual(page.sent[1], { v: 2, mode: 'help', title: 'Email Sam', step: await page.textContent('#card-step'),
     history: [{ from: 'ai', text: QUESTION }], audio: page.sent[1].audio, type: 'audio/mp4', speak: true });
   assert.deepEqual(await page.evaluate(() => window.spoken), ['What day?']);
   assert.equal(await micsOpen(page), 1);
@@ -2062,7 +2065,7 @@ test('Typed words are never read aloud; only talking is', async () => {
   await page.tap('#voice-form button[type=submit]');
   await page.waitForSelector('#voice-list li');
   await page.waitForTimeout(500);
-  assert.deepEqual(page.sent.map(({ now, ...rest }) => rest), [{ mode: 'voice', text: 'clean my room and email sam', speak: false }]);
+  assert.deepEqual(page.sent.map(({ now, ...rest }) => rest), [{ v: 2, mode: 'voice', text: 'clean my room and email sam', speak: false }]);
   assert.deepEqual(await page.evaluate(() => window.spoken), []);
   assert.equal(await micsOpen(page), 0);
   assert.equal(await page.evaluate(() => window.mics.length), 1, 'and it doesn’t start listening again');
@@ -2186,7 +2189,7 @@ test('Tell Atlas, signed in: only the words go to the AI, its list and steps are
   await until(() => page.sent.length === 1);
   const { now, ...asked } = page.sent[0];             // the time, so it can set reminders
   assert.match(now, /^[A-Z][a-z]+day \d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-  assert.deepEqual(asked, { mode: 'voice', text: 'clean my room and email sam', speak: false });
+  assert.deepEqual(asked, { v: 2, mode: 'voice', text: 'clean my room and email sam', speak: false });
   assert.equal(await atlas(page), 'One moment.');
   await page.press('#tell-now-text', 'Enter');
   await page.waitForTimeout(200);
@@ -2496,14 +2499,14 @@ test('Reminders: a typed time is kept and said honestly; turning them on asks ab
   const page = await remindPhone();
   await say(page, 'call mum at 5');
   await page.waitForSelector('#sheet-reminders[open]');
-  assert.equal(await text(page, '#atlas-line'), 'Got it. Noted for today 17:00. Reminders are off.');
+  assert.equal(await text(page, '#atlas-line'), 'Got it. Noted for today 17:00. Reminders are off. Atlas is offline, so steps are simple.');
   assert.equal(await text(page, '#card-title'), 'Call mum');
   await page.tap('#reminders-yes');
   await page.waitForSelector('#sheet-morning[open]');
   await page.tap('#morning-skip');
   assert.deepEqual(page.saves().map((body) => [body.p_morning, body.p_show, body.p_nudge]), [[null, true, true]]);
   await say(page, 'email Sam at 6');
-  await page.waitForFunction(() => document.querySelector('#atlas-line').textContent === 'Added. Reminder today 18:00.');
+  await page.waitForFunction(() => document.querySelector('#atlas-line').textContent === 'Added. Reminder today 18:00. Atlas is offline, so steps are simple.');
   assert.equal(await page.isVisible('#sheet-reminders'), false);
   await openScreen(page, 'tasks');
   assert.match(await cardText(page, 'Email Sam'), /Reminder: today 18:00 /);
@@ -2577,6 +2580,92 @@ test('Reminders: a tapped one opens its task, and signing out takes this phone o
   await page.tap('#remind-off');
   await until(() => page.calls.some((call) => call.method === 'DELETE' && call.url.includes('push_subscriptions?endpoint=eq.')));
   await page.waitForSelector('#remind-open:not([hidden])');
+  return page;
+});
+
+// ---------- Release 30: plans, due days, repeats, questions ----------
+
+const PLAN = { text: 'finish my pitch deck by friday', reply: 'Got 1.', ask: null, tasks: [{
+  title: 'Finish my pitch deck', due: '2027-01-01', at: null, repeat: null, step: 'Write the problem in one sentence.', minutes: 10,
+  steps: [{ text: 'Write the problem in one sentence.', minutes: 10 }, { text: 'Read it through aloud.', minutes: 5 }],
+}] };
+
+test('Atlas’s plan: the due day shows, “Step 1 of 2”, and the last step ends the task', async () => {
+  const page = await signedInPhone(() => PLAN, { clock: true, locale: 'en-GB' });
+  await add(page, 'Buy milk');
+  await say(page, 'finish my pitch deck by friday');
+  await page.waitForFunction(() => document.querySelector('#card-title').textContent === 'Finish my pitch deck');
+  assert.equal(await text(page, '#card-step'), 'Write the problem in one sentence.');
+  assert.equal(await text(page, '#card-count'), 'Step 1 of 2');
+  assert.equal(await text(page, '#card-due'), 'Due Fri', 'and what is due comes before what has no date');
+  await startTimer(page);
+  await page.tap('#step-done');
+  await page.waitForFunction(() => document.querySelector('#focus-lead').textContent === 'Step 2 of 2');
+  assert.equal(await text(page, '#focus-step'), 'Read it through aloud.');
+  await page.waitForTimeout(500);
+  await page.tap('#step-done');
+  await page.waitForSelector('#finish-yes', { state: 'visible' });
+  return page;
+});
+
+test('A question about your list is answered on the phone and never saved as a task', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await say(page, 'what should I do first today?');
+  assert.equal(await atlas(page), 'Do this first: Write the report.');
+  assert.equal(await page.inputValue('#tell-now-text'), '');
+  await say(page, 'wat moet ik eerst doen?');
+  assert.equal(await atlas(page), 'Do this first: Write the report.');
+  await page.waitForTimeout(150);
+  assert.deepEqual(await keptTitles(page), ['Write the report']);
+  return page;
+});
+
+test('Atlas answers a general question and adds nothing; a question it reads as about your list shows the list', async () => {
+  let answer = { text: 'x', tasks: [], ask: null, reply: 'Talk to the people already using it.' };
+  const page = await signedInPhone(() => answer);
+  await add(page, 'Write the report');
+  await say(page, 'how do I get more users?');
+  await page.waitForFunction(() => document.querySelector('#atlas-line').textContent === 'Talk to the people already using it.');
+  assert.equal(page.sent[0].v, 2);
+  answer = { text: 'x', tasks: [], ask: 'list', reply: '' };
+  await say(page, 'anything left for me this week?');
+  await page.waitForSelector('#screen-tasks:not([hidden])');
+  assert.equal(await text(page, '#tasks-note'), '1 on your list: Write the report.');
+  assert.deepEqual(await keptTitles(page), ['Write the report']);
+  return page;
+});
+
+test('A task that repeats comes back when it is finished, and Undo takes that back', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });
+  await say(page, 'write the investor update every monday at 9');
+  await page.waitForSelector('#sheet-reminders[open]');
+  await page.tap('#reminders-no');
+  await openScreen(page, 'tasks');
+  const card = () => cardText(page, 'Write the investor update');
+  assert.match(await card(), /Every Mon/);
+  assert.match(await card(), /Reminder: today 09:00/);
+  await page.getByRole('button', { name: 'Mark done: Write the investor update' }).tap();
+  await page.tap('#celebrate [data-close]');
+  assert.match(await card(), /Reminder: 4 Jan 09:00/);
+  await page.waitForTimeout(400);
+  await page.tap('#tasks-undo button');
+  await page.waitForTimeout(150);
+  assert.match(await card(), /Reminder: today 09:00/);
+  assert.deepEqual((await stored(page, 'tasks')).filter((task) => task.status === 'open').length, 1);
+  return page;
+});
+
+test('At the daily limit Atlas says when it is back, and the task is still saved', async () => {
+  const page = await phone({
+    init: [signedInAccount], clock: true, locale: 'en-GB',
+    server: (route) => (route.request().url().includes('/functions/v1/shrink')
+      ? route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'daily_limit', retry_at: '2026-12-29T09:30:00Z' }) })
+      : route.abort()),
+  });
+  await say(page, 'Write the report');
+  await page.waitForFunction(() => /Atlas is full for today, back tomorrow \d\d:\d\d\./.test(document.querySelector('#atlas-line').textContent));
+  assert.equal(await text(page, '#card-title'), 'Write the report');
   return page;
 });
 

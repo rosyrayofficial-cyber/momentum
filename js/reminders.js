@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { openAccount } from './account.js?v=29';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=29';
-import { sayTime } from './when.js?v=29';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { openAccount } from './account.js?v=30';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=30';
+import { sayDue, sayRepeat, sayTime } from './when.js?v=30';
 
 const WHY = {
   off: 'I’ll message you at the times you set, even when Atlas is closed.',
@@ -37,6 +37,10 @@ export function reminderLine(task) {
   if (!(Date.parse(task.remind_at) > Date.now())) return '';
   return `Reminder: ${sayTime(task.remind_at)}${pushState() === 'on' ? '' : ' (reminders are off)'}`;
 }
+
+// "Due Fri" and "Every Mon", for the cards. '' when there is neither.
+export const dueLine = (task) => [task.deadline && sayDue(task.deadline), task.repeat_rule && sayRepeat(task.repeat_rule, task.remind_at ?? task.deadline)]
+  .filter(Boolean).join(' · ');
 
 // ---------- Setting a time by hand ----------
 

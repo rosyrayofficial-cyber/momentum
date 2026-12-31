@@ -3,15 +3,16 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { aiState, helpWith } from './ai.js?v=29';
-import { openAccount } from './account.js?v=29';
-import { careBox, inCrisis } from './care.js?v=29';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=29';
-import { base64, canRecord, listen } from './listen.js?v=29';
-import { finishTask } from './celebration.js?v=29';
-import { allowSleep, keepAwake } from './wakelock.js?v=29';
+import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { aiState, helpWith } from './ai.js?v=30';
+import { openAccount } from './account.js?v=30';
+import { careBox, inCrisis } from './care.js?v=30';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=30';
+import { base64, canRecord, listen } from './listen.js?v=30';
+import { finishTask } from './celebration.js?v=30';
+import { sayTime } from './when.js?v=30';
+import { allowSleep, keepAwake } from './wakelock.js?v=30';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one
@@ -208,7 +209,8 @@ async function ask({ text = '', audio = '', type = '' } = {}) {
     return null;
   }
   if (answer.failed) {
-    trouble(id, answer.limit ? 'That’s all the help for today. It comes back tomorrow.' : 'That didn’t get through. Try again.');
+    const back = typeof answer.limit === 'string' ? `It’s back ${sayTime(answer.limit)}.` : 'It comes back tomorrow.';
+    trouble(id, answer.limit ? `That’s all the help for today. ${back}` : 'That didn’t get through. Try again.');
     // The words go back in the box, unless something new is being typed there.
     const words = said;
     if (here && words && !$('help-text').value) $('help-text').value = words;

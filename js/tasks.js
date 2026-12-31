@@ -1,11 +1,11 @@
 // Tasks: one card each, with what you can do with it written on buttons.
 
-import { $, announce, defineScreen, el, refresh, show } from './ui.js?v=29';
-import * as store from './store.js?v=29';
-import { finishTask } from './celebration.js?v=29';
-import { offerUndo } from './undo.js?v=29';
-import { reply } from './tell.js?v=29';
-import { openTimeSheet, reminderLine } from './reminders.js?v=29';
+import { $, announce, defineScreen, el, refresh, show } from './ui.js?v=30';
+import * as store from './store.js?v=30';
+import { finishTask } from './celebration.js?v=30';
+import { offerUndo } from './undo.js?v=30';
+import { reply } from './tell.js?v=30';
+import { dueLine, openTimeSheet, reminderLine } from './reminders.js?v=30';
 
 function action(label, task, className, onClick) {
   const button = el('button', className, label);
@@ -42,6 +42,8 @@ function card(task, index) {
   item.dataset.task = task.id;
   if (index === 0) item.append(el('span', 'badge', 'On Home'));
   item.append(el('p', 'row-title', task.title));
+  const due = dueLine(task);
+  if (due) item.append(el('p', 'row-due', due));
   const step = store.stepOf(task);
   if (step !== task.title) item.append(el('p', 'row-step', `Next: ${step}`));
   const reminder = reminderLine(task);
