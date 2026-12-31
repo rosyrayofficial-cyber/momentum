@@ -351,15 +351,18 @@ language sql security definer set search_path = '' as $$
     union all
     -- The morning message names the work to start with, in Home's order. Left out: what is for a
     -- later day, and what has a time today or repeats at a time, which gets a message of its own.
+    -- Work due in the next two days is named all the same.
     select p.user_id, 'morning', p.local::date::text, f.id, f.title, f.next_step
     from phone p cross join lateral (
       select * from open t where t.user_id = p.user_id
-        and (t.remind_at is null or (t.repeat_rule is null and (t.remind_at at time zone p.tz)::date < p.local::date))
+        and (t.remind_at is null or (t.repeat_rule is null and ((t.remind_at at time zone p.tz)::date < p.local::date
+          or (t.deadline at time zone p.tz)::date <= p.local::date + 2)))
         and (t.repeat_rule is null or t.deadline is null or (t.deadline at time zone p.tz)::date <= p.local::date)
       order by t.priority desc nulls last,
         case when (t.deadline at time zone p.tz)::date <= p.local::date + 1 then t.deadline end nulls last,
         jsonb_path_exists(t.substeps, '$[*] ? (@.done == true)') desc nulls last,
-        t.deadline nulls last, t.created_at limit 1) f
+        case when (t.deadline at time zone p.tz)::date <= p.local::date + 14 then t.deadline end nulls last,
+        t.created_at limit 1) f
     where p.local - (p.local::date + p.morning) between interval '0' and interval '1 hour'
     union all
     select p.user_id, 'nudge', f.id::text, f.id, f.title, f.next_step

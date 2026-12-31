@@ -866,6 +866,12 @@ test('Reminders: a repeat comes round again unticked, and the morning message sk
   psql(`update public.tasks set status = 'done' where user_id = '${cat}' and title = 'Pitch'`);
   server(`delete from public.notices where user_id = '${cat}'`);
   assert.equal(claimed(), 'morning Old note');
+  add('Passport', { deadline: `now() + interval '180 days'` });
+  server(`delete from public.notices where user_id = '${cat}'`);
+  assert.equal(claimed(), 'morning Old note', 'a date months away doesn’t jump the queue');
+  add('Deck', { deadline: `now()`, remind_at: `now() + interval '2 hours'` });
+  server(`delete from public.notices where user_id = '${cat}'`);
+  assert.equal(claimed(), 'morning Deck', 'due today is named, with a reminder still to come');
   psql(`delete from auth.users where id = '${cat}'`);
 });
 

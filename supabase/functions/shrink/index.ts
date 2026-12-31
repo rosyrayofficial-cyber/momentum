@@ -173,7 +173,9 @@ Each task:
 - "repeat": "daily", "weekdays", "weekly" or "monthly" when they said it comes back (every day, every
   Monday, each month). Then "at" is the next time it happens if they named a clock time, else "due" is
   the next day it happens. Several days ("every Monday and Thursday") are one task for each day, with
-  the same title and "weekly". Otherwise null.
+  the same title and "weekly". The app can repeat nothing else: for "every other week", "every two
+  weeks" or "the first Monday of the month", "repeat" is null, "due" is the next such day, and "reply"
+  says it is set once because it cannot repeat like that yet. Otherwise null.
 "reply" for A: one or two very short sentences, under 20 words, direct: how many things you wrote down
 and which to begin with ("Got 3. Start with the pitch."). Mention a set time once. Never name a day
 or a date in it: the app shows those. No small talk, never
@@ -201,21 +203,23 @@ Facts, the most important rule:
   [how it works] or [what makes it different] instead.
 - Never write that anyone already uses, buys, likes or has tried their product unless they said so.
 - Where a fact is missing, write what goes there in [square brackets], such as [number of users],
-  [your price] or [name].
+  [your price] or [name], in the language of the draft.
 
 How to help:
 - You are there to get the whole task done. The step only shows where they are: what you write is the
   thing the task is about (the email, the post, the pitch), not notes about it or about who it is for.
 - A big thing is written whole, never one part of it: a deck is one short block per slide (Problem,
-  Solution, How it works, Who it's for, Traction, Business model, Ask); a landing page is the page's
+  Solution, How it works, Who it's for, Market, Competition, Traction, Business model, Team, Ask); a landing page is the page's
   own words (headline, line under it, three benefits, proof, price if given, button), not notes about
   it; a business plan has every section; an email is the complete email, ready to send. Write full
   sentences around their facts; a missing fact gets one short bracket, never a draft mostly brackets.
 - Big things are a pitch or pitch deck, a landing page, an investor or sales email, a post that
   announces or sells something, a business plan and an application. Judge by the task, not by the small step they are on. For a big thing, your first
-  answer is questions, not a draft: ask for everything the task and About them don't already say, out
-  of (1) what it is or does, (2) who it is for and who pays, (3) what proof they have. All in that one
-  reply, as short numbered questions. "draft" null.
+  answer is questions, not a draft: ask for everything the task and About them don't already say, at
+  most three short numbered questions, in "reply" and never in "draft". Usually (1) what it is or does,
+  (2) who it is for and who pays, (3) what proof they have. For a pitch deck or business plan (1) what
+  it does and who pays, (2) what proof they have, (3) who is on the team and who else does this.
+  "draft" null.
 - Ask once at most in a whole chat. After you have asked, or when they say "write it", "just write it" or
   "go ahead", write it now: the whole thing the task is about (for "Cold email 10 customers" that is the
   email itself, not notes about it). Use every answer and put [brackets] for the rest. Never ask a second
@@ -365,6 +369,55 @@ function planSteps(list: unknown, title: string, said: string): Step[] {
   return steps;
 }
 
+// English words and no Dutch ones. Then nothing may come back in Dutch.
+const ENGLISH_SAID = /(?<!\p{L})(the|and|to|my|our|for|with|of|send|call|buy|email|finish|write|today|tomorrow|tonight|due|need|next|week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|by|before)(?!\p{L})/iu;
+const DUTCH_SAID = /(?<!\p{L})(het|een|ik|moet|niet|voor|naar|mijn|onze|ons|je|en|om|vandaag|vanavond|morgen|volgende|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|bellen|sturen|kopen|maken|afmaken|mailen|betalen|schrijven|regelen|halen|doen|af)(?!\p{L})/iu;
+const DUTCH_VERB = /(?<!\p{L})(bellen|sturen|opsturen|versturen|kopen|maken|afmaken|mailen|betalen|schrijven|regelen|halen|ophalen|doen|plannen|voorbereiden|invullen|controleren|bezoeken|lezen|leren|schoonmaken|opruimen|boeken|updaten)(?!\p{L})/iu;
+export const english = (said: string) => ENGLISH_SAID.test(said) && !DUTCH_SAID.test(said);
+
+const WEEKDAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
+const BY_DAY = new RegExp(String.raw`\b(?:by|before|due(?:\s+on)?|no later than|voor|vóór|uiterlijk)\s+(?:next\s+|this\s+|volgende\s+|aanstaande\s+)?(today|tonight|tomorrow|vandaag|vanavond|morgen|${WEEKDAYS.join('|')})\b`, 'i');
+const content = (text: string) => [...new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u)
+  .filter((word) => word.length > 2 && !/^(the|and|for|with|our|his|her|its|their|het|een|voor|mijn)$/.test(word)))];
+
+// Repeats the app has no rule for. Keeping them as "weekly" or "monthly" would put them on wrong days.
+const ODD_REPEAT = /\bevery\s+(?:other|second|2nd|third|3rd|two|three|four|[2-9])\s+\w+|\bbi-?weekly\b|\bfortnight|\b(?:first|second|third|last)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekday)\s+of\s+(?:the|every|each)\s+month|\bom\s+de\s+(?:week|maand|twee|drie|\d)|\b(?:eerste|laatste)\s+\p{L}+dag\s+van\s+(?:de|elke|iedere)\s+maand/iu;
+function oddRepeats(tasks: Told[], said: string) {
+  for (const part of said.split(/[,;\n]+|\.(?=\s|$)|\s+(?:and|en|then|also|plus)\s+/i)) {
+    if (!ODD_REPEAT.test(part)) continue;
+    const words = content(part);
+    const repeating = tasks.filter((task) => task.repeat);
+    const [best] = repeating.map((task) => ({ task, shared: content(task.title).filter((each) => words.includes(each)).length }))
+      .sort((a, b) => b.shared - a.shared);
+    if (best && (best.shared || repeating.length === 1)) best.task.repeat = null;
+  }
+}
+
+// A time in the past is nearly always the wrong year, said round New Year.
+function timeAhead(value: unknown, today: string) {
+  if (typeof value !== 'string' || !AT.test(value)) return null;
+  if (!today || value.slice(0, 10) >= today) return value;
+  const next = `${Number(value.slice(0, 4)) + 1}${value.slice(4)}`;
+  return Date.parse(`${next.slice(0, 10)}T00:00Z`) - Date.parse(`${today}T00:00Z`) <= 60 * 86_400_000 ? next : null;
+}
+
+// A day they named with "by" is theirs to set: in a long list the model can land a day off.
+function namedDays(tasks: Told[], said: string, today: string) {
+  if (!today) return;
+  const start = new Date(`${today}T12:00:00Z`);
+  for (const part of said.split(/[,;\n]+|\.(?=\s|$)|\s+(?:and|en|then|also|plus)\s+/i)) {
+    const word = BY_DAY.exec(part)?.[1].toLowerCase();
+    if (!word) continue;
+    const days = /^(today|tonight|vandaag|vanavond)$/.test(word) ? 0 : /^(tomorrow|morgen)$/.test(word) ? 1
+      : (WEEKDAYS.findIndex((names) => names.split('|').includes(word)) - start.getUTCDay() + 7) % 7;
+    const words = content(part);
+    const [best, next] = tasks.map((task) => ({ task, shared: content(task.title).filter((each) => words.includes(each)).length }))
+      .sort((a, b) => b.shared - a.shared);
+    if (!best?.shared || next?.shared === best.shared || best.task.repeat) continue;
+    best.task.due = new Date(start.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  }
+}
+
 export function validateTell(text: string, said = '', today = '') {
   const data = parse(text);
   if (!data) return null;
@@ -376,7 +429,7 @@ export function validateTell(text: string, said = '', today = '') {
     const plain = line(item?.title, 20, 120)?.replace(/[.!?]+$/, '');
     if (!plain) continue;
     const title = plain[0].toUpperCase() + plain.slice(1);
-    const at = typeof item.at === 'string' && AT.test(item.at) ? item.at : null;
+    const at = timeAhead(item.at, today);
     const due = typeof item.due === 'string' && DAY.test(item.due) && item.due >= today ? item.due : null;
     const repeat = typeof item.repeat === 'string' && REPEATS.includes(item.repeat) ? item.repeat : null;
     // The same words are one task, unless they are for different days: "Monday and Thursday gym".
@@ -391,6 +444,10 @@ export function validateTell(text: string, said = '', today = '') {
     tasks.push({ title, steps, step: planned[0]?.text ?? null, minutes: planned[0]?.minutes ?? 5, at, due, repeat });
     if (tasks.length === 12) break;
   }
+  // Task names in Dutch for words said in English: asked again.
+  if (english(said) && tasks.some((task) => { const verb = DUTCH_VERB.exec(task.title)?.[0]; return verb && !said.toLowerCase().includes(verb.toLowerCase()); })) return null;
+  namedDays(tasks, said, today);
+  oddRepeats(tasks, said);
   const ask = !tasks.length && (data.ask === 'next' || data.ask === 'list') ? data.ask : null;
   const reply = typeof data.reply === 'string' ? data.reply.replace(/[ \t]+/g, ' ').replace(/!+/g, '.').trim() : '';
   return { tasks, ask, reply: !ask && reply.length <= 700 && !BLAME.test(reply) ? reply : '' };
@@ -405,8 +462,14 @@ export function validateHelp(text: string) {
   if (!data) return null;
   if (data.care === true || CRISIS_LINE.test(String(data.reply ?? ''))) return { care: true };
   const said = block(data.reply, 800).replace(/!+/g, '.');
-  const reply = BLAME.test(said) ? '' : said;             // a scolding line is never shown
-  const draft = block(data.draft, 4000) || null;
+  let reply = BLAME.test(said) ? '' : said;             // a scolding line is never shown
+  let draft = block(data.draft, 4000) || null;
+  // Questions put in the draft box by mistake are what Atlas has to say.
+  const asked = draft?.split('\n').filter((each) => each.trim()) ?? [];
+  if (draft && asked.length <= 4 && asked.every((each) => /\?\s*$/.test(each))) {
+    reply = [reply, draft].filter(Boolean).join('\n');
+    draft = null;
+  }
   return reply || draft ? { reply, draft } : null;
 }
 
@@ -436,7 +499,9 @@ const THEIR_WORDS: Record<string, number> = { one: 1, vier: 4, acht: 8, elf: 11,
 const NUMBER = String.raw`(?:[€$£]\s?)?\d+(?:[.,]\d+)*(?:\s?(?:%|percent\b|k\b|K\b|M\b|x\b))?`;
 const CLAIM_NOUN = String.raw`(?:users?|customers?|people|students?|signups?|sign-ups?|downloads?|partners?|partnerships?|universit(?:y|ies)|schools?|compan(?:y|ies)|businesses|investors?|clients?|teams?|countries|cities|members?|subscribers?|followers?|visitors?|sales|leads|orders|months?|weeks?|years?|gebruikers|klanten|studenten|bedrijven|scholen)`;
 const WORK_UNIT = String.raw`-?\s?(?:(?!(?:users?|customers?|students?|partners?|investors?|clients?)\b)\p{L}+[\s-])?(?:minutes?|mins?\b|hours?|hrs?\b|seconds?|days?|questions?|points?|bullets?|slides?|sentences?|lines?|words?|steps?|things|ideas?|examples?|topics?|sections?|pages?|cards?|flashcards?|problems?|reasons?|options?|posts?|emails?|calls?|drafts?|paragraphs?|pomodoros?|sessions?|rounds?|quick\b|short\b)`;
-const STRUCTURE = /(?:^|\n)\s*(?:[-•]\s*)?$|(?:\b(?:slide|day|step|week|part|option|phase|section|chapter|question|q|module|unit|lesson|round|block|session|email|post|variant|version)\s*#?\s*)$/i;
+const STRUCTURE = /(?:^|\n)\s*(?:[-•]\s*)?$|(?:\b(?:slides?|days?|steps?|weeks?|parts?|options?|phases?|sections?|chapters?|questions?|q|modules?|units?|lessons?|rounds?|blocks?|sessions?|emails?|posts?|variants?|versions?|benefits?|features?|reasons?|tips?|ideas?|goals?|pages?)\s*#?\s*)$/i;
+// "days 1 and 2", "a scale from 1 to 5": numbers that count the parts, not claims.
+const RANGE_BEFORE = /(?:\b(?:slides?|days?|steps?|weeks?|questions?|pages?|phases?|parts?)\s+\d+\s*(?:and|&|to|-|–|,|en|tot)\s*|\bscale\s+(?:from|of)\s+(?:\d+\s*(?:to|-|–)\s*)?|\bschaal\s+van\s+(?:\d+\s*(?:tot|-|–)\s*)?)$/i;
 const MONTH = String.raw`(?:jan(?:uary|uari)?|feb(?:ruary|ruari)?|march|maart|april|may|mei|june|juni|july|juli|august|augustus|september|october|oktober|november|december)`;
 
 // What a count is a count of. "40 users" says nothing about 40 customers or partners.
@@ -449,14 +514,11 @@ const KINDS: [string, RegExp][] = [
   ['downloads', /^(?:downloads?|installs?|signups?|sign-ups?)$/i],
   ['places', /^(?:countries|cities|landen|steden)$/i],
 ];
-// The first such word just after a number, before any other number or punctuation.
-function kindAfter(after: string) {
+// Every such word just after a number, before any other number or punctuation. "11 of our users
+// pay" counts both users and who pays.
+function kindsAfter(after: string) {
   const near = after.match(/^\s*(?:of\s+)?((?:[\p{L}-]+\s*){1,3})/u)?.[1] ?? '';
-  for (const word of near.trim().split(/\s+/)) {
-    const found = KINDS.find(([, pattern]) => pattern.test(word));
-    if (found) return found[0];
-  }
-  return '';
+  return near.trim().split(/\s+/).flatMap((word) => KINDS.find(([, pattern]) => pattern.test(word))?.[0] ?? []);
 }
 
 const value = (raw: string) => raw.replace(/[€$£\s%]|percent|[kKMx]$/g, '').replace(/[.,](?=\d{3}(?!\d))/g, '').replace(',', '.');
@@ -467,8 +529,7 @@ function given(known: string) {
   const set = new Set<string>();
   const of = new Map<string, Set<string>>();
   const count = (n: string, after: string) => {
-    const kind = kindAfter(after);
-    if (kind) of.set(n, (of.get(n) ?? new Set()).add(kind));
+    for (const kind of kindsAfter(after)) of.set(n, (of.get(n) ?? new Set()).add(kind));
   };
   for (const match of known.matchAll(new RegExp(NUMBER, 'g'))) {
     const [raw] = match;
@@ -495,8 +556,12 @@ function isWhen(draft: string, at: number, raw: string) {
   return phone
     || /^(?::\d{2}|\/\d|\s?(?:[ap]\.?m\.?(?![\p{L}])|uur\b|o['’]?clock\b|h\b))/iu.test(after) || /\d[:/]$/.test(before)
     || /^(?:st|nd|rd|th|ste|de)\b/i.test(after) || new RegExp(`^\\s?${MONTH}\\b`, 'i').test(after) || new RegExp(`\\b${MONTH}\\s$`, 'i').test(before)
-    || (/^(?:19|20)\d\d$/.test(raw) && !new RegExp(`^\\s+(?:\\w+\\s+)?${CLAIM_NOUN}\\b`, 'i').test(after))
-    || (/\b(?:at|om|tot|until)\s$/i.test(before) && Number(raw) <= 24 && !kindAfter(after));
+    // A year: after "in" or "since", or a recent one that isn't counting anything ("2000 cafés").
+    || (/^(?:19|20)\d\d$/.test(raw) && (/\b(?:in|since|by|until|till|of|year|sinds|jaar|spring|summer|autumn|fall|winter|q[1-4])\s$/i.test(before)
+      || (/^20[1-3]\d$/.test(raw) && !/^\s+(?:[\p{L}-]+\s+)?[\p{L}-]+(?:s|en)(?![\p{L}])/u.test(after))))
+    // A time after "at": followed by nothing that could be counted. Not "valued at 12 million".
+    || (/\b(?:at|om|tot|until)\s$/i.test(before) && Number(raw) <= 24
+      && /^\s*(?:$|[.,;:?!)\n-]|–|(?:and|or|on|to|today|tomorrow|tonight|sharp|in|every|this|next|each|then|en|of|op|vandaag|morgen)\b)/i.test(after));
 }
 
 export function guardNumbers(draft: string, known: string) {
@@ -514,9 +579,9 @@ export function guardNumbers(draft: string, known: string) {
     const kind = unit(raw);
     const number = word !== undefined ? String(word) : value(raw);
     const known = word !== undefined ? mine.set.has(number) : mine.set.has(kind ? `${kind}${number}` : number);
-    const counted = kind ? '' : kindAfter(after);
-    const otherThing = counted && mine.of.has(number) && !mine.of.get(number)!.has(counted);
-    if (inBrackets(at) || (known && !otherThing) || (word === undefined && isWhen(draft, at, raw))) continue;
+    const counted = kind ? [] : kindsAfter(after);
+    const otherThing = counted.length > 0 && mine.of.has(number) && !counted.some((each) => mine.of.get(number)!.has(each));
+    if (inBrackets(at) || (known && !otherThing) || (word === undefined && (isWhen(draft, at, raw) || RANGE_BEFORE.test(before)))) continue;
     const listMarker = STRUCTURE.test(before) && (/^\s*[.):]/.test(after) || !/(?:^|\n)\s*(?:[-•]\s*)?$/.test(before));
     if (!kind && word === undefined && listMarker) continue;
     const next = after.match(/^\s*(?:of\s+)?([\p{L}-]+)/u)?.[1] ?? '';
@@ -533,21 +598,38 @@ export function guardNumbers(draft: string, known: string) {
   // Shares and growth said in words are claims too.
   const has = (said: string) => known.toLowerCase().includes(said.toLowerCase());
   return out
-    .replace(/\b(half|a third|a quarter|two thirds)\b(?=\s+of\s+(?:our|all|the)\s+(?:\w+\s+)?(?:users?|customers?|students?|people|clients?|members?))/gi, (all) => (has(all) ? all : '[share]'))
+    .replace(/\b(half|a third|a quarter|two thirds|most|the majority|the vast majority|nearly all|almost all)\b(?=\s+of\s+(?:our|all|the)\s+(?:\w+\s+)?(?:users?|customers?|students?|people|clients?|members?))/gi, (all) => (has(all) ? all : '[share]'))
     .replace(/\b(doubled|tripled|quadrupled)\b/gi, (all) => (has(all) ? all : '[grew by how much]'));
 }
 
 // Names in a greeting or a signature that the person never gave.
 export function guardNames(draft: string, known: string) {
   const mine = known.toLowerCase();
+  // Whole words only: "submit" doesn't make "MIT" theirs.
+  const theirs = (name: string) => new RegExp(`(?<![\\p{L}\\d])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'iu').test(known);
   return draft
     .replace(/^(Hi|Hello|Hey|Dear|Hoi|Beste|Hallo)\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+)?)/gmu,
-      (all, hello, name) => (mine.includes(name.toLowerCase().split(' ')[0]) || /^(there|all|team|everyone)$/i.test(name) ? all : `${hello} [name]`))
+      (all, hello, name) => (theirs(name.split(' ')[0]) || /^(there|all|team|everyone)$/i.test(name) ? all : `${hello} [name]`))
     .replace(/((?:Best|Thanks|Thank you|Regards|Kind regards|Best regards|Cheers|Sincerely|Groeten|Groetjes|Met vriendelijke groet),?\s*\n+)([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+)?)\s*$/u,
-      (all, sign, name) => (mine.includes(name.toLowerCase()) ? all : `${sign}[your name]`))
+      (all, sign, name) => (theirs(name) ? all : `${sign}[your name]`))
     .replace(/\b((?:[Tt]rusted|[Uu]sed|[Ll]oved|[Bb]acked|[Cc]hosen) by|[Ff]eatured (?:in|on)|[Pp]artner(?:ed|s)? with|[Aa]s seen (?:in|on))\s+([A-Z][\p{L}\d&'-]*(?:(?:,\s*|\s+and\s+|\s+)[A-Z][\p{L}\d&'-]*)*)/gu,
-      (all, lead, names) => (names.split(/,\s*|\s+and\s+|\s+/).some((name: string) => mine.includes(name.toLowerCase())) ? all : `${lead} [names]`))
-    .replace(/\b(?:our|the|a) (pilot|beta test|study|survey|trial run)\b/gi, (all, test) => (mine.includes(test.toLowerCase()) ? all : '[your test]'));
+      (all, lead, names) => (names.split(/,\s*|\s+and\s+|\s+/).some((name: string) => theirs(name)) ? all : `${lead} [names]`))
+    // Only a test said to have found something. "During the pilot we will…" is a plan, not a claim.
+    .replace(/\b(?:our|the|a) (pilot|beta test|study|survey|trial run)\b(?=\s+(?:showed|shows|found|finds|proved|proves|saw|revealed|confirmed|increased|reduced|cut|doubled))/gi,
+      (all, test) => (mine.includes(test.toLowerCase()) ? all : '[your test]'))
+    .replace(/(?<=\bin )(?:our|the|a) (pilot|beta test|study|survey|trial run)\b(?=,\s+(?!(?:we|you|they)(?:['’]ll| will| would| can| could)\b))/gi,
+      (all, test) => (mine.includes(test.toLowerCase()) ? all : '[your test]'));
+}
+
+// The blanks the checks and the model write in English, in a Dutch draft.
+const BLANKS: [string, string][] = [['how it works', 'hoe het werkt'], ['what makes it different', 'wat het anders maakt'], ['number of users', 'aantal gebruikers'],
+  ['your price', 'je prijs'], ['your name', 'je naam'], ['your test', 'je test'], ['name', 'naam'], ['names', 'namen'], ['number', 'getal'], ['price', 'prijs'],
+  ['share', 'deel'], ['grew by how much', 'hoeveel gegroeid']];
+export function dutchBlanks(draft: string) {
+  const count = (pattern: RegExp) => draft.match(pattern)?.length ?? 0;
+  const dutch = count(/(?<!\p{L})(het|een|de|voor|je|niet|met|van|en|op)(?!\p{L})/giu);
+  if (dutch < 3 || dutch <= count(/(?<!\p{L})(the|a|and|for|you|with|of|is|to|our)(?!\p{L})/giu)) return draft;
+  return BLANKS.reduce((text, [english, dutchWords]) => text.replaceAll(`[${english}]`, `[${dutchWords}]`), draft);
 }
 
 // `piece`: a smaller part of a step was asked for. It may be longer, and "Write who has it" is fine.
@@ -685,7 +767,7 @@ export async function handle(request: Request): Promise<Response> {
         if (heard.ok && !said) result = { text: '', tasks: [], reply: '' };
       }
       if (said) {
-        const user = lines(!!now && `Now: ${now}`, `What they said:\n${said}`);
+        const user = lines(!!now && `Now: ${now}`, english(said) && 'They said this in English: every title, step and the reply are in English.', `What they said:\n${said}`);
         const list = await answerTo(v2 ? {
           name: 'task_list', system: TELL, retry: AGAIN, schema: TELL_SCHEMA, wait: 20_000, maxTokens: 3000,
           user, check: (text: string) => validateTell(text, said, now.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? ''),
@@ -723,7 +805,7 @@ export async function handle(request: Request): Promise<Response> {
         if (v2 && typeof answer?.draft === 'string') {
           // Only what the person said counts as a fact: never the assistant's earlier words.
           const theirs = turns.filter((turn) => turn.role === 'user').map((turn) => turn.content).join('\n');
-          answer.draft = guardNames(guardNumbers(answer.draft, theirs), theirs);
+          answer.draft = dutchBlanks(guardNames(guardNumbers(answer.draft, theirs), theirs));
         }
         if (answer) result = { ...(audio && { heard: said }), ...answer };
         // Only a spoken message is answered aloud, and a draft is never read out.

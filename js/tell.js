@@ -1,16 +1,17 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=34';
-import * as store from './store.js?v=34';
-import { aiState, talk } from './ai.js?v=34';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=34';
-import { readTasks, sayTime } from './when.js?v=34';
-import { pushState } from './push.js?v=34';
-import { offerReminders } from './reminders.js?v=34';
-import { openVoice } from './lazy.js?v=34';
-import { careBox, inCrisis } from './care.js?v=34';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=34';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=35';
+import * as store from './store.js?v=35';
+import { aiState, talk } from './ai.js?v=35';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=35';
+import { readTasks, sayDay, sayTime } from './when.js?v=35';
+import { restsUntilDue } from './core.js?v=35';
+import { pushState } from './push.js?v=35';
+import { offerReminders } from './reminders.js?v=35';
+import { openVoice } from './lazy.js?v=35';
+import { careBox, inCrisis } from './care.js?v=35';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=35';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -127,7 +128,7 @@ async function send(form, text) {
   let offered = null;            // the Undo for what was just added
   let said = '';
   if (late) {
-    Promise.all([asked, import('./late.js?v=34')]).then(([answer, { upgrade }]) => {
+    Promise.all([asked, import('./late.js?v=35')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
       const next = upgrade(added, answer, text);
       if (!next) {                                  // no plan after all: stop promising one
@@ -159,7 +160,10 @@ async function send(form, text) {
   const time = !timed ? '' : on ? `Reminder ${sayTime(timed.at)}.` : `Noted for ${sayTime(timed.at)}. Reminders are off.`;
   const got = count === 1 ? 'Got it.' : `Got ${count}.`;
   const more = count === 1 ? 'Added' : `Added ${count}`;
+  // Something that only repeats on a later day isn't on Home yet: say when it will be.
+  const resting = count && fresh.every(({ task }) => restsUntilDue(task)) ? sayDay(fresh[0].task.remind_at ?? fresh[0].task.deadline) : '';
   const line = (!count ? time || 'Already on your list.'
+    : resting ? `Added for ${resting}.`
     : !hadTasks ? `${got} ${time || (count === 1 ? 'Start here.' : 'Start with this.')}`
       : time ? `${more}. ${time}` : `${more} to your list.`) + (count ? (late ? ' Writing the plan.' : missed(heard)) : '');
   said = line;

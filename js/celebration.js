@@ -1,11 +1,11 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=34';
-import * as store from './store.js?v=34';
-import { durationText } from './days.js?v=34';
-import { dayStart } from './days.js?v=34';
-import { play } from './sound.js?v=34';
-import { offerUndo } from './undo.js?v=34';
+import { $, openSheet, refresh } from './ui.js?v=35';
+import * as store from './store.js?v=35';
+import { durationText } from './days.js?v=35';
+import { dayStart } from './days.js?v=35';
+import { play } from './sound.js?v=35';
+import { offerUndo } from './undo.js?v=35';
 
 // Marks the task done at once, then celebrates. `then` runs when the celebration closes,
 // and `undoAlso` takes back anything else that belonged to finishing it.

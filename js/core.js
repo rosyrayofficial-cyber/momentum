@@ -23,19 +23,19 @@ export const waitsForLater = (task, now = Date.now()) => Date.parse(task.remind_
   || Boolean(task.repeat_rule && Date.parse(task.deadline) > endOfDay(now));
 
 const deadlineOf = (task) => (task.deadline ? Date.parse(task.deadline) : Infinity);
-const soon = (task, now) => (deadlineOf(task) <= endOfDay(now, 1) ? deadlineOf(task) : Infinity);
+const within = (task, now, days) => (deadlineOf(task) <= endOfDay(now, days) ? deadlineOf(task) : Infinity);
 const halfDone = (task) => Boolean(task.substeps?.some((step) => step.done));
 
 // In order: a time that has come; one you picked; nothing that waits for later; due today or
-// tomorrow; half done; the soonest deadline; the oldest.
+// tomorrow; half done; due within two weeks, soonest first; the oldest.
 export function byNext(a, b) {
   const now = Date.now();
   return timeHasCome(b, now) - timeHasCome(a, now)
     || (b.priority ?? 0) - (a.priority ?? 0)
     || waitsForLater(a, now) - waitsForLater(b, now)
-    || compare(soon(a, now), soon(b, now))
+    || compare(within(a, now, 1), within(b, now, 1))
     || halfDone(b) - halfDone(a)
-    || compare(deadlineOf(a), deadlineOf(b))
+    || compare(within(a, now, 14), within(b, now, 14))
     || a.created_at.localeCompare(b.created_at)
     || a.id.localeCompare(b.id);
 }

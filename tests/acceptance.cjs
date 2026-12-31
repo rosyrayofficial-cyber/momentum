@@ -2829,6 +2829,17 @@ test('A late plan goes to the tasks it names, in any order: nothing is lost, dou
   return fewer.page;
 });
 
+test('A repeat for another day says when it comes, and a question without “?” is not saved', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });
+  await say(page, 'every Friday send the investor update');           // said on a Tuesday
+  assert.equal(await atlas(page), 'Added for Friday.');
+  await say(page, 'how do I get more users');
+  assert.equal(await atlas(page), 'Sign in and I can answer that.');
+  await say(page, 'any ideas for getting more users?');
+  assert.deepEqual((await stored(page, 'tasks')).map((task) => task.title).filter(Boolean), ['Send the investor update']);
+  return page;
+});
+
 test('Advice sits in a card and is still there after a look at Tasks', async () => {
   const advice = 'Talk to ten users this week. Ask what they did last time, not what they would do.';
   const page = await signedInPhone(() => ({ text: 'x', reply: advice, ask: null, tasks: [] }));

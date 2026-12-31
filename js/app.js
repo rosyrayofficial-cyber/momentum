@@ -1,31 +1,31 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=34';
-import * as store from './store.js?v=34';
-import { setUpNow } from './now.js?v=34';
-import { setUpFinish } from './finish.js?v=34';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=34';
-import { recoverTold, setUpTell } from './tell.js?v=34';
-import { applyMotion, setUpSettings } from './settings.js?v=34';
-import { setUpSound } from './sound.js?v=34';
-import { setUpInstall } from './install.js?v=34';
-import { startSync } from './sync.js?v=34';
-import { setUpUndo } from './undo.js?v=34';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=34';
-import { setUpReminders } from './reminders.js?v=34';
-import { refreshPush } from './push.js?v=34';
+import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=35';
+import * as store from './store.js?v=35';
+import { setUpNow } from './now.js?v=35';
+import { setUpFinish } from './finish.js?v=35';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=35';
+import { recoverTold, setUpTell } from './tell.js?v=35';
+import { setUpSound } from './sound.js?v=35';
+import { setUpInstall } from './install.js?v=35';
+import { startSync } from './sync.js?v=35';
+import { setUpUndo } from './undo.js?v=35';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=35';
+import { setUpReminders } from './reminders.js?v=35';
+import { refreshPush } from './push.js?v=35';
+import { setUpAccount } from './account.js?v=35';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
 setUpUi();
-applyMotion();
+document.documentElement.classList.toggle('calm', calm());
 setUpSound();
 setUpInstall();
 setUpNow();
 setUpFinish();
 setUpFocus();
 setUpTell();
-setUpSettings();
+setUpAccount();
 setUpIntro();
 setUpReminders();
 setUpUndo();

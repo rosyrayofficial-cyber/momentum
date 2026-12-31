@@ -99,6 +99,14 @@ const FOUNDERS = {
   'Grow on X': 'first line', 'Schedule posts for next week': 'first line', 'Research competitors': 'competitor', 'Negotiate with the supplier': 'walk-away',
   'Create a waitlist': 'one line', 'Update LinkedIn profile': 'profile', 'Update the changelog': 'changed', 'Onboard the new hire': 'they do first',
   'Interview a developer': 'questions to ask',
+  // The third review: read the verb first.
+  'Sign the client contract': 'open the contract', 'Get back to the angry customer': 'last message', 'Refund the customer': 'payment',
+  'Send the logo to the printer': 'file', 'Write tests for checkout': 'project', 'Find an accountant': 'names you know',
+  'Ship the new pricing page': 'missing', 'Review the pull request': 'look it over', 'Add dark mode': 'project',
+  'Answer the investor question': 'last message', 'Post the job ad': 'person will do', 'Export the user list': 'data lives',
+  'Clean up the backlog': 'open the list', 'Fix the pricing typo': 'project', 'Ship the orders': 'orders', 'Pack the orders': 'orders',
+  'Change the password': 'settings page', 'Create the invoice for Acme': 'amount', 'Onboard the new customer': 'they do first',
+  'Ask for a testimonial': 'people to ask', 'Ask for a raise': 'reason', 'Tell the team about the launch': 'thing to say',
 };
 test('offline first steps fit a founder’s tasks', async () => {
   const fs = require('node:fs');
@@ -188,6 +196,46 @@ test('the same words on two days are two tasks; said twice for one day they are 
   const gym = (due) => ({ title: 'Gym', steps: [{ text: 'Pack your bag.', minutes: 2 }], at: null, due, repeat: 'weekly' });
   const out = ai.validateTell(JSON.stringify({ care: false, ask: null, reply: 'Got 2.', tasks: [gym('2027-01-04'), gym('2027-01-07'), gym('2027-01-07')] }), 'x', '2026-12-31');
   assert.deepEqual(out.tasks.map((task) => task.due), ['2027-01-04', '2027-01-07']);
+});
+
+test('the number check leaves list labels and scales, and catches claims that looked like times or years', () => {
+  const facts = 'We have 40 users. 11 paying customers. You can submit a form.';
+  const keep = ['Benefit 1: it saves the order.\nBenefit 2: it is simple.', 'Days 1 and 2: read the notes.', 'On a scale from 1 to 5, how useful is it?',
+    'During the pilot we will set up the screens.', '11 of our users pay.', 'We launched in 2025.', 'The 2027 roadmap.', 'Call us at 5.'];
+  assert.deepEqual(keep.filter((text) => ai.guardNames(ai.guardNumbers(text, facts), facts) !== text), []);
+  const claims = ['We work with 2000 restaurants.', 'We are valued at 12 million.', 'We signed up at 18 hospitals.', 'Trusted by MIT.',
+    'Most of our users come back every day.', 'Our pilot showed it works.'];
+  assert.deepEqual(claims.filter((text) => ai.guardNames(ai.guardNumbers(text, facts), facts) === text), []);
+});
+
+const told = (titles, due = null) => JSON.stringify({ care: false, ask: null, reply: 'Got it.', tasks: titles.map((title) => ({ title, steps: [{ text: 'Do the first bit.', minutes: 2 }], at: null, due, repeat: null })) });
+
+test('English words never come back as Dutch task names; Dutch ones stay Dutch', () => {
+  for (const [said, title] of [['the report is due Friday', 'Report afmaken'], ['buy milk at 6 and send the investor update today', 'Melk kopen'], ['send the investor update', 'Investor update sturen']]) {
+    assert.equal(ai.validateTell(told([title]), said, '2026-12-31'), null, title);
+  }
+  for (const [said, title] of [['de boekhouder moet ik bellen', 'Boekhouder bellen'], ['tandarts', 'Tandarts bellen'], ['finish the deck en boekhouder bellen', 'Boekhouder bellen'], ['call the accountant', 'Call the accountant']]) {
+    assert.equal(ai.validateTell(told([title]), said, '2026-12-31')?.tasks[0].title, title, title);
+  }
+});
+
+test('a day named with “by” is the one kept, whatever day the model put', () => {
+  // 31 December 2026 is a Thursday.
+  const out = ai.validateTell(told(['Book the Berlin flight', 'Send the invoice', 'Water the plants'], '2027-01-02'),
+    'book the Berlin flight by Friday, send the invoice before Monday and water the plants', '2026-12-31');
+  assert.deepEqual(out.tasks.map((task) => task.due), ['2027-01-01', '2027-01-04', '2027-01-02']);
+});
+
+test('a repeat the app has no rule for is set once, a past year is put right, and stray questions and blanks are tidied', () => {
+  const repeating = JSON.stringify({ care: false, ask: null, reply: 'Got 2.', tasks: [
+    { title: 'Call my mentor', steps: [], at: null, due: '2027-01-08', repeat: 'weekly' },
+    { title: 'Gym', steps: [], at: '2026-01-02T07:00', due: null, repeat: 'weekly' }] });
+  const out = ai.validateTell(repeating, 'every other Friday call my mentor, and gym every Saturday at 7', '2026-12-31');
+  assert.deepEqual(out.tasks.map((task) => [task.repeat, task.at]), [[null, null], ['weekly', '2027-01-02T07:00']]);
+  assert.deepEqual(ai.validateHelp(JSON.stringify({ care: false, reply: 'Three questions.', draft: '1. What does it do?\n2. Who pays?' })),
+    { reply: 'Three questions.\n1. What does it do?\n2. Who pays?', draft: null });
+  assert.equal(ai.dutchBlanks('Beste [name], het product is voor studenten en [how it works].'), 'Beste [naam], het product is voor studenten en [hoe het werkt].');
+  assert.equal(ai.dutchBlanks('Hi [name], the product is for students and [how it works].'), 'Hi [name], the product is for students and [how it works].');
 });
 
 test('a reply that points to a crisis line counts as danger', () => {

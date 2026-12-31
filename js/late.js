@@ -1,7 +1,7 @@
 // A plan from the AI that arrives after the phone has already written the list.
 
-import * as store from './store.js?v=34';
-import { ASKING, details, firstOf, keepTask, listed, weekdayOf } from './capture.js?v=34';
+import * as store from './store.js?v=35';
+import { ASKING, asking, details, firstOf, keepTask, listed, weekdayOf } from './capture.js?v=35';
 
 // Words that don't tell one task from another.
 const SMALL_WORDS = /^(?:the|a|an|my|to|for|with|of|and|on|at|in|it|is|i|need|have|must|de|het|een|mijn|om|voor|en|op|ik|moet)$/;
@@ -48,7 +48,7 @@ export function upgrade(added, answer, text = '') {
   const untouched = ({ task, again, stamp }) => !again && task.id !== running && task.updated_at === stamp && task.status === 'open';
   const plans = answer.tasks?.length ? listed(answer, '').filter((plan) => plan.title?.trim()) : [];
   if (!plans.length) {
-    if (!(answer.ask || (answer.reply && ASKING.test(text.trim()))) || !added.every(untouched)) return null;
+    if (!(answer.ask || (answer.reply && (asking(text) || ASKING.test(text.trim())))) || !added.every(untouched)) return null;
     for (const { task } of added) remove(task);
     return [];
   }

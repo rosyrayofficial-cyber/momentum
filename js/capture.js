@@ -1,10 +1,10 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import * as store from './store.js?v=34';
-import { shrink } from './steps.js?v=34';
-import { aiState } from './ai.js?v=34';
-import { fromStamp, readTasks, sayTime } from './when.js?v=34';
+import * as store from './store.js?v=35';
+import { shrink } from './steps.js?v=35';
+import { aiState } from './ai.js?v=35';
+import { fromStamp, readTasks, sayTime } from './when.js?v=35';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.
@@ -77,9 +77,11 @@ const QUESTIONS = [
 // A question to Atlas rather than something to do, such as "how do I get more users?". It is never
 // saved as a task. Asking to be reminded is not one, however it is put.
 export const ASKING = /^(?:(?:so|and|hey|ok|okay|atlas)[,\s]+)*(?:what|how|why|when|where|who|which|should|is|are|am|do|does|did|can i|could i|wat|hoe|waarom|wanneer|waar|wie|welke|moet ik|mag ik|kan ik)\b/i;
+// These are questions with or without a question mark.
+const ASKS_ANYWAY = /^(?:(?:so|and|hey|ok|okay|atlas)[,\s]+)*(?:how (?:do|can|should|would|might) (?:i|we)\b|what (?:should|could|would) (?:i|we)\b|(?:do you have )?any (?:ideas|tips|advice)\b|(?:can|could) you tell me\b|do you know (?:how|what|why|if)\b|hoe (?:kan|moet|zou) ik\b|heb je (?:tips|ideeën)\b)/i;
 export const asking = (text) => {
   const words = String(text).trim();
-  return /\?$/.test(words) && ASKING.test(words) && !/\b(?:remind|herinner)\b/i.test(words);
+  return (ASKS_ANYWAY.test(words) || (/\?$/.test(words) && ASKING.test(words))) && !/\b(?:remind|herinner)\b/i.test(words);
 };
 
 // Words that might be about the list itself ("delete the Sam one", "what did I finish?") are tried
@@ -87,7 +89,7 @@ export const asking = (text) => {
 const COMMAND = /^(?:please |can you )?(?:delete|remove|drop|move|push|shift|reschedule|verwijder|wis|verplaats|verzet|done with|finished with|klaar met|i(?:['’]ve| have)? (?:just )?(?:finished|done)|what (?:did|have) i|wat heb ik)\b/i;
 export async function runCommand(text) {
   if (!COMMAND.test(String(text).trim())) return null;
-  return import('./commands.js?v=34').then((module) => module.command(text), () => null);
+  return import('./commands.js?v=35').then((module) => module.command(text), () => null);
 }
 
 // 'next', 'list' or null.
