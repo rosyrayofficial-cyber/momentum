@@ -65,6 +65,18 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 
+## Claude's own input, kept as a guideline
+
+The owner asked for this on 31 December 2026: follow it where possible. It guides how the owner's
+choices are built; it doesn't replace them.
+
+- Atlas should feel calm, honest and useful: a sharp friend who picks the right task, not something
+  that nags people to keep opening it.
+- Never make up facts about the person: no numbers, dates, deadlines, names or results they didn't
+  give.
+- People come back every day to what really helps them. When a hook and real help pull apart, choose
+  the help. No guilt, no fake urgency.
+
 ## Working here
 
 - Server: Supabase functions `shrink` (all AI) and `remind` (web push, run each minute by
