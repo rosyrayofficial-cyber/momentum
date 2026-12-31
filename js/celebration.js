@@ -1,11 +1,11 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=32';
-import * as store from './store.js?v=32';
-import { durationText } from './days.js?v=32';
-import { dayStart } from './days.js?v=32';
-import { play } from './sound.js?v=32';
-import { offerUndo } from './undo.js?v=32';
+import { $, openSheet, refresh } from './ui.js?v=33';
+import * as store from './store.js?v=33';
+import { durationText } from './days.js?v=33';
+import { dayStart } from './days.js?v=33';
+import { play } from './sound.js?v=33';
+import { offerUndo } from './undo.js?v=33';
 
 // Marks the task done at once, then celebrates. `then` runs when the celebration closes,
 // and `undoAlso` takes back anything else that belonged to finishing it.
@@ -29,7 +29,7 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
     focus: $('celebrate-heading'),
     onDismiss: () => {
       then();
-      offerUndo('Done.', 10, () => {
+      offerUndo(`Done: ${task.title}`, 10, () => {
         undoAlso();
         unrepeat();
         store.updateTask(task, before);

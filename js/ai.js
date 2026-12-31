@@ -1,7 +1,7 @@
 // Asking for a first step. This never throws: without the AI, the stored steps take over.
 
-import * as cloud from './cloud.js?v=32';
-import { nowStamp } from './when.js?v=32';
+import * as cloud from './cloud.js?v=33';
+import { nowStamp } from './when.js?v=33';
 
 export const aiState = () => (!cloud.isSetUp ? 'none' : !cloud.account() ? 'signed_out' : 'ready');
 
@@ -13,6 +13,16 @@ export async function suggest(title, notes = '', done = []) {
     if (data?.step || data?.question || data?.care) return data;
   } catch { /* offline, rate limited, not set up: all mean "use the stored step" */ }
   return { failed: true };
+}
+
+// A smaller piece of a step that is too big to face. '' when the AI can't give one just now.
+export async function smallerPiece(title, step) {
+  if (!navigator.onLine) return '';
+  try {
+    return (await cloud.invoke('shrink', { title, smaller: step }, 6_000))?.step ?? '';
+  } catch {
+    return '';
+  }
 }
 
 // Today's requests are used up: when they come back, if the server said.

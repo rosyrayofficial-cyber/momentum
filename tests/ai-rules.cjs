@@ -158,6 +158,21 @@ test('a big task is written whole, without the small step it is on', () => {
   assert.match(ai.helpOpening('Call the bank', 'Find the number.', ''), /Find the number/);
 });
 
+test('a brain dump of twelve things stays twelve tasks', () => {
+  const tasks = Array.from({ length: 13 }, (_, i) => ({ title: `Task number ${i + 1}`, steps: [{ text: 'Write the first line.', minutes: 40 }], at: null, due: null, repeat: null }));
+  const out = ai.validateTell(JSON.stringify({ care: false, ask: null, reply: '', tasks }), 'x', '2026-12-31');
+  assert.equal(out.tasks.length, 12);
+  assert.equal(out.tasks[0].steps[0].minutes, 40);
+  assert.equal(ai.bigTask('Post on LinkedIn about our launch'), true);
+});
+
+test('a smaller piece of a step may be a little longer, and may not be the same step', () => {
+  const answer = (step) => JSON.stringify({ care: false, step, minutes: 1, cue: null, question: null });
+  assert.equal(ai.validate(answer('Write who has the problem.'), 'Write my pitch deck', '', ['Write the problem in one sentence.'], true).step, 'Write who has the problem.');
+  assert.equal(ai.validate(answer('Write who has the problem.'), 'Write my pitch deck'), null, 'a first step stays a small one');
+  assert.equal(ai.validate(answer('Write the problem in one sentence.'), 'Write my pitch deck', '', ['Write the problem in one sentence.'], true), null);
+});
+
 test('a reply that points to a crisis line counts as danger', () => {
   assert.deepEqual(ai.validateHelp(JSON.stringify({ care: false, reply: 'Please call a crisis line now, such as 988.', draft: null })), { care: true });
   assert.deepEqual(ai.validateTell(JSON.stringify({ care: false, ask: null, reply: 'Call a helpline, please.', tasks: [] }), 'x', '2026-12-31'), { care: true });

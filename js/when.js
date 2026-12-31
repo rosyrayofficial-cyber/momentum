@@ -1,7 +1,7 @@
 // Reading a time out of plain words, English or Dutch: "call mum at 5", "in 20 minutes",
 // "herinner me morgen om 9 aan de was". All on the phone, so it works without the AI.
 
-import { splitTasks, VERBS } from './tasklist.js?v=32';
+import { splitTasks, VERBS } from './tasklist.js?v=33';
 
 const DAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
 const NUMBERS = { a: 1, an: 1, een: 1, one: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vijf: 5, ten: 10, tien: 10, fifteen: 15, vijftien: 15, twenty: 20, twintig: 20, thirty: 30, dertig: 30 };
@@ -134,6 +134,32 @@ export function findTime(input, now = new Date(), repeats = false) {
 // ---------- Deadlines and repeats ----------
 
 const DUE = new RegExp(String.raw`\b(?:by|before|due(?:\s+on)?|no later than|voor|vóór|uiterlijk)\s+(?:next\s+|this\s+|volgende\s+|aanstaande\s+)?(today|tonight|tomorrow|vandaag|vanavond|morgen|${DAYS.join('|')})\b`, 'i');
+// "by January 15", "before 15 March", "by the 15th", "uiterlijk 3 februari"
+const MONTHS = ['jan(?:uary|uari)?', 'feb(?:ruary|ruari)?', 'mar(?:ch)?|maart|mrt', 'apr(?:il)?', 'may|mei', 'june?|juni', 'july?|juli',
+  'aug(?:ust|ustus)?', 'sep(?:t|tember)?', 'oct(?:ober)?|okt(?:ober)?', 'nov(?:ember)?', 'dec(?:ember)?'];
+const BY = String.raw`\b(?:by|before|due(?:\s+on)?|no later than|voor|vóór|uiterlijk)\s+`;
+const NTH = String.raw`(\d{1,2})(?:st|nd|rd|th|e|ste|de)?`;
+const DATES = [
+  [new RegExp(`${BY}(?:the\\s+|de\\s+)?${NTH}\\s+(?:of\\s+)?(${MONTHS.join('|')})(?!\\p{L})`, 'iu'), (f) => [f[1], f[2]]],
+  [new RegExp(`${BY}(${MONTHS.join('|')})\\s+(?:the\\s+)?${NTH}(?![\\p{L}\\d])`, 'iu'), (f) => [f[2], f[1]]],
+  [new RegExp(String.raw`${BY}(?:the|de)\s+(\d{1,2})(?:st|nd|rd|th|e|ste|de)(?![\p{L}\d])`, 'iu'), (f) => [f[1], '']],
+];
+const monthNumber = (word) => MONTHS.findIndex((names) => new RegExp(`^(?:${names})$`, 'i').test(word));
+
+// The next time that date comes round, or '' for one that never does.
+function dayOfMonth(text, now) {
+  for (const [pattern, read] of DATES) {
+    const found = pattern.exec(text);
+    if (!found) continue;
+    const [day, name] = read(found);
+    const month = name ? monthNumber(name) : now.getMonth();
+    const on = (turn) => new Date(now.getFullYear() + (name ? turn : 0), month + (name ? 0 : turn), Number(day), 12);
+    const date = [0, 1].map(on).find((each) => each.getDate() === Number(day) && dayKey(each) >= dayKey(now));
+    return date ? dayKey(date) : '';
+  }
+  return '';
+}
+
 const EVERY = [
   [/\b(?:every\s+weekday|on\s+weekdays|elke\s+werkdag|op\s+werkdagen)\b/i, 'weekdays'],
   [/\b(?:every\s+day|daily|each\s+day|elke\s+dag|dagelijks)\b/i, 'daily'],
@@ -162,7 +188,7 @@ const dayNumber = (word) => DAYS.findIndex((names) => names.split('|').includes(
 // "finish the pitch by Friday" is due on Friday. The words stay: only the day is read.
 export function findDue(text, now = new Date()) {
   const found = DUE.exec(text);
-  if (!found) return null;
+  if (!found) return dayOfMonth(text, now) || null;
   const word = found[1].toLowerCase();
   const days = /^(today|tonight|vandaag|vanavond)$/.test(word) ? 0 : /^(tomorrow|morgen)$/.test(word) ? 1 : (dayNumber(word) - now.getDay() + 7) % 7;
   return dayKey(onDay(now, days, 12));

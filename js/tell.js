@@ -1,24 +1,27 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=32';
-import * as store from './store.js?v=32';
-import { aiState, talk } from './ai.js?v=32';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, upgrade } from './capture.js?v=32';
-import { readTasks, sayTime } from './when.js?v=32';
-import { pushState } from './push.js?v=32';
-import { offerReminders } from './reminders.js?v=32';
-import { openVoice } from './lazy.js?v=32';
-import { careBox, inCrisis } from './care.js?v=32';
-import { deletePending, offerUndo } from './undo.js?v=32';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=33';
+import * as store from './store.js?v=33';
+import { aiState, talk } from './ai.js?v=33';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand, upgrade } from './capture.js?v=33';
+import { readTasks, sayTime } from './when.js?v=33';
+import { pushState } from './push.js?v=33';
+import { offerReminders } from './reminders.js?v=33';
+import { openVoice } from './lazy.js?v=33';
+import { careBox, inCrisis } from './care.js?v=33';
+import { deletePending, offerUndo } from './undo.js?v=33';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
+const READING = 600_000;        // a longer one is something to read: it waits for you
+const LONG = 70;
 
 let answer = null;              // { where, text, at }
 let busy = false;
 
-export const reply = (where) => (answer && answer.where === where && Date.now() - answer.at < FRESH ? answer.text : '');
+export const isAdvice = (text) => text.length > LONG;
+export const reply = (where) => (answer && answer.where === where && Date.now() - answer.at < (isAdvice(answer.text) ? READING : FRESH) ? answer.text : '');
 export const forgetReply = () => { answer = null; };
 
 function respond(where, text) {
@@ -68,10 +71,23 @@ function answerQuestion(form, ask) {
   field.blur();
 }
 
+// A change to the list, made on the phone. False when the words were a task after all.
+async function changed(form, text) {
+  const done = await runCommand(text);
+  if (!done) return false;
+  const field = form.querySelector('input');
+  if (!done.keep) { field.value = ''; paint(form); }
+  respond(WHERE[form.id], done.line);
+  announce(done.line);
+  field.blur();
+  return true;
+}
+
 async function send(form, text) {
   const where = WHERE[form.id];
   const field = form.querySelector('input');
   if (inCrisis(text)) { careBox($(`${where}-care`), text); field.blur(); return; }       // never a task, never sent
+  if (await changed(form, text)) return;
   const question = questionIn(text);
   if (question) { answerQuestion(form, question); return; }
 
@@ -83,7 +99,7 @@ async function send(form, text) {
   let asked = null;
   if (aiState() === 'ready' && navigator.onLine) {
     respond(where, 'One moment.');
-    asked = talk({ text: text.slice(0, 600), speak: false });
+    asked = talk({ text: text.slice(0, 1000), speak: false });
     heard = await Promise.race([asked, new Promise((resolve) => { setTimeout(resolve, PATIENCE, SLOW); })]);
     // A question has nothing to write down meanwhile: wait for the answer.
     if (heard === SLOW && asking(text)) heard = await asked;
@@ -163,9 +179,10 @@ export function recoverTold() {
 }
 
 export function setUpTell() {
-  // Atlas's answer belongs to the screen it was given on.
-  whenLeft('now', forgetReply);
-  whenLeft('tasks', forgetReply);
+  // Atlas's answer belongs to the screen it was given on. Advice is still there on the way back.
+  const leave = () => { if (answer && !isAdvice(answer.text)) forgetReply(); };
+  whenLeft('now', leave);
+  whenLeft('tasks', leave);
   for (const form of document.querySelectorAll('form.tell')) {
     const field = form.querySelector('input');
     field.addEventListener('input', () => { $(`${WHERE[form.id]}-care`).hidden = true; paint(form); });

@@ -1,10 +1,10 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=32';
-import { byNext, picked, previousOf, restsUntilDue, timeHasCome, waitsForLater } from './core.js?v=32';
-import { appDay, dayStart } from './days.js?v=32';
-import { nextTime } from './when.js?v=32';
+import * as db from './db.js?v=33';
+import { byNext, picked, previousOf, restsUntilDue, timeHasCome, waitsForLater } from './core.js?v=33';
+import { appDay, dayStart } from './days.js?v=33';
+import { nextTime } from './when.js?v=33';
 
 export { waitsForLater };
 
@@ -119,10 +119,12 @@ export function openTasks() {
   return tables.tasks.filter((task) => task.status === 'open').sort(byNext).sort((a, b) => aside(a) - aside(b));
 }
 
+// Gives a way to bring it back.
 export function notNow(task) {
   const tasks = putOff();
   const after = Math.max(Date.now(), ...Object.values(tasks).map((time) => time + 1));
   prefs.set('later', { day: appDay(), tasks: { ...tasks, [task.id]: after } });
+  return () => prefs.set('later', { day: appDay(), tasks });
 }
 export const parkedTasks = () => tables.tasks.filter((task) => task.status === 'parked');
 export const currentTask = () => openTasks().find((task) => !restsUntilDue(task)) ?? null;

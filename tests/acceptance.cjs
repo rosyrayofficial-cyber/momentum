@@ -2522,6 +2522,13 @@ test('Reminders: a time is read out of plain words, English or Dutch, and left o
     ['every month on the 31st do the books', 'Do the books monthly 2026-12-31'],
     ['elke maand op de 1e huur betalen', 'Huur betalen monthly 2027-01-01'],
   ];
+  const dates = await page.evaluate(async (v) => {
+    const { findDue } = await import(`/js/when.js?v=${v}`);
+    const now = new Date(2026, 11, 29, 14, 5);
+    return ['send the report by January 15', 'file taxes before 15 March', 'invoice Sam by the 31st', 'uiterlijk 3 februari inleveren',
+      'renew by February 30', 'buy 15 march posters', 'do it before I may go'].map((said) => findDue(said, now));
+  }, version);
+  assert.deepEqual(dates, ['2027-01-15', '2027-03-15', '2026-12-31', '2027-02-03', null, null, null]);
   const read = await page.evaluate(async ([v, words]) => {
     const { readTasks } = await import(`/js/when.js?v=${v}`);
     const now = new Date(2026, 11, 29, 14, 5);          // a Tuesday afternoon
@@ -2596,7 +2603,11 @@ test('Reminders: “Remind me” on a task sets, changes and removes its time, a
   await page.tap('[data-when="hour"]');
   await page.waitForSelector('#sheet-reminders[open]');          // not switched on yet
   await page.tap('#reminders-no');
-  assert.match(await cardText(page, 'Write the report'), /Reminder: today 08:4\d \(reminders are off\)/);
+  assert.match(await cardText(page, 'Write the report'), /Reminder: today 08:4\d/);
+  assert.equal(await text(page, '#tasks-off p'), 'Reminders are off.', 'said once at the top, not on every task');
+  await page.tap('#tasks-remind');
+  await page.waitForSelector('#sheet-reminders[open]');
+  await page.tap('#reminders-no');
   await open('Change time');
   await page.fill('#time-pick', '2026-12-27T10:00');
   await page.tap('#time-form .primary');
@@ -2723,6 +2734,117 @@ test('A repeat that isn’t due stays off Home; a missed daily one is today’s 
   return page;
 });
 
+test('Make it smaller, signed in: the AI gives a smaller piece of the real step; without it, the phone does', async () => {
+  const sent = [];
+  let answer = { step: 'Write the slide title “Problem”.', minutes: 2, cue: null };
+  const page = await phone({
+    init: [signedInAccount],
+    server: async (route) => {
+      if (!route.request().url().includes('/functions/v1/shrink')) return route.abort();
+      const body = route.request().postDataJSON();
+      if (!body.smaller) return route.fulfill({ status: 502, contentType: 'application/json', body: '{}' });
+      sent.push(body);
+      return route.fulfill({ status: answer ? 200 : 502, contentType: 'application/json', body: JSON.stringify(answer ?? {}) });
+    },
+  });
+  await add(page, 'Write my pitch deck');
+  const step = await text(page, '#card-step');
+  await page.tap('#frozen');
+  await page.waitForFunction(() => document.querySelector('#card-step').textContent === 'Write the slide title “Problem”.');
+  assert.deepEqual(sent, [{ title: 'Write my pitch deck', smaller: step }], 'the task and the step, nothing else');
+  await page.waitForTimeout(370);
+  await page.tap('#frozen');                                 // smaller still comes from the phone
+  assert.equal(sent.length, 1);
+  assert.notEqual(await text(page, '#card-step'), 'Write the slide title “Problem”.');
+  answer = null;
+  await add(page, 'Call the bank');
+  await openScreen(page, 'tasks');
+  await page.tap('#open-list li:has(.row-title:text-is("Call the bank")) .words');
+  await page.tap('#task-choose');
+  await page.waitForTimeout(370);
+  await page.tap('#frozen');
+  await page.waitForFunction(() => document.querySelector('#frozen').textContent !== '' && !document.querySelector('#frozen').classList.contains('busy'));
+  assert.equal(sent.length, 2);
+  assert.notEqual(await text(page, '#card-step'), 'Open your contacts and find them.', 'the phone’s own smaller step');
+  return page;
+});
+
+test('Signed in with no plan: the timer asks “finished?” before any more steps are looked for', async () => {
+  const page = await signedInPhone(() => 502);
+  await add(page, 'Clean my room');
+  await startTimer(page);
+  const first = await text(page, '#focus-step');
+  await page.tap('#step-done');
+  await page.waitForSelector('#finish-yes', { state: 'visible' });
+  await page.waitForTimeout(400);
+  await page.tap('#finish-more');
+  await page.waitForFunction((was) => document.querySelector('#focus-step').textContent !== was, first);
+  assert.equal(await page.isVisible('#screen-focus'), true, 'the timer keeps going');
+  assert.equal(await page.locator('#focus-undo .undo-text').textContent(), `Done: ${first}`);
+  await page.waitForTimeout(400);
+  await page.tap('#step-done');
+  await page.waitForSelector('#finish-yes', { state: 'visible' });
+  await page.tap('#finish-yes');
+  assert.equal(await text(page, '#celebrate-heading'), 'Done.');
+  return page;
+});
+
+test('Advice sits in a card and is still there after a look at Tasks', async () => {
+  const advice = 'Talk to ten users this week. Ask what they did last time, not what they would do.';
+  const page = await signedInPhone(() => ({ text: 'x', reply: advice, ask: null, tasks: [] }));
+  await say(page, 'how do I get more users?');
+  await page.waitForFunction((line) => document.querySelector('#atlas-line').textContent === line, advice);
+  assert.equal(await page.$eval('#atlas-line', (n) => n.classList.contains('advice') && parseFloat(getComputedStyle(n).borderTopWidth) > 0), true);
+  await openScreen(page, 'tasks');
+  await openScreen(page, 'now');
+  assert.equal(await atlas(page), advice);
+  return page;
+});
+
+test('Telling Atlas changes the list: move, delete and done, with Undo, all on the phone', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });            // Monday 07:40
+  for (const title of ['Gym', 'Email Sam', 'Call Sam', 'Buy milk']) await add(page, title);
+  const tellIt = async (words) => {
+    await page.fill('#tell-now-text', words);
+    await page.press('#tell-now-text', 'Enter');
+    await page.waitForTimeout(450);
+  };
+  const task = async (title) => (await stored(page, 'tasks')).find((row) => row.title === title);
+
+  await tellIt('move the gym to 8pm');
+  assert.equal(await atlas(page), 'Moved Gym to today 20:00.');
+  assert.equal(new Date((await task('Gym')).remind_at).getHours(), 20);
+  await page.tap('#card-undo button');
+  assert.equal((await task('Gym')).remind_at, null);
+  await tellIt('move the gym to Friday');
+  assert.equal(await atlas(page), 'Gym: due fri.');
+  assert.equal(new Date((await task('Gym')).deadline).getDate(), 1);
+
+  await tellIt('delete the Sam one');
+  assert.equal(await atlas(page), 'Which one: Email Sam or Call Sam?');
+  assert.equal(await page.inputValue('#tell-now-text'), 'delete the Sam one', 'the words stay, to be made clearer');
+  await tellIt('delete the email Sam one');
+  assert.equal(await atlas(page), 'Deleted Email Sam.');
+  assert.equal((await task('Email Sam'))?.status ?? 'done', 'done');
+  await page.tap('#card-undo button');
+  assert.equal((await task('Email Sam')).status, 'open');
+  await tellIt('remove the dentist task');
+  assert.equal(await atlas(page), 'I don’t see that on your list.');
+
+  await tellIt('what did I finish this week?');
+  assert.match(await atlas(page), /^Nothing ticked off this week yet\. Start with /);
+  await tellIt('done with the milk');
+  if (await page.isVisible('#celebrate-continue')) await page.tap('#celebrate-continue');
+  assert.equal((await task('Buy milk')).status, 'done');
+  await tellIt('what did I finish today?');
+  assert.equal(await atlas(page), '1 finished today: Buy milk.');
+
+  // Things to do that only sound like commands are still tasks.
+  for (const words of ['move the couch to the garage', 'remove old photos', 'done with being late']) await tellIt(words);
+  for (const title of ['Move the couch to the garage', 'Remove old photos', 'Done with being late']) assert.ok(await task(title), title);
+  return page;
+});
+
 test('A question about your list is answered on the phone and never saved as a task', async () => {
   const page = await phone();
   await add(page, 'Write the report');
@@ -2805,7 +2927,7 @@ test('Done on Home ticks the step and brings the next one, with Undo; the last o
   await page.waitForFunction(() => document.querySelector('#card-count').textContent === 'step 2 of 5');
   assert.notEqual(await text(page, '#card-step'), first);
   assert.equal(await text(page, '#atlas-line'), 'Next · 1 step done');
-  assert.equal(await text(page, '#card-undo .undo-text'), 'Step done.');
+  assert.equal(await page.locator('#card-undo .undo-text').textContent(), `Done: ${first}`);
   await page.tap('#card-undo button');
   assert.equal(await text(page, '#card-step'), first);
   for (let step = 2; step <= 5; step++) {
@@ -2860,10 +2982,12 @@ test('Not now brings the next task without a word, and comes round again', async
     seen.push(await text(page, '#card-title'));
   }
   assert.deepEqual(seen, ['Alpha', 'Beta', 'Gamma', 'Alpha']);
-  assert.equal(await page.isVisible('#card-undo'), true, 'the Undo for what was added stays');
+  assert.equal(await text(page, '#card-undo .undo-text'), 'Moved: Gamma', 'what Undo would take back is named');
+  await page.tap('#card-undo button');
+  assert.equal(await text(page, '#card-title'), 'Gamma', 'and it comes back');
   await openScreen(page, 'tasks');
-  await onTask(page, 'Do this one: Gamma');
-  assert.equal(await text(page, '#card-title'), 'Gamma', 'picking it beats having put it off');
+  await onTask(page, 'Do this one: Beta');
+  assert.equal(await text(page, '#card-title'), 'Beta', 'picking it beats having put it off');
   return page;
 });
 

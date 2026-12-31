@@ -1,10 +1,10 @@
 // The step chain: when one tiny step is done, the next one is already waiting.
 // Finished steps are kept on the task as ticked steps, so they sync like any other step.
 
-import * as store from './store.js?v=32';
-import { aiState, suggest } from './ai.js?v=32';
-import { chainFor } from './steps.js?v=32';
-import { previousOf } from './core.js?v=32';
+import * as store from './store.js?v=33';
+import { aiState, suggest } from './ai.js?v=33';
+import { chainFor } from './steps.js?v=33';
+import { previousOf } from './core.js?v=33';
 
 const KEEP = 20;                 // finished steps kept on a task
 const LONGEST_WAIT = 4000;
@@ -27,6 +27,13 @@ function planned(task) {
 export function lastOfOwn(task) {
   const own = store.openSubstep(task);
   return Boolean(own) && !task.frozen_step && !planned(task) && (own.kept || !chainFor(task.title).includes(own.text));
+}
+
+// True when nothing is known to come after this step, so "is the task finished?" comes first.
+// The AI can always think of one more thing to do, so it is asked only after the person says there is.
+export function askFirst(task) {
+  if (task.frozen_step || (store.openSubstep(task) && !lastOfOwn(task))) return false;
+  return lastOfOwn(task) || store.stepOf(task) === store.FINISH_STEP || aiState() === 'ready' || !position(task);
 }
 
 // Asks for the following step while this one is being done, so there's no wait.

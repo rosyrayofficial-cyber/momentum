@@ -30,6 +30,14 @@ If "Already done" steps are listed, give the movement that comes right after the
 Keep moving through the task itself, one small piece at a time: one line, one item, one page.
 Never repeat one, and do not ask a question.
 
+If "Too big right now" is given, they can't face that step. Give a much smaller piece of exactly that
+step, in at most 8 words, that still moves the work forward: one line, one name, one number, one file.
+Never single letters or words, never another part of the task, and never just "look" or "think".
+"Write the problem in one sentence." gives "Write who has the problem."
+"Call the supplier." gives "Find the supplier's number."
+"Run the project once." gives "Open the file with the checkout."
+"Do your tax return." gives "Put last year's return on screen."
+
 "minutes": 1 for one movement, 2 if something must be opened or found first, 3 only if the
 person must first go somewhere.
 "cue": null, unless the task or notes say when to do it. Then copy those words exactly.
@@ -135,8 +143,9 @@ C) A general question or a request for advice, such as "how do I get more users?
 Words that are both a task and a question count as A. "ask" is null unless it is B.
 
 Each task:
-- one entry for each separate thing, at most 8, also when joined by "and". An exam, meeting or launch
-  they mention that needs preparing is a task to prepare for it.
+- one entry for each separate thing, at most 12, also when joined by "and". Never put two things in one
+  entry. An exam, meeting or launch they mention that needs preparing is a task to prepare for it: its
+  "at" is null and its "due" is the day before the event, so it is not done too late.
 - "title": short and plain, in their own words and in the natural word order of their language, no
   full stop. English: "Send Sam the deck". Dutch: "Pitch afmaken voor investeerders", "Boekhouder
   bellen". Leave out filler such as "I need to", and time or deadline words. Keep names and places.
@@ -151,19 +160,23 @@ Each task:
   solution on one slide." "Add your proof on one slide." "Read it through aloud."
 - in steps never name an app, website, tool, person, company, number or place they did not mention.
   "the slides", "your notes" and "the email" are fine.
-- "minutes": for each step, a whole number from 1 to 15.
+- "minutes": for each step, an honest whole number from 1 to 45. Writing, building and fixing take
+  longer than five minutes.
 - "at": when they said to do it or to be reminded of it, as local date and time YYYY-MM-DDTHH:mm,
   counted from "Now". Only a clock time, "in 20 minutes" or a request to be reminded counts; a bare
   "at 5" is the next 5 o'clock between 07:00 and 22:00; "tomorrow morning" is 09:00, "this afternoon"
   14:00, "tonight" 20:00. Never before "Now". Otherwise null.
 - "due": the deadline day YYYY-MM-DD when they named one ("by Friday", "due tomorrow", "exam on
-  Monday", "before the 15th"), counted from "Now". Otherwise null.
+  Monday", "before the 15th"), counted from "Now". A task that prepares for an event has "due" the day
+  before the event: "board meeting on the 5th at 10", said on 30 March, is "Prepare for the board
+  meeting" with "at" null and "due" the 4th of April. Otherwise null.
 - "repeat": "daily", "weekdays", "weekly" or "monthly" when they said it comes back (every day, every
   Monday, each month). Then "at" is the next time it happens if they named a clock time, else "due" is
   the next day it happens. Several days ("every Monday and Thursday") are one task for each day, with
   the same title and "weekly". Otherwise null.
 "reply" for A: one or two very short sentences, under 20 words, direct: how many things you wrote down
-and which to begin with ("Got 3. Start with the pitch."). Mention a set time once. No small talk, never
+and which to begin with ("Got 3. Start with the pitch."). Mention a set time once. Never name a day
+or a date in it: the app shows those. No small talk, never
 judge, praise or hurry them, never suggest they are behind. No exclamation marks, lists or emoji.
 Write every title, step and reply in the language they used.
 "care" is true only if they say they want to die or to hurt themselves, or that they cannot go on. Then "tasks" is empty, "ask" is
@@ -198,8 +211,8 @@ How to help:
   own words (headline, line under it, three benefits, proof, price if given, button), not notes about
   it; a business plan has every section; an email is the complete email, ready to send. Write full
   sentences around their facts; a missing fact gets one short bracket, never a draft mostly brackets.
-- Big things are a pitch or pitch deck, a landing page, an investor or sales email, a business plan and
-  an application. Judge by the task, not by the small step they are on. For a big thing, your first
+- Big things are a pitch or pitch deck, a landing page, an investor or sales email, a post that
+  announces or sells something, a business plan and an application. Judge by the task, not by the small step they are on. For a big thing, your first
   answer is questions, not a draft: ask for everything the task and About them don't already say, out
   of (1) what it is or does, (2) who it is for and who pays, (3) what proof they have. All in that one
   reply, as short numbered questions. "draft" null.
@@ -207,7 +220,7 @@ How to help:
   "go ahead", write it now: the whole thing the task is about (for "Cold email 10 customers" that is the
   email itself, not notes about it). Use every answer and put [brackets] for the rest. Never ask a second
   time and never refuse because facts are missing.
-- Everything else (a reply, a post, a message to a supplier, a plan): write it straight away, with
+- Everything else (a reply, a message to a supplier, a plan): write it straight away, with
   [brackets] for what you don't know. Ask one short question only if you can't make anything without it.
 - When they ask for a change, give the whole new version in "draft".
 - You can't read or send email or messages, call, buy, book or look things up. If they ask you to find,
@@ -346,7 +359,7 @@ function planSteps(list: unknown, title: string, said: string): Step[] {
     if (EMPTY_STEP.test(text) || POINTS_AT_NOTHING.test(text) || namesNewTool(text, said) || repeats) continue;
     seen.add(bare(text));
     const minutes = (item as Step).minutes;
-    steps.push({ text, minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 15 ? minutes : 5 });
+    steps.push({ text, minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 45 ? minutes : 5 });
     if (steps.length === 6) break;
   }
   return steps;
@@ -373,7 +386,7 @@ export function validateTell(text: string, said = '', today = '') {
     const repeat = typeof item.repeat === 'string' && REPEATS.includes(item.repeat) ? item.repeat : null;
     // `step` and `minutes` also stay at the top, the shape older code reads.
     tasks.push({ title, steps, step: planned[0]?.text ?? null, minutes: planned[0]?.minutes ?? 5, at, due, repeat });
-    if (tasks.length === 8) break;
+    if (tasks.length === 12) break;
   }
   const ask = !tasks.length && (data.ask === 'next' || data.ask === 'list') ? data.ask : null;
   const reply = typeof data.reply === 'string' ? data.reply.replace(/[ \t]+/g, ' ').replace(/!+/g, '.').trim() : '';
@@ -398,7 +411,7 @@ export function validateHelp(text: string) {
 const CRISIS_LINE = /crisis (?:line|number|text)|helpline|hotline|suicid|\b988\b|116 123|0800-?0113|zelfmoord|113 zelfmoordpreventie/i;
 
 // Things written whole. The step they are on is left out, or the model writes only the step.
-const BIG = /\b(?:pitch|deck|slides?|landing page|website|homepage|business plan|application|cover letter|proposal|investor (?:update|email)|(?:cold|sales|outreach) emails?|newsletter|press release|speech|essay|report|cv|resume)\b/i;
+const BIG = /\b(?:pitch|deck|slides?|landing page|website|homepage|business plan|application|cover letter|proposal|investor (?:update|email)|(?:cold|sales|outreach) emails?|newsletter|press release|speech|essay|report|cv|resume|tweet|thread|launch post|post (?:on|about))\b/i;
 export const bigTask = (title: string) => BIG.test(title);
 export const helpOpening = (title: string, step: string, about: string) => lines(`Task: ${title}`,
   bigTask(title) ? 'Write the whole thing this task is about.' : !!step && `The step they are on: ${step}`,
@@ -533,15 +546,16 @@ export function guardNames(draft: string, known: string) {
     .replace(/\b(?:our|the|a) (pilot|beta test|study|survey|trial run)\b/gi, (all, test) => (mine.includes(test.toLowerCase()) ? all : '[your test]'));
 }
 
-export function validate(text: string, title = '', notes = '', done: string[] = []) {
+// `piece`: a smaller part of a step was asked for. It may be longer, and "Write who has it" is fine.
+export function validate(text: string, title = '', notes = '', done: string[] = [], piece = false) {
   const data = parse(text);
   if (!data) return null;
   if (data.care === true) return { care: true };          // no step for someone in danger
-  const step = line(data.step, 7, 80);
+  const step = line(data.step, piece ? 10 : 7, 80);
   if (step) {
     const minutes = data.minutes as number;
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 5) return null;
-    if (VAGUE.test(step) || POINTS_AT_NOTHING.test(step) || (WHOLE_JOB.test(step) && !SMALL_PIECE.test(step))) return null;
+    if (VAGUE.test(step) || POINTS_AT_NOTHING.test(step) || (!piece && WHOLE_JOB.test(step) && !SMALL_PIECE.test(step))) return null;
     if ([title, ...done].some((other) => bare(other) === bare(step))) return null;
     // A first step isn't a 4 or 5 minute job, so a number that high is noise.
     return { step, minutes: minutes > 3 ? 2 : minutes, cue: ownCue(data.cue, `${title}\n${notes}`) };
@@ -586,7 +600,7 @@ export async function handle(request: Request): Promise<Response> {
   const v2 = input?.v === 2;
 
   const title = field(input?.title, 200);
-  const typed = field(input?.text, 600);
+  const typed = field(input?.text, 1000);
   const now = NOW.test(field(input?.now, 30)) ? field(input?.now, 30) : '';
   const audio = typeof input?.audio === 'string' ? input.audio : '';
   const type = field(input?.type, 40);
@@ -715,11 +729,12 @@ export async function handle(request: Request): Promise<Response> {
       const notes = field(input.notes, 500);
       const deadline = field(input.deadline, 40);
       const done = (Array.isArray(input.done) ? input.done : []).slice(-10).map((step) => field(step, 80)).filter(Boolean);
+      const tooBig = field(input.smaller, 120);
       result = await answerTo({
         name: 'first_step', system: SYSTEM, retry: RETRY, schema: SCHEMA, wait: 8_000,
         user: lines(`Task: ${title}`, !!notes && `Notes: ${notes}`, !!deadline && `Deadline: ${deadline}`,
-          done.length > 0 && `Already done, in order:\n- ${done.join('\n- ')}`),
-        check: (text: string) => validate(text, title, notes, done),
+          done.length > 0 && `Already done, in order:\n- ${done.join('\n- ')}`, !!tooBig && `Too big right now: ${tooBig}`),
+        check: (text: string) => validate(text, title, notes, tooBig ? [...done, tooBig] : done, Boolean(tooBig)),
       }) as Record<string, unknown> | null;
     }
   } catch { /* no connection to the AI, or it took too long */ }

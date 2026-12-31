@@ -1,10 +1,10 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import * as store from './store.js?v=32';
-import { shrink } from './steps.js?v=32';
-import { aiState } from './ai.js?v=32';
-import { fromStamp, readTasks, sayTime } from './when.js?v=32';
+import * as store from './store.js?v=33';
+import { shrink } from './steps.js?v=33';
+import { aiState } from './ai.js?v=33';
+import { fromStamp, readTasks, sayTime } from './when.js?v=33';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.
@@ -105,6 +105,14 @@ export const asking = (text) => {
   const words = String(text).trim();
   return /\?$/.test(words) && ASKING.test(words) && !/\b(?:remind|herinner)\b/i.test(words);
 };
+
+// Words that might be about the list itself ("delete the Sam one", "what did I finish?") are tried
+// as a command first. Gives { line, keep } when it was one, and null when the words are a task.
+const COMMAND = /^(?:please |can you )?(?:delete|remove|drop|move|push|shift|reschedule|verwijder|wis|verplaats|verzet|done with|finished with|klaar met|i(?:['’]ve| have)? (?:just )?(?:finished|done)|what (?:did|have) i|wat heb ik)\b/i;
+export async function runCommand(text) {
+  if (!COMMAND.test(String(text).trim())) return null;
+  return import('./commands.js?v=33').then((module) => module.command(text), () => null);
+}
 
 // 'next', 'list' or null.
 export const questionIn = (text) => (String(text).length > 80 ? null : QUESTIONS.find(([, pattern]) => pattern.test(String(text).trim()))?.[0] ?? null);

@@ -1,18 +1,18 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out.
 // Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=32';
-import { celebrateStep, clearCelebration } from './completion.js?v=32';
-import { finishTask } from './celebration.js?v=32';
-import * as store from './store.js?v=32';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=32';
-import { allowSleep, keepAwake } from './wakelock.js?v=32';
-import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=32';
-import { addOneMore, following, position, prepare, progressOf, tickLast } from './chain.js?v=32';
-import { dropUndo, offerUndo } from './undo.js?v=32';
-import { openHelp } from './lazy.js?v=32';
-import { aiState } from './ai.js?v=32';
-import { askFinished } from './finish.js?v=32';
+import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=33';
+import { celebrateStep, clearCelebration } from './completion.js?v=33';
+import { finishTask } from './celebration.js?v=33';
+import * as store from './store.js?v=33';
+import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=33';
+import { allowSleep, keepAwake } from './wakelock.js?v=33';
+import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=33';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=33';
+import { dropUndo, offerUndo } from './undo.js?v=33';
+import { openHelp } from './lazy.js?v=33';
+import { aiState } from './ai.js?v=33';
+import { askFinished } from './finish.js?v=33';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -119,6 +119,16 @@ async function stepDone() {
   const mine = session;
   const task = store.findTask(mine?.task_id);
   if (!task || finding) return;
+  if (!askFirst(task)) { advance(mine, task); return; }
+  askFinished(task.title, (yes) => {
+    if (yes) { taskDone(true); return; }
+    closeSheet();
+    advance(mine, task, true);
+  });
+}
+
+// Ticks the step and puts the next one on the timer. `asked`: they have just said there is more.
+async function advance(mine, task, asked = false) {
   finding = true;
   const button = $('step-done');
   const slow = setTimeout(() => { button.textContent = 'Finding the next step…'; }, 250);
@@ -128,7 +138,8 @@ async function stepDone() {
   finding = false;
   if (session !== mine || openSheetId()) return;       // stopped while we waited
   if (next.end) {
-    askFinished(task.title, (yes) => (yes ? taskDone(true) : moreToDo()));
+    if (asked) moreToDo();
+    else askFinished(task.title, (yes) => (yes ? taskDone(true) : moreToDo()));
     return;
   }
   const { step: before, outcome } = mine;
@@ -142,7 +153,7 @@ async function stepDone() {
   heading.classList.add('rise');
   note('focus-note', '');
   announce(`Next step: ${heading.textContent}`);
-  offerUndo('Step done.', 6, () => {
+  offerUndo(`Done: ${before}`, 6, () => {
     undo();
     store.updateSession(mine, { step: before, outcome });
   });

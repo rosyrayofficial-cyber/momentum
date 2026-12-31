@@ -187,7 +187,7 @@ input[type="range"] { width: 100%; height: var(--tap); margin: 0; accent-color: 
 .eyebrow { font-size: var(--type-14); font-weight: var(--bold); color: var(--accent); }
 
 /* What sits at the foot of a screen, under the thumb. */
-.actions { display: grid; gap: var(--s2); flex: none; padding: var(--s3) 0 var(--s4); }
+.actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); flex: none; padding: var(--s3) 0 var(--s4); }
 .note { min-height: 1em; font-weight: var(--medium); }
 .note:empty { min-height: 0; }
 
@@ -213,7 +213,9 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .large-text .actions .row > button { white-space: normal; }
 .empty { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
 
-.undo { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s2) var(--s2) var(--s4); border: var(--edge) solid var(--outline); border-radius: var(--radius-card); background: var(--card); }
+.undo, .strip { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s2) var(--s2) var(--s4); border: var(--edge) solid var(--outline); border-radius: var(--radius-card); background: var(--card); }
+.strip { margin-bottom: var(--s3); }
+.undo-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .install { display: grid; gap: var(--s3); margin-bottom: var(--s3); padding: var(--s4); border: var(--hair) solid var(--line); border-radius: var(--radius-card); background: var(--card); }
 
 /* ---------- Figures: numbers side by side, as on a finished run ---------- */
@@ -283,6 +285,8 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .says { margin-top: var(--s3); font-size: var(--type-14); font-weight: var(--bold); color: var(--accent); overflow-wrap: anywhere; }
 .says.reply { font-size: var(--type-16); font-weight: var(--medium); color: var(--ink-soft); }
 .says:empty { display: none; }
+/* Advice is something to read, so it gets a card of its own. */
+.says.advice, .note.advice { padding: var(--s3) var(--s4); border: var(--edge) solid var(--outline); border-radius: var(--radius-card); background: var(--card); color: var(--ink); }
 .home .headline { font-size: var(--type-34); margin-top: var(--s1); }
 .home .headline.long { font-size: var(--type-28); }
 .for-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s2); }
@@ -300,7 +304,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .round-action.go .dot { border-color: var(--accent); background: var(--accent); color: var(--white); }
 .round-action:active:not(:disabled) { background: transparent; transform: none; }
 .round-action:active:not(:disabled) .dot { transform: scale(.94); }
-.round-action.busy .dot { animation: breathe 1.4s ease-in-out infinite; }
+.round-action.busy .dot, .small.busy { animation: breathe 1.4s ease-in-out infinite; }
 
 /* Cards you can tap: today's list and the week. */
 .tile { display: block; width: 100%; margin-top: var(--s2); padding: var(--s2) var(--s4); border-radius: var(--radius-card); font-weight: var(--regular); text-align: left; }
@@ -318,6 +322,11 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .tile-more { display: block; padding-top: var(--s1); font-size: var(--type-14); color: var(--ink-soft); }
 .streak { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--tap); padding: var(--s1) var(--s3); }
 .large-text .streak { flex-wrap: wrap; }
+/* Large text: the step a size down, the name above its button, the four actions two by two. */
+.large-text .home .headline { font-size: var(--type-28); }
+.large-text .home .headline.long { font-size: var(--type-20); }
+.large-text .for-row { flex-direction: column; align-items: flex-start; }
+.large-text .rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* The Undo bar takes the card's place while it shows, so nothing is pushed off the screen. */
 .home:has(#card-undo:not([hidden])) #streak { display: none; }
 .streak .tile-title { font-size: var(--type-14); }
@@ -363,6 +372,14 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 .large-text .dial { width: auto; height: auto; }
 .large-text .ring { display: none; }
+/* On a short phone the timer tightens too, so Stop and Done stay on the screen under Undo. */
+@media (max-height: 700px) {
+  .focus { --dial: max(164px, 22vh); }
+  .focus-text { padding-top: var(--s2); }
+  .focus .headline { font-size: var(--type-28); margin-top: var(--s1); }
+  .focus .for, .focus-text > #help-focus { margin-top: var(--s2); }
+  .focus .actions { padding-block: var(--s2); }
+}
 
 /* ---------- You: your week, what you finished, settings ---------- */
 
@@ -496,7 +513,8 @@ dialog.sheet[open] { animation: up 220ms ease-out; }
 @keyframes up { from { transform: translateY(32px); opacity: 0; } }
 dialog::backdrop { background: var(--scrim); }
 .sheet-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s4) 0 var(--s3); touch-action: none; }
-.sheet form, .sheet .stack { display: grid; gap: var(--s3); }
+.sheet form, .sheet .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.sheet input { min-width: 0; max-width: 100%; }
 .sheet > p { margin-bottom: var(--s3); }
 
 /* A finished task: the whole screen says so, with its numbers. */

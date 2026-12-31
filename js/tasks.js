@@ -1,15 +1,15 @@
 // Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
 // opens it, to change its name or day, pick it, set a time or delete it.
 
-import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=32';
-import * as store from './store.js?v=32';
-import { finishTask } from './celebration.js?v=32';
-import { offerUndo } from './undo.js?v=32';
-import { reply } from './tell.js?v=32';
-import { dueLine, openTimeSheet, reminderLine } from './reminders.js?v=32';
-import { dayKey as dateValue } from './when.js?v=32';
-import { dayStart } from './days.js?v=32';
-import { shrink } from './steps.js?v=32';
+import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=33';
+import * as store from './store.js?v=33';
+import { finishTask } from './celebration.js?v=33';
+import { offerUndo } from './undo.js?v=33';
+import { isAdvice, reply } from './tell.js?v=33';
+import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=33';
+import { dayKey as dateValue } from './when.js?v=33';
+import { dayStart } from './days.js?v=33';
+import { shrink } from './steps.js?v=33';
 
 const GROUPS = ['Today', 'Later', 'No date'];
 let editing = null;              // the task in the sheet
@@ -56,7 +56,7 @@ function row(task, index, heading) {
   words.append(el('span', 'row-title', task.title));
   const step = store.stepOf(task);
   if (step !== task.title) words.append(el('span', 'row-step', `Next: ${step}`));
-  const times = [dueLine(task), reminderLine(task)].filter(Boolean).join(' · ');
+  const times = [dueLine(task), reminderTime(task)].filter(Boolean).join(' · ');
   if (times) words.append(el('span', 'row-due', times));
   open.append(words);
   open.addEventListener('click', () => openTask(task.id));
@@ -76,8 +76,10 @@ function render() {
   const same = rows.length === list.children.length && rows.every((each, i) => each.isEqualNode(list.children[i]));
   if (!same) list.replaceChildren(...rows);
   list.hidden = !rows.length;
+  $('tasks-off').hidden = !remindersMissing(all.map(({ task }) => task));     // said once, not on every task
   $('open-empty').hidden = rows.length > 0;
   $('tasks-note').textContent = reply('tasks');
+  $('tasks-note').classList.toggle('advice', isAdvice(reply('tasks')));
 }
 
 // ---------- One task ----------
@@ -92,7 +94,7 @@ function openTask(id) {
   $('task-step').hidden = step === task.title;
   $('task-step').textContent = `Next: ${step}`;
   $('task-choose').hidden = store.currentTask() === task;
-  $('task-time').textContent = reminderLine(task) ? 'Change time' : 'Remind me';
+  $('task-time').textContent = reminderTime(task) ? 'Change time' : 'Remind me';
   openSheet('sheet-task');
 }
 
@@ -143,6 +145,7 @@ function remove() {
 }
 
 export function setUpTasks() {
+  $('tasks-remind').addEventListener('click', openReminders);
   defineScreen('tasks', render);
   $('task-form').addEventListener('submit', save);
   $('task-choose').addEventListener('click', choose);

@@ -3,17 +3,17 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=32';
-import * as store from './store.js?v=32';
-import { mailtoFor } from './core.js?v=32';
-import { aiState, helpWith } from './ai.js?v=32';
-import { openAccount } from './account.js?v=32';
-import { careBox, inCrisis } from './care.js?v=32';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=32';
-import { base64, canRecord, listen } from './listen.js?v=32';
-import { finishTask } from './celebration.js?v=32';
-import { sayTime } from './when.js?v=32';
-import { allowSleep, keepAwake } from './wakelock.js?v=32';
+import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=33';
+import * as store from './store.js?v=33';
+import { mailtoFor } from './core.js?v=33';
+import { aiState, helpWith } from './ai.js?v=33';
+import { openAccount } from './account.js?v=33';
+import { careBox, inCrisis } from './care.js?v=33';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=33';
+import { base64, canRecord, listen } from './listen.js?v=33';
+import { finishTask } from './celebration.js?v=33';
+import { sayTime } from './when.js?v=33';
+import { allowSleep, keepAwake } from './wakelock.js?v=33';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one
@@ -59,7 +59,7 @@ function bubble(message) {
   if (message.text) item.append(el('p', 'said', message.text));
   if (message.draft) {
     const box = el('div', 'draft');
-    const button = el('button', 'secondary', 'Copy');
+    const button = el('button', 'primary', 'Copy');
     button.type = 'button';
     button.addEventListener('click', () => copy(message.draft, button));
     box.append(el('p', 'draft-text', message.draft), button);
@@ -142,7 +142,8 @@ function paint() {
   $('help-text').placeholder = newest?.draft ? 'Change it' : newest ? 'Your answer' : 'Message';
   $('help-mic').hidden = !canRecord();
   $('help-mic').disabled = pending;
-  $('help-retry').hidden = talking || !ready || pending || messages.length > 0;
+  // At the daily limit there is nothing to try again: the note says when it comes back.
+  $('help-retry').hidden = talking || !ready || pending || messages.length > 0 || (problems.get(taskId) ?? '').startsWith('That’s all');
   $('help-talk').hidden = !talking;
   $('help-turn').hidden = now === 'thinking';
   $('help-turn').disabled = false;

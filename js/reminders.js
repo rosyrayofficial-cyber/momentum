@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=32';
-import * as store from './store.js?v=32';
-import { openAccount } from './account.js?v=32';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=32';
-import { sayDue, sayRepeat, sayTime } from './when.js?v=32';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=33';
+import * as store from './store.js?v=33';
+import { openAccount } from './account.js?v=33';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=33';
+import { sayDue, sayRepeat, sayTime } from './when.js?v=33';
 
 const WHY = {
   off: 'I’ll message you at the times you set, even when Atlas is closed.',
@@ -33,10 +33,13 @@ export function offerReminders() {
 }
 
 // Shown under a task that has a time still to come.
-export function reminderLine(task) {
-  if (!(Date.parse(task.remind_at) > Date.now())) return '';
-  return `Reminder: ${sayTime(task.remind_at)}${pushState() === 'on' ? '' : ' (reminders are off)'}`;
-}
+export const reminderTime = (task) => (Date.parse(task.remind_at) > Date.now() ? `Reminder: ${sayTime(task.remind_at)}` : '');
+export const reminderLine = (task) => {
+  const time = reminderTime(task);
+  return time && pushState() !== 'on' ? `${time} (reminders are off)` : time;
+};
+// True when a time was set and this phone will get no message for it.
+export const remindersMissing = (tasks) => !['on', 'none'].includes(pushState()) && tasks.some(reminderTime);
 
 // "Due Fri" and "Every Mon", for the cards. '' when there is neither.
 export const dueLine = (task) => [task.deadline && sayDue(task.deadline), task.repeat_rule && sayRepeat(task.repeat_rule, task.remind_at ?? task.deadline)]

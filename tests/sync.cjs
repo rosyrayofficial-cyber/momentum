@@ -492,10 +492,16 @@ test('AI: the next step is asked for while this one is being done, with only thi
   assert.equal(ai.calls.length, 1);                  // ready before "Done" is tapped
   assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report\nAlready done, in order:\n- Open the document and type the title.');
   ai.answer = () => ({ step: 'Write one line.', minutes: 1 });
-  await a.tap('#step-done');
-  await a.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Type one heading.');
-  await a.tap('#step-done');
-  await a.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Write one line.');
+  const onward = async (step) => {                    // no plan: Atlas asks before looking further
+    await a.tap('#step-done');
+    await a.waitForSelector('#finish-more', { state: 'visible' });
+    await a.waitForTimeout(400);
+    await a.tap('#finish-more');
+    await a.waitForFunction((text) => document.querySelector('#focus-step').textContent === text, step);
+    await a.waitForTimeout(400);
+  };
+  await onward('Type one heading.');
+  await onward('Write one line.');
 });
 
 test('AI: the Vercel setting sends to Vercel with its own key', async () => {

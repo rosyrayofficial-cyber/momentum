@@ -2,19 +2,19 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=32';
-import * as store from './store.js?v=32';
-import { aiState, sayAloud, talk } from './ai.js?v=32';
-import { answerFromList, keepTask, listed, missed, questionIn } from './capture.js?v=32';
-import { startFocus } from './focus.js?v=32';
-import { openAccount } from './account.js?v=32';
-import { sayTime } from './when.js?v=32';
-import { pushState } from './push.js?v=32';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=32';
-import { clearCare, inCrisis, showCare } from './care.js?v=32';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=32';
-import { base64, canRecord, listen } from './listen.js?v=32';
-import { allowSleep, keepAwake } from './wakelock.js?v=32';
+import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=33';
+import * as store from './store.js?v=33';
+import { aiState, sayAloud, talk } from './ai.js?v=33';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=33';
+import { startFocus } from './focus.js?v=33';
+import { openAccount } from './account.js?v=33';
+import { sayTime } from './when.js?v=33';
+import { pushState } from './push.js?v=33';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=33';
+import { clearCare, inCrisis, showCare } from './care.js?v=33';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=33';
+import { base64, canRecord, listen } from './listen.js?v=33';
+import { allowSleep, keepAwake } from './wakelock.js?v=33';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
@@ -181,6 +181,13 @@ async function send(blob, mine) {
     return;
   }
   if (mine !== turn) return;
+  const done = heard && await runCommand(heard);
+  if (mine !== turn) return;
+  if (done) {
+    const voice = spoken() ? await sayAloud(done.line) : null;
+    if (mine === turn) await answerOnly(done.line, voice, true);
+    return;
+  }
   // The words came through but not the list: make it here, so nothing said is lost.
   if (answer.failed && heard) {
     const ask = questionIn(heard);
@@ -275,6 +282,8 @@ async function typed(event) {
   const text = $('voice-text').value.trim();
   if (!text) { needWords($('voice-text')); return; }
   if (inCrisis(text)) { showCare($('voice-form'), text); return; }      // never sent, never kept
+  const done = await runCommand(text);
+  if (done) { hush(); await answerOnly(done.line); return; }
   if (questionIn(text)) { hush(); take({ ask: questionIn(text) }, text); return; }
   hush();
   const mine = turn;
@@ -283,7 +292,7 @@ async function typed(event) {
   let answer = null;
   if (aiState() === 'ready') {
     waiting();
-    answer = await talk({ text: text.slice(0, 600), speak: false });
+    answer = await talk({ text: text.slice(0, 1000), speak: false });
     if (mine !== turn) return;
   }
   take({ ...answer, tasks: listed(answer, text) }, text);

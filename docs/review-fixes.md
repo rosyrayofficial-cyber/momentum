@@ -5,53 +5,53 @@ automated tests, not yet tried on the owner's iPhone.
 
 | # | Problem | Where it stands |
 |---|---|---|
-| 1 | The core is free elsewhere | In progress: today's one thing, plans and honest drafts (30); morning pick next |
-| 2 | No tools | "Open in email" works; calendar comes in 33 |
+| 1 | The core is free elsewhere | In progress: today's one thing, plans and honest drafts (30); the morning message picks the work to start with (32) |
+| 2 | No tools | "Open in email" works; calendar comes in 34 |
 | 3 | Treats the wrong problem | Done: due dates decide what's first (30), and Home says why ("due tomorrow") (31) |
 | 4 | Can make people feel small | Done (30): steps are real work; "Just look at it" only after asking for smaller twice |
 | 5 | "Ambitious people" is nobody | Founders first (owner): offline steps done (30); examples in 32 |
 | 6 | Hard paywall not earned | Owner's choice: pay first |
-| 7 | Price | Owner: €7.99 a month or €59 a year; nothing charged yet (32) |
+| 7 | Price | Owner: €7.99 a month or €59 a year; nothing charged yet. Price screen in 34 |
 | 8 | Invents numbers | Done (30): the AI is told not to, and any number or greeting name you didn't give is put in [brackets] |
 | 9 | Picks the wrong first thing | Done (30) |
 | 10 | Can't answer "what first?" | Done (30): answered from your list, never saved as a task |
-| 11 | Knows nothing about you | 33: "About me" under You |
+| 11 | Knows nothing about you | 34: "About me" under You |
 | 12 | Filler first steps | Done (30) |
 | 13 | Generic drafts | Done (30): asks up to three things before big ones |
 | 14 | Small open models | Done (30): now Claude Haiku 5.5, tested against the old one |
 | 15 | Steps never end | Done (30): the whole task is planned, with "Step 2 of 5" |
-| 16 | Visitors never meet the AI | Owner's choice: pay first; honest examples in 32 |
+| 16 | Visitors never meet the AI | Owner's choice: pay first; honest examples in 34 |
 | 17 | Absurd stand-in steps | Done (30): founder steps without the AI, tested on 40 tasks |
-| 18 | Intro promises what you don't get | 32 |
+| 18 | Intro promises what you don't get | 34 |
 | 19 | Signed out, mangles typing | Partly (30): questions aren't saved, "and I need to" splits |
-| 20 | Intro learns and sells nothing | 32 |
-| 21 | Sign-up favours existing accounts | 32 |
-| 22 | Installing is a chore | 32: picture guide. App Store later (owner) |
-| 23 | X opens its own browser | 32 |
+| 20 | Intro learns and sells nothing | 34 |
+| 21 | Sign-up favours existing accounts | 34 |
+| 22 | Installing is a chore | 34: picture guide. App Store later (owner) |
+| 23 | X opens its own browser | 34 |
 | 24 | 500 requests a day shared | Done (30): 150 per person per day |
-| 25 | No password reset | 32, needs an email sending service (owner) |
-| 26 | "The person who runs this app can read them" | 32: the promise |
-| 27 | No privacy policy or terms | 32, needs a name and contact address (owner) |
-| 28 | Doesn't say it is AI | 32 |
+| 25 | No password reset | 34, needs an email sending service (owner) |
+| 26 | "The person who runs this app can read them" | 34: the promise |
+| 27 | No privacy policy or terms | 34, needs a name and contact address (owner) |
+| 28 | Doesn't say it is AI | Done (33): the help chat says “Atlas is an AI. Check what it writes.” |
 | 29 | Host doesn't allow a paid app | Owner: own domain and host before selling |
 | 30 | AI bill exposed | Partly (30): deleting an account no longer resets the limit; the rest with payment |
 | 31 | Free database can pause | Owner: paid plan before selling |
 | 32 | Voice model ends 26 February | Done (30): Mistral's, tested on iPhone and Chrome style recordings |
 | 33 | Known bugs open | 34 |
-| 34 | Blind to where people quit | 33, after the owner picks what to count |
-| 35 | Little pulls you back | 33: timer-finished, check-back and Monday messages |
+| 34 | Blind to where people quit | 34, after the owner picks what to count |
+| 35 | Little pulls you back | 34: timer-finished, check-back and Monday messages |
 | 36 | Little builds up | Done (31): days in a row with two rest days a week, a week screen, finished tasks keep their drafts |
 | 37 | AI subscriptions cancel fast | Owner: talk to testers weekly |
-| 38 | Character barely there | Partly (31): Atlas says what you've done and what's due; following up by message comes in 33 |
+| 38 | Character barely there | Partly (31): Atlas says what you've done and what's due; following up by message comes in 34 |
 | 39 | No due dates | Done (30) |
 | 40 | Can't edit a task | Done (31): tap a task to rename it, give it a day or delete it |
 | 41 | No Done or Not now on Home | Done (31): both are round buttons on Home |
 | 42 | Finishing deletes the draft | Done (31): the draft stays on the phone; read or copy it under Your week |
 | 43 | Reminders don't repeat | Done (30) |
 | 44 | Reminders behind three walls | Owner: try one on the iPhone |
-| 45 | Timer can't alert a locked phone | 33 |
-| 46 | Connects to nothing | 33: calendar and laptop |
-| 47 | Daily limit fails badly | Done (30): says when it's back |
+| 45 | Timer can't alert a locked phone | 34 |
+| 46 | Connects to nothing | 34: calendar and laptop |
+| 47 | Daily limit fails badly | Done (30): says when it's back; no useless “Try again” at the limit (33) |
 | 48 | No way to pay | Owner: payment service account |
 | 49 | No sales page | 34 |
 | 50 | Name is crowded | Owner's choice: Atlas for now |
@@ -63,7 +63,7 @@ automated tests, not yet tried on the owner's iPhone.
 | 56 | Looks like a wireframe | Done (31): soft grey page, white cards, one orange action |
 | 57 | Forgettable | Changed (31): new Home, days in a row and Your week. Whether it sticks, only testers can tell |
 | 58 | Confusing words | Done (31): Atlas's line now matches the step; "Keep it for later" is gone |
-| 59 | Streak, week and messages switch off in two taps | Days in a row can be switched off under You (31); messages in 33 |
+| 59 | Streak, week and messages switch off in two taps | Days in a row can be switched off under You (31); messages in 34 |
 | 60 | "I want to hurt myself" shows help, saves nothing | Done (30), and "I cannot go on" and "I don't want to go on" are caught too (31) |
 
 Numbers in brackets are release numbers.
@@ -81,8 +81,8 @@ Verdict then: would not pay yet. What it found, and where each stands:
 | 5 | Repeats don't repeat | Done (32) |
 | 6 | Morning message picks the wrong task | Done (32) |
 | 7 | Dutch task names ungrammatical | Done (32) |
-| 8 | Steps never end for a task with no plan | 33 |
+| 8 | Steps never end for a task with no plan | Done (33): Atlas asks “finished?” first, on Home and on the timer, before looking for more steps |
 | 9 | AI open to abuse by made-up accounts | Later: needs paid accounts and confirmed email (owner) |
-| 10 | "Make it smaller" filler | 33 |
-| 11 | Atlas can't change its list when told | 33 |
-| 12 | Smaller: grey wall of advice, meeting reminder time, more than 8 tasks glued, "end of next week" | 33 |
+| 10 | "Make it smaller" filler | Done (33): signed in, the first tap gets a smaller piece of the real step from the AI; without it, the phone’s own |
+| 11 | Atlas can't change its list when told | Done (33): “move … to Friday”, “delete …”, “I finished …” and “what did I finish?”, typed or spoken, with Undo |
+| 12 | Smaller: grey wall of advice, meeting reminder time, more than 8 tasks glued, "end of next week" | Done (33), except “can we have a call at 4?” still means today. The AI can still misjudge a date or how long a step takes |

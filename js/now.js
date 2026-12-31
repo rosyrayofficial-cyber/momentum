@@ -2,24 +2,24 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, closeSheet, defineScreen, el, openSheetId, screenName, show } from './ui.js?v=32';
-import { SESSION_MINUTES } from './timer.js?v=32';
-import * as store from './store.js?v=32';
-import { restsUntilDue } from './core.js?v=32';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=32';
-import { addOneMore, following, lastOfOwn, position, prepare, progressOf, tickLast } from './chain.js?v=32';
-import { startFocus } from './focus.js?v=32';
-import { forgetReply, reply } from './tell.js?v=32';
-import { openHelp } from './lazy.js?v=32';
-import { aiState } from './ai.js?v=32';
-import { finishTask } from './celebration.js?v=32';
-import { askFinished } from './finish.js?v=32';
-import { celebrateStep } from './completion.js?v=32';
-import { offerUndo } from './undo.js?v=32';
-import { dueLine } from './reminders.js?v=32';
-import { sayTime } from './when.js?v=32';
-import { dayKey, dayStart, daysAgo } from './days.js?v=32';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=32';
+import { $, announce, closeSheet, defineScreen, el, openSheetId, screenName, show } from './ui.js?v=33';
+import { SESSION_MINUTES } from './timer.js?v=33';
+import * as store from './store.js?v=33';
+import { restsUntilDue } from './core.js?v=33';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=33';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=33';
+import { startFocus } from './focus.js?v=33';
+import { forgetReply, isAdvice, reply } from './tell.js?v=33';
+import { openHelp } from './lazy.js?v=33';
+import { aiState, smallerPiece } from './ai.js?v=33';
+import { finishTask } from './celebration.js?v=33';
+import { askFinished } from './finish.js?v=33';
+import { celebrateStep } from './completion.js?v=33';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=33';
+import { dueLine } from './reminders.js?v=33';
+import { sayTime } from './when.js?v=33';
+import { dayKey, dayStart, daysAgo } from './days.js?v=33';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=33';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // Tasks shown in the Today card: two on a phone like the iPhone 17e, three on a taller one.
@@ -27,14 +27,29 @@ const rowsThatFit = () => (window.innerHeight > 880 ? 3 : 2);
 
 export const atSmallest = (task) => Boolean(task.frozen_step) && task.frozen_step === frozenSteps(task.title, store.usualStep(task)).at(-1);
 
-// One tap makes the step smaller, and at the smallest, the same button leads back.
-export function makeSmaller(task) {
+const PATIENCE = 4_000;
+let shrinking = false;
+
+// One tap makes the step smaller, and at the smallest, the same button leads back. The first time,
+// the AI gives a smaller piece of the real work; after that, and without it, the phone does.
+export async function makeSmaller(task) {
+  if (shrinking) return;
   if (atSmallest(task)) {
     store.updateTask(task, { frozen_step: null });
     announce(`Back to: ${asClause(store.stepOf(task))}`);
     return;
   }
-  const next = smallerStep(task.title, store.stepOf(task), store.usualStep(task));
+  const from = store.stepOf(task);
+  let next = '';
+  if (!task.frozen_step && aiState() === 'ready') {
+    shrinking = true;
+    $('frozen').classList.add('busy');
+    next = await Promise.race([smallerPiece(task.title, from), new Promise((resolve) => { setTimeout(resolve, PATIENCE, ''); })]);
+    shrinking = false;
+    $('frozen').classList.remove('busy');
+    if (store.stepOf(task) !== from) return;                       // moved on while we waited
+  }
+  next ||= smallerStep(task.title, from, store.usualStep(task));
   store.updateTask(task, { frozen_step: next, frozen_count: task.frozen_count + 1 });
   announce(`Smaller step: ${asClause(next)}`);
 }
@@ -64,14 +79,22 @@ function says(task) {
 
 const dueWords = (task) => dueLine(task).replace(/(^|· )(Due|Every|Was)/g, (all, dot, word) => dot + word.toLowerCase());
 
+let stepUndo = null;       // { offer, task }: an Undo about the task on Home
+
+const offerAbout = (label, restore) => {
+  stepUndo = { offer: offerUndo(label, 6, restore), task: store.currentTask()?.id };
+};
+
 function render() {
   const task = store.currentTask();
+  if (stepUndo && task?.id !== stepUndo.task) { dropUndo(stepUndo.offer); stepUndo = null; }
   $('card-filled').hidden = !task;
   $('card-empty').hidden = Boolean(task);
   const line = says(task);
   const said = $('atlas-line');
   if (said.textContent !== line) said.textContent = line;
   said.classList.toggle('reply', Boolean(reply('now')));
+  said.classList.toggle('advice', isAdvice(reply('now')));
   if (task) paintStep(task, line);
   else paintEmpty();
   paintToday();
@@ -198,9 +221,8 @@ async function done() {
   const step = store.stepOf(task);
   // One move and nothing more: done is done.
   if (step === task.title && !task.substeps?.length && !task.frozen_step) { finishWithUndo(task, false); return; }
-  const planned = task.frozen_step || (store.openSubstep(task) && !lastOfOwn(task));
-  // With no road known and only the AI to ask, ask the person first: it is usually the end.
-  if (!planned && (lastOfOwn(task) || step === store.FINISH_STEP || aiState() === 'ready' || !position(task))) {
+  // With no road known, ask the person first: it is usually the end.
+  if (askFirst(task)) {
     askFinished(task.title, (yes) => {
       if (yes) { finishWithUndo(task, true); return; }
       closeSheet();
@@ -223,14 +245,16 @@ async function move(task) {
     askFinished(task.title, (yes) => {
       if (yes) { finishWithUndo(task, true); return; }
       closeSheet();
+      const step = store.stepOf(task);
       const undo = addOneMore(task, 'Write down what’s left.');
       render();
-      offerUndo('Step done.', 6, undo);
+      offerAbout(`Done: ${step}`, undo);
     });
     return;
   }
   const was = progressOf(task).done;
-  settle(task, next.apply(), was);
+  const step = store.stepOf(task);
+  settle(task, next.apply(), was, step);
 }
 
 // "There's more to do", when the plan had run out: Atlas suggests what comes next.
@@ -242,15 +266,16 @@ async function more(task) {
   $('done-home').classList.remove('busy');
   if (screenName() !== 'now' || openSheetId() || store.currentTask()?.id !== task.id) return;
   const was = progressOf(task).done;
+  const step = store.stepOf(task);
   const undo = next.end ? addOneMore(task, 'Write down what’s left.') : next.apply();
-  settle(task, undo, was);
+  settle(task, undo, was, step);
 }
 
-function settle(task, undo, was) {
+function settle(task, undo, was, step) {
   render();
   arrive();
   announce(`Next step: ${store.stepOf(task)}`);
-  offerUndo('Step done.', 6, undo);
+  offerAbout(`Done: ${step}`, undo);
   celebrateStep({ ...progressOf(task), was, at: $('done-home').querySelector('.dot'), counted: Boolean(position(task)), quiet: true });
   prepare(task);
 }
@@ -261,10 +286,12 @@ function later() {
   const task = store.currentTask();
   if (!task) return;
   forgetReply();
-  store.notNow(task);
+  const undo = store.notNow(task);
   render();
   arrive();
   announce(`Now: ${store.currentTask().title}`);
+  // An Undo for something deleted is not replaced: it is the one that matters.
+  if (!deletePending()) offerAbout(`Moved: ${task.title}`, undo);
 }
 
 function startWith(words) {
@@ -277,7 +304,7 @@ export function setUpNow() {
   defineScreen('now', render);
   $('done-home').addEventListener('click', done);
   $('start').addEventListener('click', () => { forgetReply(); startFocus(store.currentTask()); });
-  $('frozen').addEventListener('click', () => { forgetReply(); makeSmaller(store.currentTask()); render(); });
+  $('frozen').addEventListener('click', async () => { forgetReply(); await makeSmaller(store.currentTask()); render(); });
   $('help-now').addEventListener('click', () => { forgetReply(); openHelp(store.currentTask(), 'now'); });
   $('later').addEventListener('click', later);
   $('today').addEventListener('click', () => show('tasks'));
