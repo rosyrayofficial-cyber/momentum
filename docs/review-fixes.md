@@ -86,3 +86,22 @@ Verdict then: would not pay yet. What it found, and where each stands:
 | 10 | "Make it smaller" filler | Done (33): signed in, the first tap gets a smaller piece of the real step from the AI; without it, the phone’s own |
 | 11 | Atlas can't change its list when told | Done (33): “move … to Friday”, “delete …”, “I finished …” and “what did I finish?”, typed or spoken, with Undo |
 | 12 | Smaller: grey wall of advice, meeting reminder time, more than 8 tasks glued, "end of next week" | Done (33), except “can we have a call at 4?” still means today. The AI can still misjudge a date or how long a step takes |
+
+## Third review (31 December 2026), of release 32
+
+Verdict then: would not pay yet. What it found, and where each stands:
+
+| # | Problem | Stands |
+|---|---|---|
+| 1 | A sentence about taking all one's pills could be saved and walked through to "Swallow it" | Done (34): the medication steps are gone, and the phone's own check catches far more |
+| 2 | A late AI plan could delete a task or move a reminder to another | Done (34): matched by words, never by place; nothing taken away whose words don't live on |
+| 3 | Work on a "helpline" or "hotline" got the crisis screen | Done (34) |
+| 4 | Two weekdays saved as one task | Done (34) |
+| 5 | The number check still damages drafts and lets claims through | 35 |
+| 6 | English input sometimes gets Dutch task names | 35 |
+| 7 | "by Friday" wrong in long lists | 35 |
+| 8 | Built-in steps wrong for new founder tasks | 35 |
+| 9 | Morning message can miss work due today | 35 |
+| 10 | A repeat for another day seems to vanish | 35 |
+| 11 | Some questions still saved as tasks | 35 |
+| 12 | Smaller: deck slides, Dutch brackets, "every other Friday" | 35 |

@@ -22,7 +22,7 @@ const FILES = [
   'js/ai.js',
   'js/app.js',
   'js/boot.js',
-  'js/capture.js', 'js/commands.js',
+  'js/capture.js', 'js/commands.js', 'js/late.js',
   'js/care.js',
   'js/celebration.js',
   'js/chain.js',

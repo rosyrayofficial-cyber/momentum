@@ -374,16 +374,19 @@ export function validateTell(text: string, said = '', today = '') {
   const tasks: Told[] = [];
   for (const item of data.tasks as Record<string, unknown>[]) {
     const plain = line(item?.title, 20, 120)?.replace(/[.!?]+$/, '');
-    if (!plain || seen.has(bare(plain))) continue;
+    if (!plain) continue;
     const title = plain[0].toUpperCase() + plain.slice(1);
-    seen.add(bare(title));
+    const at = typeof item.at === 'string' && AT.test(item.at) ? item.at : null;
+    const due = typeof item.due === 'string' && DAY.test(item.due) && item.due >= today ? item.due : null;
+    const repeat = typeof item.repeat === 'string' && REPEATS.includes(item.repeat) ? item.repeat : null;
+    // The same words are one task, unless they are for different days: "Monday and Thursday gym".
+    const key = [bare(title), at, due, repeat].join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
     const planned = planSteps(item.steps, title, said);
     // A plan cut down to one step by the rules doesn't reach the end of the task: it is only the
     // first step. A plan that was one step to begin with is a small errand.
     const steps = planned.length === 1 && (item.steps as unknown[]).length > 1 ? [] : planned;
-    const at = typeof item.at === 'string' && AT.test(item.at) ? item.at : null;
-    const due = typeof item.due === 'string' && DAY.test(item.due) && item.due >= today ? item.due : null;
-    const repeat = typeof item.repeat === 'string' && REPEATS.includes(item.repeat) ? item.repeat : null;
     // `step` and `minutes` also stay at the top, the shape older code reads.
     tasks.push({ title, steps, step: planned[0]?.text ?? null, minutes: planned[0]?.minutes ?? 5, at, due, repeat });
     if (tasks.length === 12) break;

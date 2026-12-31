@@ -4,13 +4,13 @@
 import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=34';
 import * as store from './store.js?v=34';
 import { aiState, talk } from './ai.js?v=34';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand, upgrade } from './capture.js?v=34';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=34';
 import { readTasks, sayTime } from './when.js?v=34';
 import { pushState } from './push.js?v=34';
 import { offerReminders } from './reminders.js?v=34';
 import { openVoice } from './lazy.js?v=34';
 import { careBox, inCrisis } from './care.js?v=34';
-import { deletePending, offerUndo } from './undo.js?v=34';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=34';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -124,15 +124,22 @@ async function send(form, text) {
   const hadTasks = Boolean(store.currentTask());
   let added = keepAll(tasks);
   let fresh = added.filter((entry) => !entry.again);
+  let offered = null;            // the Undo for what was just added
+  let said = '';
   if (late) {
-    asked.then((answer) => {
+    Promise.all([asked, import('./late.js?v=34')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
-      const next = upgrade(added, answer);
-      if (!next) return;
+      const next = upgrade(added, answer, text);
+      if (!next) {                                  // no plan after all: stop promising one
+        const after = answer?.failed ? missed(answer) : !answer?.tasks?.length && answer?.reply ? ` ${answer.reply}` : '';
+        if (said && reply(where) === said) respond(where, said.replace(' Writing the plan.', after));
+        return;
+      }
       added = next;
       fresh = added.filter((entry) => !entry.again);
-      if (added.length) planArrived(where);
-      else respond(where, answer.ask ? answerFromList(answer.ask) : answer.reply);
+      if (added.length) { planArrived(where); return; }
+      if (offered) dropUndo(offered);
+      respond(where, answer.ask ? answerFromList(answer.ask) : answer.reply);
     });
   }
   if (!added.length) {
@@ -155,11 +162,12 @@ async function send(form, text) {
   const line = (!count ? time || 'Already on your list.'
     : !hadTasks ? `${got} ${time || (count === 1 ? 'Start here.' : 'Start with this.')}`
       : time ? `${more}. ${time}` : `${more} to your list.`) + (count ? (late ? ' Writing the plan.' : missed(heard)) : '');
+  said = line;
   respond(where, line);
   announce(line);
   // A delete that can still be undone keeps its Undo: what was just added is easy to remove.
   if (count && !deletePending()) {
-    offerUndo(count === 1 ? 'Added.' : `Added ${count}.`, 10, () => {
+    offered = offerUndo(count === 1 ? 'Added.' : `Added ${count}.`, 10, () => {
       for (const { task } of fresh) { store.deleteTask(task); store.purge(task.id); }
       forgetReply();
     });

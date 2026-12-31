@@ -2789,6 +2789,46 @@ test('Signed in with no plan: the timer asks “finished?” before any more ste
   return page;
 });
 
+test('A late plan goes to the tasks it names, in any order: nothing is lost, doubled or moved', async () => {
+  const plan = (title, more = {}) => ({ title, due: null, at: null, repeat: null, step: `First bit of ${title}.`, minutes: 2,
+    steps: [{ text: `First bit of ${title}.`, minutes: 2 }, { text: 'Then finish it.', minutes: 3 }], ...more });
+  const late = async (words, tasks, meanwhile = async () => {}) => {
+    const held = gate();
+    const page = await signedInPhone(async () => { await held.shut; return { text: words, reply: 'Got it.', ask: null, tasks }; });
+    await say(page, words);
+    await page.waitForFunction(() => !document.querySelector('#tell-now-text').value, null, { timeout: 8000 });
+    if (await page.isVisible('#sheet-reminders')) await page.tap('#sheet-reminders [data-close]');
+    await meanwhile(page);
+    held.open();
+    await page.waitForFunction(async () => (await new Promise((resolve) => {
+      const open = indexedDB.open('momentum');
+      open.onsuccess = () => {
+        const all = open.result.transaction('tasks').objectStore('tasks').getAll();
+        all.onsuccess = () => { open.result.close(); resolve(all.result); };
+      };
+    })).some((task) => (task.substeps ?? []).some((step) => step.text.startsWith('First bit of'))));
+    await page.waitForTimeout(300);
+    const tasks_ = (await stored(page, 'tasks')).filter((task) => task.title && task.status === 'open')
+      .map((task) => ({ title: task.title, hour: task.remind_at ? new Date(task.remind_at).getHours() : null, planned: (task.substeps ?? []).length > 0 }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+    return { page, tasks: tasks_ };
+  };
+  // The AI puts the urgent one first. The reminder stays with the task that had it.
+  const turned = await late('buy milk at 6pm and send the investor update today', [plan('Send the investor update'), plan('Buy milk')]);
+  assert.deepEqual(turned.tasks, [{ title: 'Buy milk', hour: 18, planned: true }, { title: 'Send the investor update', hour: null, planned: true }]);
+  // A timer is running on one: that one is left alone, and nothing is added twice.
+  const timing = await late('buy milk and send the investor update', [plan('Send the investor update'), plan('Buy milk')],
+    async (page) => startTimer(page));
+  assert.deepEqual(timing.tasks.map(({ title, planned }) => [title, planned]), [['Buy milk', false], ['Send the investor update', true]]);
+  // Two days of one thing, and an AI that answers with one: the other day stays.
+  const days = await late('every Monday and Thursday gym', [plan('Gym', { repeat: 'weekly', due: '2027-01-04' })]);
+  assert.deepEqual(days.tasks.map((task) => task.title), ['Gym', 'Gym']);
+  // Fewer from the AI: the piece that was not matched is kept, not thrown away.
+  const fewer = await late('email Sam, call the bank and water the plants', [plan('Email Sam'), plan('Call the bank')]);
+  assert.deepEqual(fewer.tasks.map((task) => task.title), ['Call the bank', 'Email Sam', 'Water the plants']);
+  return fewer.page;
+});
+
 test('Advice sits in a card and is still there after a look at Tasks', async () => {
   const advice = 'Talk to ten users this week. Ask what they did last time, not what they would do.';
   const page = await signedInPhone(() => ({ text: 'x', reply: advice, ask: null, tasks: [] }));

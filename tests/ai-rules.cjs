@@ -184,6 +184,12 @@ test('a smaller piece of a step may be a little longer, and may not be the same 
   assert.equal(ai.validate(answer('Write the problem in one sentence.'), 'Write my pitch deck', '', ['Write the problem in one sentence.'], true), null);
 });
 
+test('the same words on two days are two tasks; said twice for one day they are one', () => {
+  const gym = (due) => ({ title: 'Gym', steps: [{ text: 'Pack your bag.', minutes: 2 }], at: null, due, repeat: 'weekly' });
+  const out = ai.validateTell(JSON.stringify({ care: false, ask: null, reply: 'Got 2.', tasks: [gym('2027-01-04'), gym('2027-01-07'), gym('2027-01-07')] }), 'x', '2026-12-31');
+  assert.deepEqual(out.tasks.map((task) => task.due), ['2027-01-04', '2027-01-07']);
+});
+
 test('a reply that points to a crisis line counts as danger', () => {
   assert.deepEqual(ai.validateHelp(JSON.stringify({ care: false, reply: 'Please call a crisis line now, such as 988.', draft: null })), { care: true });
   assert.deepEqual(ai.validateTell(JSON.stringify({ care: false, ask: null, reply: 'Call a helpline, please.', tasks: [] }), 'x', '2026-12-31'), { care: true });

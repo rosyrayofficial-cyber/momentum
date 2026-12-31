@@ -26,7 +26,7 @@ const endOfDay = (key) => new Date(`${key}T23:59:00`).toISOString();
 
 const planOf = (steps) => steps.map((step) => ({ text: step.text, minutes: step.minutes, done: false, kept: true }));
 
-function details({ at, due, repeat }) {
+export function details({ at, due, repeat }) {
   return {
     ...(at && { remind_at: at.toISOString() }),
     ...(due && { deadline: endOfDay(due) }),
@@ -34,13 +34,13 @@ function details({ at, due, repeat }) {
   };
 }
 
-const firstOf = ({ steps, step, minutes, title }) => (steps?.length
+export const firstOf = ({ steps, step, minutes, title }) => (steps?.length
   ? { first_step: steps[0].text, size_estimate: steps[0].minutes, substeps: planOf(steps) }
   : step ? { first_step: step, size_estimate: minutes ?? null }
     : { first_step: shrink(title).step, size_estimate: shrink(title).minutes });
 
 // Two weekly tasks with the same words on different days are different tasks.
-const weekdayOf = (value) => new Date(value).getDay();
+export const weekdayOf = (value) => new Date(value).getDay();
 const otherDay = (task, extra) => task.repeat_rule === 'weekly' && extra.repeat_rule === 'weekly'
   && weekdayOf(task.remind_at ?? task.deadline) !== weekdayOf(extra.remind_at ?? extra.deadline);
 
@@ -57,30 +57,6 @@ export function keepTask(entry) {
   const task = store.addTask(title);
   store.updateTask(task, { ...firstOf({ ...entry, title }), ...extra });
   return { task, again: false, at: entry.at ?? null, stamp: task.updated_at };
-}
-
-// The AI's answer came after the phone had already written the list. Its plan replaces the phone's
-// guess, however many tasks it found, as long as nothing was touched since. Gives the entries now
-// on the list (none when the AI found a question and no task), or null when nothing changed.
-export function upgrade(added, answer) {
-  if (!answer || answer.failed) return null;
-  const tasks = answer.tasks?.length ? listed(answer, '') : [];
-  if (!tasks.length && !answer.ask && !answer.reply) return null;
-  const running = store.runningSession()?.task_id;
-  const untouched = ({ task, again, stamp }) => !again && task.id !== running && task.updated_at === stamp && task.status === 'open';
-  if (tasks.length === added.length) {
-    let changed = false;
-    added.forEach((entry, i) => {
-      if (!untouched(entry) || !tasks[i].steps?.length) return;
-      store.updateTask(entry.task, { title: tasks[i].title.trim().slice(0, 120), ...firstOf(tasks[i]), ...details(tasks[i]) });
-      entry.stamp = entry.task.updated_at;
-      changed = true;
-    });
-    return changed ? added : null;
-  }
-  if (!added.every(untouched)) return null;
-  for (const { task } of added) { store.deleteTask(task); store.purge(task.id); }
-  return tasks.filter((task) => task.title?.trim()).map(keepTask);
 }
 
 // What Atlas could not do just now, said after an answer. '' when all went well, or when there is
@@ -100,7 +76,7 @@ const QUESTIONS = [
 
 // A question to Atlas rather than something to do, such as "how do I get more users?". It is never
 // saved as a task. Asking to be reminded is not one, however it is put.
-const ASKING = /^(?:(?:so|and|hey|ok|okay|atlas)[,\s]+)*(?:what|how|why|when|where|who|which|should|is|are|am|do|does|did|can i|could i|wat|hoe|waarom|wanneer|waar|wie|welke|moet ik|mag ik|kan ik)\b/i;
+export const ASKING = /^(?:(?:so|and|hey|ok|okay|atlas)[,\s]+)*(?:what|how|why|when|where|who|which|should|is|are|am|do|does|did|can i|could i|wat|hoe|waarom|wanneer|waar|wie|welke|moet ik|mag ik|kan ik)\b/i;
 export const asking = (text) => {
   const words = String(text).trim();
   return /\?$/.test(words) && ASKING.test(words) && !/\b(?:remind|herinner)\b/i.test(words);
