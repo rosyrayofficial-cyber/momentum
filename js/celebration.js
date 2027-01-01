@@ -4,7 +4,7 @@ import { $, openSheet, refresh } from './ui.js?v=37';
 import * as store from './store.js?v=37';
 import { durationText } from './days.js?v=37';
 import { dayStart } from './days.js?v=37';
-import { play } from './sound.js?v=37';
+import { play } from './lazy.js?v=37';
 import { offerUndo } from './undo.js?v=37';
 
 let also = [];              // more to take back if the finish on screen is undone

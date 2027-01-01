@@ -6,7 +6,6 @@ import { setUpNow } from './now.js?v=37';
 import { setUpFinish } from './finish.js?v=37';
 import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=37';
 import { recoverTold, setUpTell } from './tell.js?v=37';
-import { setUpSound } from './sound.js?v=37';
 import { setUpInstall } from './install.js?v=37';
 import { startSync } from './sync.js?v=37';
 import { setUpUndo } from './undo.js?v=37';
@@ -15,11 +14,10 @@ import { setUpReminders } from './reminders.js?v=37';
 import { refreshPush } from './push.js?v=37';
 import { setUpAccount } from './account.js?v=37';
 
-const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note', tasks: 'tasks-note' };
+const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
 setUpUi();
 document.documentElement.classList.toggle('calm', calm());
-setUpSound();
 setUpInstall();
 setUpNow();
 setUpFinish();
@@ -106,7 +104,8 @@ startSync({
   state(state, waiting) {
     if (screenName() === 'settings') refresh();
     if (state === 'ok') warned = false;
-    if (state === 'signed_out') note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again on the You tab.');
+    // On Tasks too: a passing “couldn’t save” must not cover Atlas’s answer there, but this must be seen.
+    if (state === 'signed_out') note(screenName() === 'tasks' ? 'tasks-note' : NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'You’ve been signed out. Sign in again on the You tab.');
     // Said once each time the connection drops, and only if something is waiting.
     if ((state === 'offline' || state === 'error') && waiting && !warned) {
       warned = true;

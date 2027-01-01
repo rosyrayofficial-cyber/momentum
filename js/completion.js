@@ -2,7 +2,7 @@
 // second and a half and never blocks a tap.
 
 import { el } from './ui.js?v=37';
-import { play } from './sound.js?v=37';
+import { play } from './lazy.js?v=37';
 
 const LASTS = 1500;
 let showing = null;
