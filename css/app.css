@@ -289,13 +289,22 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .says.advice, .note.advice { padding: var(--s3) var(--s4); border: var(--edge) solid var(--outline); border-radius: var(--radius-card); background: var(--card); color: var(--ink); }
 .home .headline { font-size: var(--type-34); margin-top: var(--s1); }
 .home .headline.long { font-size: var(--type-28); }
-.for-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s2); }
-.for-row .for { flex: 1; min-width: 0; margin: 0; font-size: var(--type-14); }
-.for-row .small { flex: none; }
+/* The next step has a card of its own, with everything you can do about it inside. */
+#card-filled { margin-top: var(--s2); padding: var(--s3) var(--s4); }
+#card-filled > * + * { margin-top: var(--s2); }
+#card-filled .headline { margin-top: 0; font-size: var(--type-28); }
+#card-filled .for { font-size: var(--type-14); }
+#card-count { white-space: nowrap; }
+.bar-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--s3); }
+.bar-row .bar { flex: 1; margin: 0; }
+.bar-row .small { flex: none; font-weight: var(--medium); padding-inline: var(--s3); }
+.home .says { color: var(--ink); }
 #card-count:not(:empty)::before, #card-due:not(:empty)::before { content: " · "; }
 #card-due { color: var(--accent-pressed); font-weight: var(--bold); }
-.bar { height: var(--s1); margin-top: var(--s2); border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--accent); transition: width 400ms ease; }
+.bar { display: flex; gap: var(--s1); height: var(--s2); margin-top: var(--s2); }
+.bar i { flex: 1; border-radius: var(--radius-pill); background: var(--line); }
+.bar i.on { background: var(--accent); }
+.bar i.now { border: var(--edge) solid var(--accent); background: var(--card); }
 
 /* Four round actions, as in the picture: Done is the one filled circle. */
 .rounds { display: flex; justify-content: space-between; gap: var(--s2); margin-top: var(--s3); }
@@ -324,8 +333,8 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .large-text .streak { flex-wrap: wrap; }
 /* Large text: the step a size down, the name above its button, the four actions two by two. */
 .large-text .home .headline { font-size: var(--type-28); }
-.large-text .home .headline.long { font-size: var(--type-20); }
-.large-text .for-row { flex-direction: column; align-items: flex-start; }
+.large-text .home .headline.long, .large-text #card-filled .headline.long { font-size: var(--type-20); }
+.large-text .bar-row { flex-wrap: wrap; }
 .large-text .rounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* The Undo bar takes the card's place while it shows, so nothing is pushed off the screen. */
 .home:has(#card-undo:not([hidden])) #streak { display: none; }
@@ -355,6 +364,11 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
   .rounds { margin-top: var(--s2); }
   .tile { margin-top: var(--s2); }
   .home .actions { padding-block: var(--s2); }
+  #card-filled { margin-top: var(--s1); padding-block: var(--s2); }
+  #card-filled > * + * { margin-top: var(--s1); }
+  #card-filled > .rounds { margin-top: var(--s2); }
+  #card-filled .headline.long { font-size: var(--type-20); }
+  .round-action .dot { width: var(--tap); height: var(--tap); }
 }
 
 /* ---------- The timer ---------- */
@@ -412,10 +426,11 @@ summary::-webkit-details-marker { display: none; }
 
 .group { margin: var(--s2) 0; font-size: var(--type-14); color: var(--ink-soft); }
 #open-list .task { border: 0; background: transparent; padding: 0; }
-.row-task { display: flex; align-items: center; gap: var(--s2); }
+.row-task { display: flex; align-items: center; gap: var(--s2); border: var(--edge) solid var(--outline); border-radius: var(--radius-card); background: var(--card); }
 .tick { flex: none; width: var(--tap); min-height: var(--tap); padding: 0; border: 0; background: transparent; }
 .tick i { display: block; width: var(--s6); height: var(--s6); border: var(--edge) solid var(--outline); border-radius: 50%; }
-.task-open { flex: 1; min-width: 0; justify-content: flex-start; padding: var(--s3) var(--s4); border-radius: var(--radius-card); font-weight: var(--regular); text-align: left; }
+.task-open { flex: 1; min-width: 0; justify-content: flex-start; padding: var(--s3) var(--s4) var(--s3) 0; border: 0; border-radius: var(--radius-card); background: transparent; font-weight: var(--regular); text-align: left; }
+.row-task .badge { border: var(--hair) solid var(--outline); background: transparent; color: var(--ink-soft); font-weight: var(--medium); }
 .task-open .words { display: grid; justify-items: start; gap: var(--s1); min-width: 0; }
 .task-open .row-title { font-size: var(--type-16); }
 .task-open .row-step { font-size: var(--type-14); }
@@ -472,7 +487,8 @@ summary::-webkit-details-marker { display: none; }
 .chat .you { justify-self: end; max-width: 88%; }
 .chat .said { justify-self: start; padding: var(--s3) var(--s4); border-radius: var(--radius-card); background: var(--pressed); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat .you .said { background: var(--ink); color: var(--paper); }
-.draft { padding: var(--s4); border: var(--hair) solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); background: var(--card); }
+/* Square on the left, so the orange edge stays a straight line. */
+.draft { padding: var(--s4); border: var(--hair) solid var(--line); border-left: 4px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--card); }
 .draft-text { white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .draft button { width: 100%; margin-top: var(--s3); }
 .draft a { display: grid; place-items: center; min-height: var(--tap-large); margin-top: var(--s3); border: var(--edge) solid var(--outline); border-radius: var(--radius-pill); color: var(--ink); font-weight: var(--bold); text-decoration: none; }
@@ -535,10 +551,10 @@ dialog.celebrate[open] { display: flex; flex-direction: column; gap: var(--s4); 
   --ink-soft: var(--night-soft);
   --line: var(--night-line);
   margin: auto 0;
-  padding: var(--s6);
-  border-top: 8px solid var(--accent);
+  padding: var(--s8) var(--s6) var(--s6);
   border-radius: var(--radius-card);
-  background: var(--night);
+  /* The orange strip is part of the background, so the round corners cut it cleanly. */
+  background: var(--strip) top / 100% var(--s2) no-repeat var(--night);
   color: var(--ink);
   animation: pop 600ms cubic-bezier(.2, 1.4, .4, 1) both;
 }

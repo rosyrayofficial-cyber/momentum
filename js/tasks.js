@@ -1,17 +1,18 @@
 // Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
 // opens it, to change its name or day, pick it, set a time or delete it.
 
-import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=37';
-import * as store from './store.js?v=37';
-import { finishTask } from './celebration.js?v=37';
-import { offerUndo } from './undo.js?v=37';
-import { isAdvice, reply } from './tell.js?v=37';
-import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=37';
-import { dayKey as dateValue } from './when.js?v=37';
-import { dayStart } from './days.js?v=37';
-import { shrink } from './steps.js?v=37';
+import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=38';
+import * as store from './store.js?v=38';
+import { finishTask } from './celebration.js?v=38';
+import { offerUndo } from './undo.js?v=38';
+import { isAdvice, reply } from './tell.js?v=38';
+import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=38';
+import { dayKey as dateValue } from './when.js?v=38';
+import { dayStart } from './days.js?v=38';
+import { shrink } from './steps.js?v=38';
 
 const GROUPS = ['Today', 'Later', 'No date'];
+let opened = {};
 let editing = null;              // the task in the sheet
 
 function groupOf(task, index) {
@@ -95,31 +96,42 @@ function openTask(id) {
   $('task-step').textContent = `Next: ${step}`;
   $('task-choose').hidden = store.currentTask() === task;
   $('task-time').textContent = reminderTime(task) ? 'Change time' : 'Remind me';
-  openSheet('sheet-task');
+  opened = { name: $('task-name').value, due: $('task-due').value };
+  openSheet('sheet-task', { onDismiss: keepEdits });
 }
 
-function save(event) {
-  event.preventDefault();
+// There is no Save button: what you changed is kept when the sheet closes. Only what you changed,
+// so a newer copy from your other phone isn't written over.
+function keepEdits() {
   const task = store.findTask(editing);
+  if (!task) return;
+  const changes = {};
   const title = $('task-name').value.trim().slice(0, 120);
-  if (!task) { closeSheet(); return; }
-  if (!title) { needWords($('task-name')); return; }
-  const changes = { title };
-  // A step the phone made from the old name is made again from the new one.
-  if (title !== task.title && !task.substeps?.length && task.first_step === shrink(task.title).step) {
-    Object.assign(changes, { first_step: shrink(title).step, size_estimate: shrink(title).minutes });
+  if (title && $('task-name').value !== opened.name && title !== task.title) {
+    changes.title = title;
+    // A step the phone made from the old name is made again from the new one.
+    if (!task.substeps?.length && task.first_step === shrink(task.title).step) {
+      Object.assign(changes, { first_step: shrink(title).step, size_estimate: shrink(title).minutes });
+    }
   }
   const due = $('task-due').value;
-  if (due !== (task.deadline ? dateValue(new Date(task.deadline)) : '')) {
-    changes.deadline = due ? new Date(`${due}T23:59:00`).toISOString() : null;
-  }
+  if (due !== opened.due) changes.deadline = due ? new Date(`${due}T23:59:00`).toISOString() : null;
+  opened = { name: $('task-name').value, due };
+  if (!Object.keys(changes).length) return;
   store.updateTask(task, changes);
-  closeSheet();
   refresh();
   announce('Saved.');
 }
 
+function save(event) {
+  event.preventDefault();          // Enter on the keyboard
+  if (!$('task-name').value.trim()) { needWords($('task-name')); return; }
+  keepEdits();
+  closeSheet();
+}
+
 function choose() {
+  keepEdits();
   const task = store.findTask(editing);
   closeSheet();
   if (!task) return;
@@ -128,6 +140,7 @@ function choose() {
 }
 
 function remind() {
+  keepEdits();
   const task = store.findTask(editing);
   if (task) openTimeSheet(task);
 }

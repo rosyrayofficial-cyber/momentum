@@ -1,14 +1,14 @@
 // The first visit: two screens on what it does, then one real task and its first step.
 // Every way out is remembered, so it shows once.
 
-import { $, defineScreen, needWords, screenName, setTone, show, whenBackOnIntro } from './ui.js?v=37';
-import * as store from './store.js?v=37';
-import { SESSION_MINUTES } from './timer.js?v=37';
-import { keepTask } from './capture.js?v=37';
-import { atSmallest, makeSmaller } from './now.js?v=37';
-import { startFocus } from './focus.js?v=37';
-import { openAccount } from './account.js?v=37';
-import { clearCare, inCrisis, showCare } from './care.js?v=37';
+import { $, defineScreen, needWords, screenName, setTone, show, whenBackOnIntro } from './ui.js?v=38';
+import * as store from './store.js?v=38';
+import { SESSION_MINUTES } from './timer.js?v=38';
+import { keepTask } from './capture.js?v=38';
+import { atSmallest, makeSmaller } from './now.js?v=38';
+import { startFocus } from './focus.js?v=38';
+import { openAccount } from './account.js?v=38';
+import { clearCare, inCrisis, showCare } from './care.js?v=38';
 
 let page = 1;
 let task = null;

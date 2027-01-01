@@ -60,6 +60,11 @@ Stop after each part of the add-on so the owner can try it on a phone.
   new messages (timer finished, check back, one Monday message after 3 quiet days); big drafts ask up
   to three things first; €7.99 a month or €59 a year, nothing charged yet; promise: "I only look at
   your tasks if you ask me to fix a problem".
+- **Looks first** (1 January 2027): build how the finished app looks (`preview/`, example content,
+  nothing connected). Safety checks, security, privacy and server work are parked until the owner says.
+- **Chosen on 1 January 2027:** one real AI draft before paying; the yearly plan selected by default;
+  after cancelling, people can still read and export their tasks; sign-in with email and password only.
+  A money-back promise is not decided: don't show one. The new Home card and task cards are approved.
 - **Requests become briefs** (31 December 2026): turn each thing the owner says into a written brief,
   like one for a sub-agent (goal, what to build, rules, done when), show it to them, then build from it.
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.

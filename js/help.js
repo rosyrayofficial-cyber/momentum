@@ -3,19 +3,19 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=37';
-import * as store from './store.js?v=37';
-import { mailtoFor } from './core.js?v=37';
-import { aiState, helpWith } from './ai.js?v=37';
-import { openAccount } from './account.js?v=37';
-import { careBox, inCrisis } from './care.js?v=37';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=37';
-import { base64, canRecord, listen } from './listen.js?v=37';
-import { alsoUndo, finishTask } from './celebration.js?v=37';
-import { keepTask } from './capture.js?v=37';
-import { pushState } from './push.js?v=37';
-import { sayTime } from './when.js?v=37';
-import { allowSleep, keepAwake } from './wakelock.js?v=37';
+import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=38';
+import * as store from './store.js?v=38';
+import { mailtoFor } from './core.js?v=38';
+import { aiState, helpWith } from './ai.js?v=38';
+import { openAccount } from './account.js?v=38';
+import { careBox, inCrisis } from './care.js?v=38';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=38';
+import { base64, canRecord, listen } from './listen.js?v=38';
+import { alsoUndo, finishTask } from './celebration.js?v=38';
+import { keepTask } from './capture.js?v=38';
+import { pushState } from './push.js?v=38';
+import { sayTime } from './when.js?v=38';
+import { allowSleep, keepAwake } from './wakelock.js?v=38';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one

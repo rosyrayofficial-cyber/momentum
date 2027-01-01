@@ -1,18 +1,18 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js?v=37';
-import * as store from './store.js?v=37';
-import * as cloud from './cloud.js?v=37';
-import { dropUndo } from './undo.js?v=37';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=37';
-import { syncStatus } from './core.js?v=37';
-import { forgetTyped, renderAccount } from './account.js?v=37';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=37';
-import { showInstall } from './install.js?v=37';
-import { renderReminders } from './reminders.js?v=37';
-import { turnOff } from './push.js?v=37';
-import { VERSION } from './version.js?v=37';
-import { SESSION_MINUTES } from './timer.js?v=37';
+import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js?v=38';
+import * as store from './store.js?v=38';
+import * as cloud from './cloud.js?v=38';
+import { dropUndo } from './undo.js?v=38';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=38';
+import { syncStatus } from './core.js?v=38';
+import { forgetTyped, renderAccount } from './account.js?v=38';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=38';
+import { showInstall } from './install.js?v=38';
+import { renderReminders } from './reminders.js?v=38';
+import { turnOff } from './push.js?v=38';
+import { VERSION } from './version.js?v=38';
+import { SESSION_MINUTES } from './timer.js?v=38';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
 const ON_AT_FIRST = { spoken: true, calm: false, streak: true };

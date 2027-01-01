@@ -3385,11 +3385,11 @@ test('Tap a task to rename it, give it a day or delete it', async () => {
   await openScreen(page, 'tasks');
   await openTask(page, 'Buy milk');
   await page.fill('#task-name', '');
-  await page.tap('#task-save');
+  await page.press('#task-name', 'Enter');
   assert.match(await text(page, '#task-form .need'), /few words/);
   await page.fill('#task-name', 'Buy oat milk');
   await page.fill('#task-due', '2026-12-29');
-  await page.tap('#task-save');
+  await page.tap('#sheet-task [data-close]');
   assert.equal(await page.isVisible('#sheet-task'), false);
   assert.match(await cardText(page, 'Buy oat milk'), /Due tomorrow/);
   assert.deepEqual(await page.locator('#open-list .group').allInnerTexts(), ['Today', 'No date']);

@@ -11,10 +11,10 @@ page, white cards, thin grey outlines, round buttons, one very large thing at th
 - **Dark orange is for the thing to do next.** On Home that is the round **Done** button and the
   microphone. Everything else you can tap has a thin grey outline (#8A8A93). Cards you can't tap
   have a lighter hairline. The bottom bar is the one exception, as in the approved mockup.
-- **Home**, top to bottom: Atlas and Your week; a short orange line; the next step, the biggest
-  words on the screen; task and step number with Make it smaller; a progress bar; four round
-  actions (Done, Help me, 5 min, Not now); Today (two rows, three on tall phones); days in a row;
-  Tell Atlas. **All of it fits an iPhone 17e without scrolling** (a test checks this); the Undo bar
+- **Home**, top to bottom: Atlas and Your week; a short black line; one card for the next step (the
+  biggest words on the screen, the task and step number, one piece of bar per step with Make it
+  smaller beside it, and four round actions: Done, Help me, 5 min, Not now); Today (two rows, three
+  on tall phones); days in a row; Tell Atlas. **All of it fits an iPhone 17e without scrolling** (a test checks this); the Undo bar
   takes the place of the days-in-a-row card while it shows.
 - No doodles, drawings, mascots, adverts or badges.
 - **One font everywhere:** Schibsted Grotesk. Headlines and numbers are extra heavy.
@@ -56,3 +56,5 @@ lazy, late or behind. Plain words, no exclamation marks.
 ## Sound
 
 Original sounds made by [`tools/sounds.py`](../tools/sounds.py). Sound effects start on, music off.
+- **Tasks:** one outlined card per task, its tick circle inside. The task pop-up has no Save
+  button: changes are kept when it closes.
