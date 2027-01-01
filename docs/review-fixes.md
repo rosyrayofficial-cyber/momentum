@@ -6,39 +6,39 @@ automated tests, not yet tried on the owner's iPhone.
 | # | Problem | Where it stands |
 |---|---|---|
 | 1 | The core is free elsewhere | In progress: today's one thing, plans and honest drafts (30); the morning message picks the work to start with (32) |
-| 2 | No tools | "Open in email" works; calendar comes in 37 |
+| 2 | No tools | "Open in email" works; calendar comes later |
 | 3 | Treats the wrong problem | Done: due dates decide what's first (30), and Home says why ("due tomorrow") (31) |
 | 4 | Can make people feel small | Done (30): steps are real work; "Just look at it" only after asking for smaller twice |
 | 5 | "Ambitious people" is nobody | Founders first (owner): offline steps done (30); examples in 32 |
 | 6 | Hard paywall not earned | Owner's choice: pay first |
-| 7 | Price | Owner: €7.99 a month or €59 a year; nothing charged yet. Price screen in 37 |
+| 7 | Price | Owner: €7.99 a month or €59 a year; nothing charged yet. Price screen still to build |
 | 8 | Invents numbers | Done (30): the AI is told not to, and any number or greeting name you didn't give is put in [brackets] |
 | 9 | Picks the wrong first thing | Done (30) |
 | 10 | Can't answer "what first?" | Done (30): answered from your list, never saved as a task |
-| 11 | Knows nothing about you | 37: "About me" under You |
+| 11 | Knows nothing about you | Not built yet: "About me" under You |
 | 12 | Filler first steps | Done (30) |
 | 13 | Generic drafts | Done (30): asks up to three things before big ones |
 | 14 | Small open models | Done (30): now Claude Haiku 5.5, tested against the old one |
 | 15 | Steps never end | Done (30): the whole task is planned, with "Step 2 of 5" |
-| 16 | Visitors never meet the AI | Owner's choice: pay first; honest examples in 37 |
+| 16 | Visitors never meet the AI | Owner's choice: pay first; honest examples still to build |
 | 17 | Absurd stand-in steps | Done (30): founder steps without the AI, tested on 40 tasks |
-| 18 | Intro promises what you don't get | 37 |
+| 18 | Intro promises what you don't get | Not built yet |
 | 19 | Signed out, mangles typing | Partly (30): questions aren't saved, "and I need to" splits |
-| 20 | Intro learns and sells nothing | 37 |
-| 21 | Sign-up favours existing accounts | 37 |
-| 22 | Installing is a chore | 37: picture guide. App Store later (owner) |
-| 23 | X opens its own browser | 37 |
+| 20 | Intro learns and sells nothing | Not built yet |
+| 21 | Sign-up favours existing accounts | Not built yet |
+| 22 | Installing is a chore | Not built yet: picture guide. App Store later (owner) |
+| 23 | X opens its own browser | Not built yet |
 | 24 | 500 requests a day shared | Done (30): 150 per person per day |
-| 25 | No password reset | 37, needs an email sending service (owner) |
-| 26 | "The person who runs this app can read them" | 37: the promise |
-| 27 | No privacy policy or terms | 37, needs a name and contact address (owner) |
+| 25 | No password reset | Not built yet, needs an email sending service (owner) |
+| 26 | "The person who runs this app can read them" | Not built yet: the promise |
+| 27 | No privacy policy or terms | Not built yet, needs a name and contact address (owner) |
 | 28 | Doesn't say it is AI | Done (33): the help chat says “Atlas is an AI. Check what it writes.” |
 | 29 | Host doesn't allow a paid app | Owner: own domain and host before selling |
 | 30 | AI bill exposed | Partly (30): deleting an account no longer resets the limit; the rest with payment |
 | 31 | Free database can pause | Owner: paid plan before selling |
 | 32 | Voice model ends 26 February | Done (30): Mistral's, tested on iPhone and Chrome style recordings |
 | 33 | Known bugs open | Partly (37): sign-out, updates while typing, slow storage and a timer for a task ticked off elsewhere are fixed; screen-reader gaps remain |
-| 34 | Blind to where people quit | 37, after the owner picks what to count |
+| 34 | Blind to where people quit | Not built yet, after the owner picks what to count |
 | 35 | Little pulls you back | Done (36): a message when the timer ends unseen, a reply to check, and one on a Monday after three quiet days, for phones with reminders on |
 | 36 | Little builds up | Done (31): days in a row with two rest days a week, a week screen, finished tasks keep their drafts |
 | 37 | AI subscriptions cancel fast | Owner: talk to testers weekly |
@@ -50,15 +50,15 @@ automated tests, not yet tried on the owner's iPhone.
 | 43 | Reminders don't repeat | Done (30) |
 | 44 | Reminders behind three walls | Owner: try one on the iPhone |
 | 45 | Timer can't alert a locked phone | Done (36): a message about a minute after the timer ends, if the app didn’t see it end. Not yet tried on the owner’s iPhone |
-| 46 | Connects to nothing | 37: calendar and laptop |
+| 46 | Connects to nothing | Not built yet: calendar and laptop |
 | 47 | Daily limit fails badly | Done (30): says when it's back; no useless “Try again” at the limit (33) |
 | 48 | No way to pay | Owner: payment service account |
-| 49 | No sales page | 37 |
+| 49 | No sales page | Not built yet |
 | 50 | Name is crowded | Owner's choice: Atlas for now |
 | 51 | Address looks like a hobby | Owner: own domain |
 | 52 | Nothing to post | Owner's choice: no sharing; video in the X plan |
 | 53 | No store presence | Later (owner) |
-| 54 | "Market it on X" is not a plan | 37 |
+| 54 | "Market it on X" is not a plan | Not built yet |
 | 55 | Home is not one next step | Changed (31) to the picture the owner approved: the step, then four round actions with one filled |
 | 56 | Looks like a wireframe | Done (31): soft grey page, white cards, one orange action |
 | 57 | Forgettable | Changed (31): new Home, days in a row and Your week. Whether it sticks, only testers can tell |
