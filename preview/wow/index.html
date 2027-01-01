@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="../../css/tokens.css?v=38">
   <link rel="stylesheet" href="../../css/app.css?v=38">
   <link rel="stylesheet" href="wow.css?v=1">
-  <script type="module" src="wow.js?v=1"></script>
+  <script type="module" src="wow.js?v=2"></script>
 </head>
 <body>
 <svg class="sprite" width="0" height="0" aria-hidden="true">
@@ -84,8 +84,11 @@
         </div>
         <div class="chatscroll" id="chatscroll">
           <ul class="chat">
-            <li class="ai" id="question"><p class="said">One question. What’s your biggest win since the last update?</p></li>
-            <li class="you" id="reply" hidden><p class="said">We shipped the first version of our app that plans meals for students.</p></li>
+            <li class="ai" id="question"><p class="said">Three quick ones:
+1. Your biggest win since the last update?
+2. What’s next?
+3. What do you need?</p></li>
+            <li class="you" id="reply" hidden><p class="said">We shipped the first version of our app that plans meals for students. Next: 100 students using it. I need intros to two universities.</p></li>
             <li class="ai" id="thinking" hidden><p class="thinking"><span class="face breathing" aria-hidden="true"></span><span class="visually-hidden">Atlas is writing</span></p></li>
             <li class="ai" id="drafted" hidden>
               <div class="draft">
@@ -95,9 +98,9 @@ Hi [name],
 
 We shipped the first version of our app that plans meals for students.
 
-Next we’re working on [next goal].
+Next we’re working on getting 100 students using it.
 
-One way you could help: [your ask].
+One way you could help: an intro to two universities.
 
 [your name]</p>
                 <div class="row"><button type="button" id="copy">Copy</button><button type="button" data-says="In the app, this opens your email with the draft filled in.">Open in email</button></div>

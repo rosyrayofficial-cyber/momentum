@@ -11,8 +11,8 @@
   <link rel="icon" href="../icons/icon-192.png">
   <link rel="stylesheet" href="../css/tokens.css?v=38">
   <link rel="stylesheet" href="../css/app.css?v=38">
-  <link rel="stylesheet" href="preview.css?v=4">
-  <script type="module" src="preview.js?v=4"></script>
+  <link rel="stylesheet" href="preview.css?v=5">
+  <script type="module" src="preview.js?v=5"></script>
 </head>
 <body>
 <header class="pv-bar"><button type="button" class="pv-pill" data-open="map">Preview · all screens</button></header>
@@ -97,15 +97,18 @@
   <div class="topline"><button class="round" type="button" aria-label="Back" data-go="next"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><div class="grow"><h1 class="help-title" tabindex="-1">Send the investor update</h1><p class="muted small">Atlas is an AI. Check what it writes.</p></div></div>
   <div class="scroll">
     <ul class="chat">
-      <li class="ai asks"><span class="face" aria-hidden="true"></span><p class="said">One question. What’s your biggest win since the last update?</p></li>
-      <li class="you" data-after="1" hidden><p class="said">We shipped the first version of our app that plans meals for students.</p></li>
+      <li class="ai asks"><span class="face" aria-hidden="true"></span><p class="said">Three quick ones:
+1. Your biggest win since the last update?
+2. What’s next?
+3. What do you need?</p></li>
+      <li class="you" data-after="1" hidden><p class="said">We shipped the first version of our app that plans meals for students. Next: 100 students using it. I need intros to two universities.</p></li>
       <li class="ai" data-after="1" hidden id="thinking"><div class="orb small" data-state="thinking" aria-label="Thinking"></div></li>
-      <li class="ai" data-after="2" hidden><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on <mark>[next goal]</mark>.</p><p>One way you could help: <mark>[your ask]</mark>.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
+      <li class="ai" data-after="2" hidden><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on getting 100 students using it.</p><p>One way you could help: an intro to two universities.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
     </ul>
     <p class="muted small gap" data-after="2" hidden>Marked parts are yours to fill in. I saved your app to About me, under You.</p>
   </div>
   <div class="actions">
-    <form class="composer" id="draft-form" novalidate><textarea rows="3" aria-label="Your answer">We shipped the first version of our app that plans meals for students.</textarea><button class="primary" type="submit" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
+    <form class="composer" id="draft-form" novalidate><textarea rows="5" aria-label="Your answer">We shipped the first version of our app that plans meals for students. Next: 100 students using it. I need intros to two universities.</textarea><button class="primary" type="submit" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
     <button class="primary" type="button" id="draft-done" data-ring="Step 1 done." data-then="price" hidden>Done, next step</button>
   </div>
 </main>
@@ -251,9 +254,12 @@
     <h1 class="visually-hidden" tabindex="-1">Help</h1>
     <ul class="chat" id="help-other" hidden><li class="ai asks"><span class="face" aria-hidden="true"></span><p class="said">One question. What should be true when this is done?</p></li></ul>
     <ul class="chat" id="help-first">
-      <li class="ai"><p class="said">One question. What’s your biggest win since the last update?</p></li>
-      <li class="you"><p class="said">We shipped the first version of our app that plans meals for students.</p></li>
-      <li class="ai"><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on <mark>[next goal]</mark>.</p><p>One way you could help: <mark>[your ask]</mark>.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
+      <li class="ai"><p class="said">Three quick ones:
+1. Your biggest win since the last update?
+2. What’s next?
+3. What do you need?</p></li>
+      <li class="you"><p class="said">We shipped the first version of our app that plans meals for students. Next: 100 students using it. I need intros to two universities.</p></li>
+      <li class="ai"><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on getting 100 students using it.</p><p>One way you could help: an intro to two universities.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
     </ul>
   </div>
   <div class="actions"><form class="tell" novalidate data-toast="Preview. Nothing is saved."><input type="text" placeholder="Ask or answer…" aria-label="Tell Atlas" autocomplete="off"><button type="button" aria-label="Talk to Atlas" data-go="talk"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button></form></div>
@@ -348,7 +354,7 @@
     </div>
     <section class="card" id="panel-chat" hidden>
       <div class="topline"><h2>Help me</h2><button class="small" type="button" data-panel="today">Close</button></div>
-      <ul class="chat"><li class="ai"><p class="said">Here is a first draft.</p></li><li class="ai"><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on <mark>[next goal]</mark>.</p><p>One way you could help: <mark>[your ask]</mark>.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li></ul>
+      <ul class="chat"><li class="ai"><p class="said">Here is a first draft.</p></li><li class="ai"><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on getting 100 students using it.</p><p>One way you could help: an intro to two universities.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li></ul>
       <div class="gap"><form class="tell" novalidate data-toast="Preview. Nothing is saved."><input type="text" placeholder="Ask or answer…" aria-label="Tell Atlas" autocomplete="off"><button type="button" aria-label="Talk to Atlas" data-go="talk"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button></form></div>
     </section>
   </aside>

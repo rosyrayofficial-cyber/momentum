@@ -23,7 +23,7 @@ const DUMP = [
 const SAID_ORDER = ['sam', 'dentist', 'landing', 'update'];
 const FIRST_ORDER = ['update', 'landing', 'sam', 'dentist'];     // due soonest first, as the app sorts
 const FIRST_WORDS = 7;
-const ANSWER = 'We shipped the first version of our app that plans meals for students.';
+const ANSWER = 'We shipped the first version of our app that plans meals for students. Next: 100 students using it. I need intros to two universities.';
 const STEP_1 = 'Write the biggest win since last time.';
 const STEP_2 = 'Add the one number that matters most.';
 const SMALLER = 'Open a new email and type the subject.';
@@ -356,7 +356,7 @@ async function help() {
     $('composer').hidden = false;
     $('answer').textContent = '';
     writeDraft();
-    caption('It asks one question.');
+    caption('It asks what it needs.');
     // Send answers to a tap at once, even while the words are still arriving.
     let early = false;
     const typing = new AbortController();
@@ -369,7 +369,7 @@ async function help() {
       await Promise.race([wait(AD ? 500 : 900, signal), pressed]);
       for (let i = 1; i <= words.length && !early; i++) {
         $('answer').textContent = words.slice(0, i).join(' ');
-        await wait(AD ? 50 : 90, signal);
+        await wait(AD ? 40 : 70, signal);
       }
     }
     $('answer').textContent = ANSWER;
