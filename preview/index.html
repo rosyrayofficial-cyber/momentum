@@ -9,10 +9,10 @@
   <meta name="theme-color" content="#F3F3F5">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="../css/tokens.css?v=37">
-  <link rel="stylesheet" href="../css/app.css?v=37">
-  <link rel="stylesheet" href="preview.css?v=2">
-  <script type="module" src="preview.js?v=2"></script>
+  <link rel="stylesheet" href="../css/tokens.css?v=38">
+  <link rel="stylesheet" href="../css/app.css?v=38">
+  <link rel="stylesheet" href="preview.css?v=3">
+  <script type="module" src="preview.js?v=3"></script>
 </head>
 <body>
 <header class="pv-bar"><button type="button" class="pv-pill" data-open="map">Preview · all screens</button></header>
@@ -33,45 +33,55 @@
 
 </svg>
 
+<nav class="rail" id="rail" aria-label="Main" hidden>
+  <p class="brand"><span class="face" aria-hidden="true"></span>Atlas</p>
+  <button type="button" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+  <button type="button" data-go="tasks"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg>Tasks</button>
+  <button type="button" data-go="week"><svg class="icon" aria-hidden="true"><use href="#i-week"/></svg>Your week</button>
+  <button type="button" data-go="you"><svg class="icon" aria-hidden="true"><use href="#i-profile"/></svg>You</button>
+  <p class="muted small mail">alex@example.com</p>
+</nav>
+
 <main class="screen intro" data-screen="visit" hidden>
   <div class="scroll">
     <div class="card inx" id="inx" hidden>
-      <p>You’re inside X. You can start here. To put Atlas on your home screen later, you’ll need Safari.</p>
-      <div class="row"><button type="button" data-open="safari">How to open Safari</button><button type="button" data-hide="inx">Close</button></div>
+      <p class="grow">Inside X? You’ll need Safari later.</p>
+      <button class="small" type="button" data-open="safari">Show me how</button>
+      <button class="round" type="button" aria-label="Close" data-hide="inx"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <div class="topline"><p class="brand"><span class="face" aria-hidden="true"></span>Atlas</p><button class="small" type="button" data-go="signin">Sign in</button></div>
-    <h1 class="hero-title" tabindex="-1">Your next step. And help doing it.</h1>
-    <p class="lead muted">I’m Atlas, an AI. Tell me a task. I give you one small step and work on it with you.</p>
-    <form class="card gap" data-next="next" novalidate>
-      <label class="label" for="v-task">What needs doing?</label>
-      <input id="v-task" type="text" value="Send the investor update" autocomplete="off">
-      <div class="chips"><button type="button" data-fill="v-task">Email 5 leads</button><button type="button" data-fill="v-task">Ship the landing page</button></div>
-      <button class="primary" type="submit">Show my next step</button>
-    </form>
-    <p class="fine">€7.99 a month or €59 a year. No free trial.</p>
-    <div class="card still gap">
-      <p class="label">Example</p>
-      <p class="strong">Send the investor update</p>
-      <p class="example-step">Write the biggest win since last time.</p>
-      <p class="said">Subject: Update: our first version is out. Hi [name], we shipped the first version…</p>
+    <div class="topline"><p class="brand">Atlas</p><button class="small" type="button" data-go="signin">Sign in</button></div>
+    <div class="hero-col">
+      <div class="orb hero-orb" aria-hidden="true"></div>
+      <h1 class="hero-title" tabindex="-1"><span>Your next step.</span> <span>And help doing it.</span></h1>
+      <p class="lead muted">I’m Atlas, an AI. Tell me a task. I give you one small step and work on it with you.</p>
+      <form class="card gap" data-next="next" novalidate>
+        <label class="label" for="v-task">What needs doing?</label>
+        <input id="v-task" type="text" value="Send the investor update" autocomplete="off">
+        <div class="chips"><button type="button" data-fill="v-task">Email 5 leads</button><button type="button" data-fill="v-task">Ship the landing page</button></div>
+        <button class="primary" type="submit">Show my next step</button>
+      </form>
+      <p class="fine">€7.99 a month or €59 a year. No free trial.</p>
     </div>
-    <h2 class="gap">How it works</h2>
-    <ol class="steps three">
-      <li class="card still"><b>1</b><span>Tell me the task. Type it or say it.</span></li>
-      <li class="card still"><b>2</b><span>Do one small step, not a list of twenty.</span></li>
-      <li class="card still"><b>3</b><span>Stuck? I draft or plan it with you.</span></li>
-    </ol>
-    <div class="card still gap"><p>Reminders at the times you say. Add a task to your calendar. See what you finished each week.</p></div>
-    <div class="card still gap"><p class="strong">€59 a year or €7.99 a month.</p><p class="muted">Try one task first. Then decide.</p></div>
-    <button class="secondary gap" type="button" data-focus="v-task">Try it with your task</button>
-    <p class="fine">Atlas is an AI. Check what it writes.</p>
+    <div class="more-col">
+      <h2 class="gap">How it works</h2>
+      <ol class="how">
+        <li class="card still"><p class="strong">1. Tell me the task.</p><p class="bubble">Send the investor update</p></li>
+        <li class="card still"><p class="strong">2. Do one small step.</p><p class="example-step">Write the biggest win since last time.</p><p class="segs" aria-hidden="true"><i class="now"></i><i></i><i></i><i></i><i></i></p></li>
+        <li class="card still"><p class="strong">3. Stuck? I draft it with you.</p><div class="draft snippet"><p class="subject">Update: our first version is out</p><p>Hi <mark>[name]</mark>, we shipped the first version…</p></div></li>
+      </ol>
+      <div class="card still gap"><p>Reminders at the times you say. Add a task to your calendar. See what you finished each week.</p></div>
+      <div class="card still gap"><p class="strong">€59 a year or €7.99 a month.</p><p class="muted">Try one task first. Then decide.</p></div>
+      <button class="secondary gap" type="button" data-focus="v-task">Try it with your task</button>
+      <p class="fine">Atlas is an AI. Check what it writes.</p>
+    </div>
   </div>
 </main>
 
 <main class="screen intro" data-screen="next" hidden>
   <div class="topline"><button class="round" type="button" aria-label="Back" data-go="visit"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button></div>
-  <div class="scroll">
-    <p class="who"><span class="face" aria-hidden="true"></span>Start here.</p>
+  <div class="scroll centred">
+    <div class="orb next-orb" aria-hidden="true"></div>
+    <p class="starthere">Start here.</p>
     <div class="card hero">
       <p class="label">Task</p><p class="strong">Send the investor update</p>
       <p class="label">Next step</p>
@@ -84,31 +94,18 @@
 </main>
 
 <main class="screen intro help" data-screen="draft" hidden>
-  <div class="topline"><button class="round" type="button" aria-label="Back" data-go="next"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button></div>
+  <div class="topline"><button class="round" type="button" aria-label="Back" data-go="next"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><div class="grow"><h1 class="help-title" tabindex="-1">Send the investor update</h1><p class="muted small">Atlas is an AI. Check what it writes.</p></div></div>
   <div class="scroll">
-    <h1 class="help-title" tabindex="-1">Send the investor update</h1>
-    <p class="muted small">Atlas is an AI. Check what it writes.</p>
     <ul class="chat">
-      <li class="ai"><p class="said">One question. What are you building, and what’s your biggest win since the last update?</p></li>
+      <li class="ai asks"><span class="face" aria-hidden="true"></span><p class="said">One question. What are you building, and what’s your biggest win since the last update?</p></li>
       <li class="you" data-after="1" hidden><p class="said">An app that plans meals for students. We shipped the first version.</p></li>
       <li class="ai" data-after="1" hidden id="thinking"><div class="orb small" data-state="thinking" aria-label="Thinking"></div></li>
-      <li class="ai" data-after="2" hidden><div class="draft"><p class="draft-text">Subject: Update: our first version is out
-
-Hi [name],
-
-We shipped the first version of our app that plans meals for students.
-
-Next we’re working on [next goal].
-
-One way you could help: [your ask].
-
-[your name]</p><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
+      <li class="ai" data-after="2" hidden><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on <mark>[next goal]</mark>.</p><p>One way you could help: <mark>[your ask]</mark>.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
     </ul>
-    <p class="muted small" data-after="2" hidden>Brackets mark what you haven’t told me. Check the rest.</p>
-    <div class="card still gap" data-after="2" hidden><p class="small">Added to About me: an app that plans meals for students. Change it under You.</p></div>
+    <p class="muted small gap" data-after="2" hidden>Marked parts are yours to fill in. I saved your app to About me, under You.</p>
   </div>
   <div class="actions">
-    <form class="tell" id="draft-form" novalidate><input type="text" value="An app that plans meals for students. We shipped the first version." aria-label="Your answer" autocomplete="off"><button type="submit" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
+    <form class="composer" id="draft-form" novalidate><textarea rows="3" aria-label="Your answer">An app that plans meals for students. We shipped the first version.</textarea><button class="primary" type="submit" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
     <button class="primary" type="button" id="draft-done" data-ring="Step 1 done." data-then="price" hidden>Done, next step</button>
   </div>
 </main>
@@ -116,17 +113,17 @@ One way you could help: [your ask].
 <main class="screen intro" data-screen="price" hidden>
   <div class="topline"><button class="round" type="button" aria-label="Back" data-go="draft"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><button class="small" type="button" data-go="signin">Sign in</button></div>
   <div class="scroll">
-    <p class="who"><span class="face" aria-hidden="true"></span>Step 1 done. 4 to go.</p>
+    <p class="strong">Step 1 done. 4 to go.</p>
+    <p class="segs" aria-hidden="true"><i class="on"></i><i class="now"></i><i></i><i></i><i></i></p>
     <h1 class="display" tabindex="-1">Keep going with Atlas.</h1>
-    <div class="card still gap"><p class="strong">Send the investor update</p><p class="muted">Next: Add the one number that matters most.</p><p class="segs" aria-hidden="true"><i class="on"></i><i class="now"></i><i></i><i></i><i></i></p></div>
-    <ul class="card still gap ticks tight"><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>One next step when you open it</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Drafts and plans with you in a chat</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Tasks by voice or typing</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Reminders at the times you say</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Add tasks to your calendar</li></ul>
-  </div>
-  <div class="actions">
-    <div class="choices plans" role="radiogroup" aria-label="Plan">
+    <div class="choices plans gap" role="radiogroup" aria-label="Plan">
       <label><input type="radio" name="plan" value="year" checked><span><i></i><b>Yearly<small>About €4.92 a month. €36.88 less than monthly.</small></b><em>€59 a year</em></span></label>
       <label><input type="radio" name="plan" value="month"><span><i></i><b>Monthly</b><em>€7.99 a month</em></span></label>
     </div>
     <p class="fine">No free trial. You pay today. Renews until you cancel, any time, under You.</p>
+    <ul class="ticks gap"><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>One next step when you open it</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Drafts and plans with you in a chat</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Tasks by voice or typing</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Reminders at the times you say</li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Add tasks to your calendar</li></ul>
+  </div>
+  <div class="actions">
     <button class="primary" type="button" id="choose" data-go="signup">Choose yearly, €59</button>
     <p class="fine">Preview. Nothing is charged.</p>
   </div>
@@ -140,7 +137,7 @@ One way you could help: [your ask].
     <div class="planline gap"><p class="strong" data-plan>Yearly, €59</p><button class="small" type="button" data-go="price">Change</button></div>
     <div class="stack gap">
       <label class="field">Email<input type="email" value="alex@example.com" readonly autocomplete="off"></label>
-      <label class="field">Password, 8 characters or more<input type="password" value="example-password" readonly autocomplete="off"><button class="small show" type="button" data-show>Show</button></label>
+      <div class="field"><label for="new-password">Password, 8 characters or more</label><div class="pw"><input id="new-password" type="password" value="example-password" readonly autocomplete="off"><button class="small" type="button" data-show>Show</button></div></div>
     </div>
   </div>
   <div class="actions">
@@ -157,7 +154,7 @@ One way you could help: [your ask].
     <p class="lead muted">Your tasks come with you.</p>
     <div class="stack gap">
       <label class="field">Email<input type="email" value="alex@example.com" readonly autocomplete="off"></label>
-      <label class="field">Password<input type="password" value="example-password" readonly autocomplete="off"><button class="small show" type="button" data-show>Show</button></label>
+      <div class="field"><label for="old-password">Password</label><div class="pw"><input id="old-password" type="password" value="example-password" readonly autocomplete="off"><button class="small" type="button" data-show>Show</button></div></div>
     </div>
   </div>
   <div class="actions">
@@ -173,7 +170,7 @@ One way you could help: [your ask].
     <p class="who"><span class="face" aria-hidden="true"></span>You’re in. Now put me on your home screen.</p>
     <h1 class="display" tabindex="-1">Tap Share.</h1>
     <p class="lead muted">No Share button? Tap the three dots first.</p>
-    <div class="card still gap picture" aria-hidden="true"><div class="phone-bottom"><div class="safari"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg><span class="address">atlas</span><span class="dots">•••</span><span class="target"><span class="sharemark"></span></span></div></div></div>
+    <div class="card still gap picture" aria-hidden="true"><div class="phone"><div class="mini"><p class="brand"><span class="face" aria-hidden="true"></span>Atlas</p><p class="mini-step">Your next step.</p><span class="mini-line"></span><span class="mini-button"></span></div><div class="phone-bottom"><div class="safari"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg><span class="address">atlas</span><span class="dots">•••</span><span class="target"><span class="sharemark"></span></span></div></div></div></div>
   </div>
   <div class="actions"><button class="primary" type="button" data-go="add-2">Done, next step</button></div>
 </main>
@@ -184,7 +181,7 @@ One way you could help: [your ask].
     
     <h1 class="display" tabindex="-1">Tap Add to Home Screen.</h1>
     <p class="lead muted">Scroll down the list. Not there? Tap View More.</p>
-    <div class="card still gap picture" aria-hidden="true"><div class="phone-bottom list-pic"><span class="grey-row"></span><span class="grey-row"></span><span class="target wide">Add to Home Screen<span class="plus">+</span></span><span class="grey-row"></span></div></div>
+    <div class="card still gap picture" aria-hidden="true"><div class="phone-bottom list-pic"><span class="pic-row">Copy</span><span class="pic-row">Add to Reading List</span><span class="target wide">Add to Home Screen<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></span><span class="pic-row">Add Bookmark</span></div></div>
   </div>
   <div class="actions"><button class="primary" type="button" data-go="add-3">Done, next step</button></div>
 </main>
@@ -206,7 +203,7 @@ One way you could help: [your ask].
     
     <h1 class="display" tabindex="-1">Open Atlas from your home screen.</h1>
     <p class="lead muted">Sign in there once. Your task is waiting.</p>
-    <div class="card still gap picture" aria-hidden="true"><div class="grid-pic"><span class="blank"></span><span class="blank"></span><span class="blank"></span><span class="blank"></span><span class="blank"></span><span class="target"><span class="appicon"><i></i></span></span><span class="blank"></span><span class="blank"></span><span class="blank"></span><span class="blank"></span><span class="blank"></span><span class="blank"></span></div></div>
+    <div class="card still gap picture" aria-hidden="true"><div class="grid-pic"><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="target"><span class="appicon"><i></i></span></span><b>Atlas</b></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span><span class="home-app"><span class="blank"></span><span class="name-line"></span></span></div></div>
   </div>
   <div class="actions"><button class="primary" type="button" data-go="home">I’ve added it</button></div>
 </main>
@@ -214,22 +211,22 @@ One way you could help: [your ask].
 <main class="screen home" data-screen="home" data-tab="home" hidden>
   <div class="home-top"><p class="brand"><span class="face" aria-hidden="true"></span>Atlas</p><button class="round" type="button" aria-label="Your week" data-go="week"><svg class="icon" aria-hidden="true"><use href="#i-week"/></svg></button></div>
   <div class="home-body">
-    <p class="atlas-says" data-says>Step 2 of 5 is ready.</p>
+    <p class="atlas-says" data-says>Start here.</p>
     <div class="card hero home-hero">
       <h1 class="headline" tabindex="-1" data-home-step data-full="Add the one number that matters most." data-small="Find last month’s number.">Add the one number that matters most.</h1>
-      <p class="muted small">Send the investor update · <span data-count>step 2 of 5</span></p>
+      <p class="muted small"><span data-home-task>Send the investor update</span> · <span data-count>step 2 of 5</span></p>
       <div class="bar-row"><p class="segs" aria-hidden="true"><i class="on"></i><i class="now"></i><i></i><i></i><i></i></p><button class="small" type="button" data-swap="home">Make it smaller</button></div>
       <div class="rounds">
-        <button class="round-action go" type="button" data-ring="Step 2 done." data-advance><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Done</button>
+        <button class="round-action go" type="button" data-advance><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Done</button>
         <button class="round-action" type="button" data-go="help"><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></span>Help me</button>
         <button class="round-action" type="button" data-go="timer"><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>5 min</button>
-        <button class="round-action" type="button" data-toast="Preview. The next task would slide in."><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg></span>Not now</button>
+        <button class="round-action" type="button" data-next-task><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg></span>Not now</button>
       </div>
     </div>
     <button class="tile" type="button" data-go="tasks">
       <span class="tile-head"><span class="tile-title">Today</span><span class="tile-side">3 tasks<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></span></span>
-      <span class="today-row on"><span class="radio"></span><span class="name">Send the investor update</span><span class="when">now</span></span>
-      <span class="today-row"><span class="radio"></span><span class="name">Email 5 leads</span><span class="when">next</span></span>
+      <span class="today-row on"><span class="radio"></span><span class="name" data-now>Send the investor update</span><span class="when">now</span></span>
+      <span class="today-row"><span class="radio"></span><span class="name" data-next>Email 5 leads</span><span class="when">next</span></span>
     </button>
     <button class="tile streak" type="button" data-go="week"><span class="tile-title">3 days in a row</span><span class="week-dots" aria-hidden="true"><i class="on">M</i><i class="on">T</i><i class="on">W</i><i>T</i><i>F</i><i>S</i><i>S</i></span></button>
   </div>
@@ -240,42 +237,33 @@ One way you could help: [your ask].
   <div class="scroll">
     <h1 class="display" tabindex="-1">Your tasks</h1>
     <ul class="list gap">
-      <li class="taskcard"><button class="tick" type="button" aria-label="Mark Send the investor update as done" data-toast="Done. Undo"><i></i></button><button class="task-open" type="button" data-open="task"><span class="words"><span class="onhome">On Home</span><span class="row-title">Send the investor update</span><span class="row-step">Add the one number that matters most.</span></span></button></li>
-      <li class="taskcard"><button class="tick" type="button" aria-label="Mark Email 5 leads as done" data-toast="Done. Undo"><i></i></button><button class="task-open" type="button" data-open="task"><span class="words"><span class="row-title">Email 5 leads</span><span class="row-step">Write the five names.</span></span></button></li>
-      <li class="taskcard"><button class="tick" type="button" aria-label="Mark Ship the landing page as done" data-toast="Done. Undo"><i></i></button><button class="task-open" type="button" data-open="task"><span class="words"><span class="row-title">Ship the landing page</span><span class="row-step">Open the project and run it once.</span></span></button></li>
+      <li class="taskcard" data-small="Find last month’s number." data-done="1" data-total="5"><button class="tick" type="button" aria-label="Mark Send the investor update as done" data-tick><i></i></button><button class="task-open" type="button" data-open="task"><span class="words"><span class="onhome">On Home</span><span class="row-title">Send the investor update</span><span class="row-step">Add the one number that matters most.</span></span></button></li>
+      <li class="taskcard" data-small="Write one name." data-done="0" data-total="3"><button class="tick" type="button" aria-label="Mark Email 5 leads as done" data-tick><i></i></button><button class="task-open" type="button" data-open="task"><span class="words"><span class="row-title">Email 5 leads</span><span class="row-step">Write the five names.</span></span></button></li>
+      <li class="taskcard" data-small="Open the project." data-done="0" data-total="4"><button class="tick" type="button" aria-label="Mark Ship the landing page as done" data-tick><i></i></button><button class="task-open" type="button" data-open="task"><span class="words"><span class="row-title">Ship the landing page</span><span class="row-step">Open the project and run it once.</span></span></button></li>
     </ul>
   </div>
   <div class="actions"><form class="tell" novalidate data-toast="Preview. Nothing is saved."><input type="text" placeholder="Tell Atlas…" aria-label="Tell Atlas" autocomplete="off"><button type="button" aria-label="Talk to Atlas" data-go="talk"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button></form></div>
 </main>
 
 <main class="screen help" data-screen="help" hidden>
-  <div class="topline"><button class="round" type="button" aria-label="Back" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><p class="strong grow">Send the investor update</p></div>
+  <div class="topline"><button class="round" type="button" aria-label="Back" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button><p class="strong grow" data-help-task>Send the investor update</p></div>
   <div class="scroll">
-    <h1 class="visually-hidden" tabindex="-1">Help with Send the investor update</h1>
-    <ul class="chat">
+    <h1 class="visually-hidden" tabindex="-1">Help</h1>
+    <ul class="chat" id="help-other" hidden><li class="ai asks"><span class="face" aria-hidden="true"></span><p class="said">One question. What should be true when this is done?</p></li></ul>
+    <ul class="chat" id="help-first">
       <li class="ai"><p class="said">One question. What are you building, and what’s your biggest win since the last update?</p></li>
       <li class="you"><p class="said">An app that plans meals for students. We shipped the first version.</p></li>
-      <li class="ai"><div class="draft"><p class="draft-text">Subject: Update: our first version is out
-
-Hi [name],
-
-We shipped the first version of our app that plans meals for students.
-
-Next we’re working on [next goal].
-
-One way you could help: [your ask].
-
-[your name]</p><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
+      <li class="ai"><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on <mark>[next goal]</mark>.</p><p>One way you could help: <mark>[your ask]</mark>.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li>
     </ul>
   </div>
   <div class="actions"><form class="tell" novalidate data-toast="Preview. Nothing is saved."><input type="text" placeholder="Ask or answer…" aria-label="Tell Atlas" autocomplete="off"><button type="button" aria-label="Talk to Atlas" data-go="talk"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button></form></div>
 </main>
 
 <main class="screen focus" data-screen="timer" hidden>
-  <div class="focus-text"><p class="label">Next step</p><h1 class="headline" tabindex="-1">Add the one number that matters most.</h1><p class="for">Task: Send the investor update</p><button class="small" type="button" data-go="help">Help me with this</button></div>
+  <div class="focus-text"><p class="label">Next step</p><h1 class="headline" tabindex="-1" data-timer-step>Add the one number that matters most.</h1><p class="for">Task: <span data-timer-task>Send the investor update</span></p><button class="small" type="button" data-go="help">Help me with this</button></div>
   <div class="dial"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="50"/><circle class="ring-fill" cx="60" cy="60" r="50" pathLength="1" stroke-dashoffset="0.18" transform="rotate(-90 60 60)"/></svg><p class="focus-left"><span class="dial-number">4:06</span>left</p></div>
   <div class="actions">
-    <button class="primary" type="button" data-go="done">Done, next step</button>
+    <button class="primary" type="button" data-go="home" data-advance>Done, next step</button>
     <div class="row"><button type="button" data-go="home">Stop for now</button><button type="button" data-go="done">Whole task done</button></div>
   </div>
 </main>
@@ -291,12 +279,12 @@ One way you could help: [your ask].
 </main>
 
 <main class="screen week" data-screen="done" hidden>
-  <div class="scroll">
+  <div class="scroll centred">
     <h1 class="display" tabindex="-1">Done.</h1>
     <div class="done-card plain"><p class="row-title">Send the investor update</p><dl class="figures"><div><dt>Steps</dt><dd>5</dd></div><div><dt>Time</dt><dd>24 min</dd></div></dl></div>
-    <div class="card gap"><p class="strong">Check for replies later?</p><div class="row"><button type="button" data-toast="Preview. Nothing is set.">Remind me in 3 days</button><button type="button" data-toast="Fine.">No need</button></div></div>
+    <div class="card gap"><p class="strong">Check for replies later?</p><div class="stack"><button type="button" data-toast="Preview. Nothing is set.">Remind me in 3 days</button><button type="button" data-toast="Fine.">No need</button></div></div>
   </div>
-  <div class="actions"><button class="primary" type="button" data-go="home">Next one</button></div>
+  <div class="actions"><button class="primary" type="button" data-go="home" data-next-task>Next one</button></div>
 </main>
 
 <main class="screen week" data-screen="week" hidden>
@@ -320,10 +308,10 @@ One way you could help: [your ask].
     </section>
     <section class="card gap">
       <h2>Subscription</h2>
-      <div id="sub-on"><p class="strong" data-plan>Yearly, €59</p><p class="muted">Renews 1 January 2028.</p><button class="secondary" type="button" data-open="manage">Manage subscription</button></div>
-      <div id="sub-off" hidden><p class="strong">Ends 1 January 2028.</p><button class="secondary" type="button" data-state="sub-on">Keep Atlas</button></div>
+      <div id="sub-on" class="factline"><div><p class="strong" data-plan>Yearly, €59</p><p class="muted small">Renews 1 January 2028.</p></div><button class="small" type="button" data-open="manage">Manage</button></div>
+      <div id="sub-off" class="factline" hidden><p class="strong">Ends 1 January 2028.</p><button class="small" type="button" data-state="sub-on">Keep Atlas</button></div>
     </section>
-    <section class="card gap"><h2>Reminders</h2><p>On. Morning message at 8:00.</p><button class="secondary" type="button" data-open="reminders">Change reminders</button></section>
+    <section class="card gap"><h2>Reminders</h2><div class="factline"><p>On. Morning message at 8:00.</p><button class="small" type="button" data-open="reminders">Change</button></div></section>
     <section class="card gap"><h2>Calendar</h2><p class="muted">When you add a task to your calendar, use:</p><div class="choices" role="radiogroup" aria-label="Calendar"><label><input type="radio" name="cal" checked><span>Apple</span></label><label><input type="radio" name="cal"><span>Google</span></label></div></section>
     <section class="card gap"><h2>Preferences</h2>
       <p class="label">Timer length</p>
@@ -339,21 +327,13 @@ One way you could help: [your ask].
 </main>
 
 <main class="screen laptop" data-screen="laptop" hidden>
-  <nav class="rail" aria-label="Main">
-    <p class="brand"><span class="face" aria-hidden="true"></span>Atlas</p>
-    <button type="button" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
-    <button type="button" data-go="tasks"><svg class="icon" aria-hidden="true"><use href="#i-tasks"/></svg>Tasks</button>
-    <button type="button" data-go="week"><svg class="icon" aria-hidden="true"><use href="#i-week"/></svg>Your week</button>
-    <button type="button" data-go="you"><svg class="icon" aria-hidden="true"><use href="#i-profile"/></svg>You</button>
-    <p class="muted small mail">alex@example.com</p>
-  </nav>
   <section class="focus-col">
-    <h1 class="atlas-says" tabindex="-1">Step 2 of 5 is ready.</h1>
+    <h1 class="atlas-says" tabindex="-1">Start here.</h1>
     <div class="card hero">
       <p class="wide-step">Add the one number that matters most.</p>
       <p class="muted">Send the investor update · step 2 of 5</p>
       <p class="segs" aria-hidden="true"><i class="on"></i><i class="now"></i><i></i><i></i><i></i></p>
-      <div class="row"><button class="primary" type="button" data-toast="Step 2 done.">Done</button><button type="button" data-panel="chat">Help me</button><button type="button" data-go="timer">5 min</button><button type="button">Not now</button></div>
+      <div class="row"><button class="primary" type="button" data-toast="Step 2 done.">Done</button><button type="button" data-panel="chat">Help me</button><button type="button" data-go="timer">5 min</button><button type="button" data-toast="Preview. The next task would slide in.">Not now</button></div>
     </div>
     <div class="pinned"><form class="tell" novalidate data-toast="Preview. Nothing is saved."><input type="text" placeholder="Tell Atlas…" aria-label="Tell Atlas" autocomplete="off"><button type="button" aria-label="Talk to Atlas" data-go="talk"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button></form></div>
   </section>
@@ -368,24 +348,14 @@ One way you could help: [your ask].
     </div>
     <section class="card" id="panel-chat" hidden>
       <div class="topline"><h2>Help me</h2><button class="small" type="button" data-panel="today">Close</button></div>
-      <ul class="chat"><li class="ai"><p class="said">Here is a first draft.</p></li><li class="ai"><div class="draft"><p class="draft-text">Subject: Update: our first version is out
-
-Hi [name],
-
-We shipped the first version of our app that plans meals for students.
-
-Next we’re working on [next goal].
-
-One way you could help: [your ask].
-
-[your name]</p><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li></ul>
+      <ul class="chat"><li class="ai"><p class="said">Here is a first draft.</p></li><li class="ai"><div class="draft"><p class="subject">Update: our first version is out</p><div class="mailbody"><p>Hi <mark>[name]</mark>,</p><p>We shipped the first version of our app that plans meals for students.</p><p>Next we’re working on <mark>[next goal]</mark>.</p><p>One way you could help: <mark>[your ask]</mark>.</p><p><mark>[your name]</mark></p></div><div class="row"><button type="button" data-copy>Copy</button><button type="button" data-toast="Preview. No email is opened.">Open in email</button></div></div></li></ul>
       <div class="gap"><form class="tell" novalidate data-toast="Preview. Nothing is saved."><input type="text" placeholder="Ask or answer…" aria-label="Tell Atlas" autocomplete="off"><button type="button" aria-label="Talk to Atlas" data-go="talk"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button></form></div>
     </section>
   </aside>
 </main>
 
 <div class="laptop-note" id="narrow" hidden><h2>This one is for a laptop.</h2><p>Open the preview on a computer to see it.</p></div>
-<p class="toast" id="toast" role="status" hidden></p>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <nav class="tabs" aria-label="Main" hidden>
   <button type="button" data-go="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
@@ -399,7 +369,7 @@ One way you could help: [your ask].
 </dialog>
 <dialog class="sheet" id="safari">
   <div class="sheet-top"><h2>Open in Safari</h2><button class="small" type="button" data-close>Close</button></div>
-  <div class="stack"><div class="card still picture" aria-hidden="true"><div class="safari top"><span class="address">atlas</span><span class="target dots">•••</span></div></div><p>Tap the compass, or the three dots, then Open in Safari.</p><button class="primary" type="button" data-copylink>Copy link</button><p class="fine" id="copied" hidden>Open Safari and paste it in the address bar.</p><button type="button" data-close>Stay here</button></div>
+  <div class="stack"><div class="card still picture" aria-hidden="true"><div class="safari top"><span class="address">atlas</span><span class="target"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.500l-2 5-5 2 2-5z"/></svg></span><span class="target dots">•••</span></div></div><p>Tap the compass, or the three dots, then Open in Safari.</p><button class="primary" type="button" data-copylink>Copy link</button><p class="fine" id="copied" hidden>Open Safari and paste it in the address bar.</p><button type="button" data-close>Stay here</button></div>
 </dialog>
 <dialog class="sheet" id="pay">
   <div class="sheet-top"><h2>Pay <span data-price>€59</span></h2><button class="small" type="button" data-close>Close</button></div>
@@ -407,11 +377,11 @@ One way you could help: [your ask].
 </dialog>
 <dialog class="sheet" id="task">
   <div class="sheet-top"><h2>Task</h2><button class="small" type="button" data-close>Close</button></div>
-  <div class="stack"><label class="field">Name<input type="text" value="Send the investor update"></label><label class="field">Due<input type="text" placeholder="No date"></label><p class="muted">Next step: Add the one number that matters most.</p><button class="primary" type="button" data-go="home">Do this one</button><div class="row"><button type="button" data-toast="Preview. Nothing is set.">Remind me</button><button type="button" data-open="calendar">Add to calendar</button></div><button type="button" data-close>Delete task</button></div>
+  <div class="stack"><label class="field">Name<input id="task-name" type="text" value="Send the investor update"></label><label class="field">Due<input type="text" placeholder="No date"></label><p class="muted">Next step: <span id="task-next">Add the one number that matters most.</span></p><p class="strong" id="task-sent" hidden>Sent to calendar</p><button class="primary" type="button" id="task-do">Do this one</button><div class="row"><button type="button" data-toast="Preview. Nothing is set.">Remind me</button><button type="button" data-open="calendar">Add to calendar</button></div><button type="button" data-close data-toast="Preview. Nothing is deleted.">Delete task</button></div>
 </dialog>
 <dialog class="sheet" id="calendar">
   <div class="sheet-top"><h2>Add to calendar</h2><button class="small" type="button" data-close>Close</button></div>
-  <div class="stack"><p class="muted">Send the investor update</p><p class="label">Day</p><div class="choices" role="radiogroup" aria-label="Day"><label><input type="radio" name="day"><span>Today</span></label><label><input type="radio" name="day" checked><span>Tomorrow</span></label><label><input type="radio" name="day"><span>Pick a day</span></label></div><label class="field">Time<input type="text" value="10:00"></label><p class="label">How long</p><div class="choices" role="radiogroup" aria-label="How long"><label><input type="radio" name="long"><span>15 min</span></label><label><input type="radio" name="long" checked><span>30 min</span></label><label><input type="radio" name="long"><span>1 hour</span></label></div><button class="primary" type="button" data-close data-toast="Preview. Nothing is added.">Add to calendar</button><p class="fine">Opens your calendar with this filled in. Tap Add there.</p></div>
+  <div class="stack"><p class="muted" id="cal-task">Send the investor update</p><p class="label">Day</p><div class="choices" role="radiogroup" aria-label="Day"><label><input type="radio" name="day"><span>Today</span></label><label><input type="radio" name="day" checked><span>Tomorrow</span></label><label><input type="radio" name="day"><span>Pick a day</span></label></div><label class="field">Time<input type="text" value="10:00"></label><p class="label">How long</p><div class="choices" role="radiogroup" aria-label="How long"><label><input type="radio" name="long"><span>15 min</span></label><label><input type="radio" name="long" checked><span>30 min</span></label><label><input type="radio" name="long"><span>1 hour</span></label></div><button class="primary" type="button" data-close data-calendar data-toast="Preview. Nothing is added.">Add to calendar</button><p class="fine">Opens your calendar with this filled in. Tap Add there.</p></div>
 </dialog>
 <dialog class="sheet" id="about">
   <div class="sheet-top"><h2><span id="about-title">Working on</span></h2><button class="small" type="button" data-close>Close</button></div>
@@ -423,11 +393,11 @@ One way you could help: [your ask].
 </dialog>
 <dialog class="sheet" id="cancel">
   <div class="sheet-top"><h2>Cancel subscription?</h2><button class="small" type="button" data-close>Close</button></div>
-  <div class="stack"><p>You keep Atlas until 1 January 2028.</p><div class="row"><button type="button" data-close>Keep subscription</button><button type="button" data-state="sub-off" data-close>Cancel subscription</button></div></div>
+  <div class="stack"><p>You keep Atlas until 1 January 2028. After that you can still read and export your tasks.</p><div class="row"><button type="button" data-close>Keep subscription</button><button type="button" data-state="sub-off" data-close>Cancel subscription</button></div></div>
 </dialog>
 <dialog class="sheet" id="reminders">
   <div class="sheet-top"><h2>Reminders</h2><button class="small" type="button" data-close>Close</button></div>
-  <div class="stack"><p class="label">Morning message</p><div class="choices" role="radiogroup" aria-label="Morning message"><label><input type="radio" name="morning"><span>Off</span></label><label><input type="radio" name="morning"><span>7:00</span></label><label><input type="radio" name="morning" checked><span>8:00</span></label><label><input type="radio" name="morning"><span>9:00</span></label></div><label class="switch-row"><span>Nudge me about untouched tasks</span><input type="checkbox" role="switch"></label><label class="switch-row"><span>Message when the timer ends</span><input type="checkbox" role="switch" checked></label><label class="switch-row"><span>Task names on lock screen</span><input type="checkbox" role="switch" checked></label></div>
+  <div class="stack"><p class="label">Morning message</p><div class="choices" role="radiogroup" aria-label="Morning message"><label><input type="radio" name="morning"><span>Off</span></label><label><input type="radio" name="morning"><span>7:00</span></label><label><input type="radio" name="morning" checked><span>8:00</span></label><label><input type="radio" name="morning"><span>9:00</span></label></div><label class="switch-row"><span>Nudge me about untouched tasks</span><input type="checkbox" role="switch"></label><label class="switch-row"><span>Message when the timer ends</span><input type="checkbox" role="switch" checked></label><label class="switch-row"><span>Task names on lock screen</span><input type="checkbox" role="switch" checked></label><label class="switch-row"><span>Monday message after 3 quiet days</span><input type="checkbox" role="switch" checked></label><button type="button" data-close data-toast="Preview. Nothing is changed.">Turn off reminders</button></div>
 </dialog>
 </body>
 </html>
