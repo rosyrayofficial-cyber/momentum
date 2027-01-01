@@ -1,0 +1,135 @@
+/* Only what the preview adds to the app's own styles. */
+
+.pv-bar { display: flex; justify-content: center; flex: none; padding: var(--s1) var(--s4) 0; }
+.pv-pill { min-height: var(--s8); padding: 0 var(--s4); font-size: var(--type-14); font-weight: var(--medium); color: var(--ink-soft); }
+
+/* Screens slide in from the right. */
+[data-screen]:not([hidden]) { animation: slide 260ms ease-out; }
+@keyframes slide { from { opacity: 0; transform: translateX(24px); } }
+
+.gap { margin-top: var(--s4); }
+.strong { font-weight: var(--bold); }
+.grow { flex: 1; min-width: 0; }
+.fine { margin-top: var(--s2); text-align: center; font-size: var(--type-14); color: var(--ink-soft); }
+.who { display: flex; align-items: center; gap: var(--s3); margin: var(--s3) 0; font-weight: var(--bold); }
+.still { border-color: var(--line); }
+.grey { background: var(--paper); }
+.topline { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex: none; min-height: var(--tap-large); }
+.intro .scroll { margin-inline: calc(0px - var(--s6)); padding: 0 var(--s6) var(--s4); }
+.intro .display { font-size: var(--type-34); margin-top: var(--s2); }
+[data-screen="price"] .who { margin: 0 0 var(--s2); }
+[data-screen="price"] .card.gap { margin-top: var(--s2); padding-block: var(--s3); }
+[data-screen="price"] .actions { padding-top: var(--s2); }
+[data-screen="price"] .actions .fine { margin-top: 0; }
+.intro .lead { margin-top: var(--s3); font-size: var(--type-16); }
+.hero-title { font-size: var(--type-40); line-height: var(--leading-tight); margin-top: var(--s3); }
+.card input[type="text"] { margin-top: var(--s2); }
+.card .chips { flex-wrap: wrap; }
+#draft-form input[type="text"] { font-size: 16px; }
+
+.hero { margin-top: var(--s2); }
+.hero .headline { font-size: var(--type-34); margin-top: var(--s1); }
+.hero > .label + * { margin-top: var(--s1); }
+.hero-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.segs { display: flex; gap: var(--s1); }
+.segs i { flex: 1; height: 6px; border-radius: var(--radius-pill); background: var(--line); }
+.segs i.on { background: var(--accent); }
+.segs i.now { background: var(--card); box-shadow: inset 0 0 0 var(--edge) var(--accent); }
+.example-step { font-size: var(--type-20); font-weight: var(--heavy); line-height: var(--leading-heading); }
+.still .said { padding: var(--s3); border-radius: var(--radius); background: var(--paper); font-size: var(--type-14); }
+
+.steps { display: grid; gap: var(--s2); margin-top: var(--s3); list-style: none; }
+.steps li { display: flex; align-items: center; gap: var(--s3); }
+.steps li > * + * { margin-top: 0; }
+.steps b { display: grid; place-items: center; flex: none; width: var(--s8); height: var(--s8); border-radius: 50%; background: var(--ink); color: var(--white); }
+.inx { margin-top: var(--s2); border: var(--edge) solid var(--outline); }
+
+.ticks { display: grid; gap: var(--s3); }
+.ticks > * + * { margin-top: 0; }
+.ticks li { display: flex; align-items: center; gap: var(--s3); }
+.ticks .icon { flex: none; width: 20px; height: 20px; color: var(--accent); }
+
+.plans { display: grid; gap: var(--s2); }
+.plans label { flex: none; }
+.plans span { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 64px; padding: var(--s2) var(--s4); border-radius: var(--radius-card); text-align: left; }
+.plans input:checked + span { border: 2px solid var(--ink); background: var(--card); color: var(--ink); }
+.plans i { flex: none; width: 20px; height: 20px; border: var(--edge) solid var(--outline); border-radius: 50%; }
+.plans input:checked + span i { border: 6px solid var(--ink); }
+.plans b { flex: 1; display: grid; }
+.plans small { font-size: var(--type-14); font-weight: var(--regular); color: var(--ink-soft); line-height: var(--leading-heading); }
+.plans em { font-style: normal; font-weight: var(--heavy); white-space: nowrap; }
+
+.planline { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s2) var(--s2) var(--s4); border: var(--hair) solid var(--line); border-radius: var(--radius-pill); background: var(--card); }
+.field { position: relative; display: grid; gap: var(--s1); font-size: var(--type-14); font-weight: var(--bold); }
+.field .show { position: absolute; right: var(--s1); bottom: var(--s1); min-height: var(--tap); }
+
+/* Pictures of the iPhone's own screens: grey shapes, and one ringed thing to tap. */
+.picture { display: grid; align-content: end; min-height: 260px; overflow: hidden; }
+.target { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-width: var(--tap); min-height: var(--tap); padding: 0 var(--s2); border: 3px solid var(--accent); border-radius: var(--radius); background: var(--card); font-weight: var(--bold); animation: nudge 1.8s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: scale(1.06); } }
+.phone-bottom { padding: var(--s3); border: var(--hair) solid var(--outline); border-radius: 0 0 var(--radius-card) var(--radius-card); border-top: 0; background: var(--pressed); }
+.safari { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.safari .address { flex: 1; padding: var(--s2); border-radius: var(--radius-pill); background: var(--card); text-align: center; font-size: var(--type-14); color: var(--ink-soft); }
+.safari.top { align-self: start; padding: var(--s3); border: var(--hair) solid var(--outline); border-radius: var(--radius); background: var(--pressed); }
+.sharemark { position: relative; width: 20px; height: 16px; margin-top: 8px; border: 2px solid var(--ink); border-top: 0; }
+.sharemark::before { content: ""; position: absolute; left: 7px; top: -12px; width: 2px; height: 20px; background: var(--ink); }
+.sharemark::after { content: ""; position: absolute; left: 4px; top: -11px; width: 6px; height: 6px; border-left: 2px solid var(--ink); border-top: 2px solid var(--ink); transform: rotate(45deg); }
+.list-pic { display: grid; gap: var(--s2); }
+.grey-row { height: var(--tap); border-radius: var(--radius); background: var(--card); }
+.target.wide { justify-content: space-between; padding: 0 var(--s4); }
+.plus { font-size: var(--type-20); }
+.dialog-pic { align-self: center; display: grid; gap: var(--s4); padding: var(--s4); border: var(--hair) solid var(--outline); border-radius: var(--radius-card); background: var(--pressed); }
+.dialog-top, .web-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.app-line { display: flex; align-items: center; gap: var(--s3); font-size: var(--type-20); font-weight: var(--bold); }
+.appicon { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: var(--radius); background: var(--black); }
+.appicon i { width: 26px; height: 26px; border-radius: 50%; background: var(--sky); }
+.fake-switch { position: relative; width: 48px; height: 28px; border-radius: var(--radius-pill); background: var(--ink); }
+.fake-switch::after { content: ""; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); }
+.grid-pic { align-self: center; display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; gap: var(--s4) var(--s2); }
+.grid-pic .blank { width: var(--tap); height: var(--tap); border-radius: var(--radius); background: var(--pressed); }
+.grid-pic .target { padding: 2px; border-radius: var(--radius-card); }
+
+/* Home: the next step gets the card. */
+.atlas-says { margin-top: var(--s2); font-size: var(--type-16); font-weight: var(--bold); }
+.home-hero .headline { font-size: var(--type-28); margin-top: 0; }
+.home-hero > * + * { margin-top: var(--s2); }
+.bar-row { display: flex; align-items: center; gap: var(--s3); }
+.bar-row .segs { flex: 1; }
+.bar-row button { flex: none; font-weight: var(--medium); }
+
+/* Tasks: the circle sits inside its card. */
+.taskcard { display: flex; align-items: center; border: var(--edge) solid var(--outline); border-radius: var(--radius-card); background: var(--card); }
+.taskcard .task-open { border: 0; background: transparent; padding-left: 0; }
+.onhome { padding: 0 var(--s2); border: var(--hair) solid var(--outline); border-radius: var(--radius-pill); font-size: var(--type-14); color: var(--ink-soft); }
+
+.done-card.plain { margin: var(--s6) 0 0; border-top: 0; animation: pop 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.week .log li:first-child { border-top: 0; }
+.profile h2 { margin-bottom: var(--s1); }
+.facts { display: grid; margin-bottom: var(--s3); }
+.facts li { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) 0; border-top: var(--hair) solid var(--line); }
+.facts li:first-child { border-top: 0; }
+
+.toast { position: fixed; z-index: 6; left: 50%; bottom: 110px; transform: translateX(-50%); max-width: 90vw; padding: var(--s2) var(--s4); border-radius: var(--radius-pill); background: var(--black); color: var(--white); font-weight: var(--bold); white-space: nowrap; }
+.pv-ripple { left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; }
+
+/* On a laptop: a rail, the step, and today's list or the chat beside it. */
+.laptop-note { display: grid; place-content: center; gap: var(--s3); flex: 1; padding: var(--s6); text-align: center; }
+body.wide { max-width: none; }
+body.wide [data-screen="laptop"] { display: grid; grid-template-columns: 224px minmax(0, 640px) 360px; justify-content: center; gap: var(--s6); padding: var(--s4) var(--s6) var(--s6); overflow: hidden; }
+.rail { display: flex; flex-direction: column; gap: var(--s2); padding-right: var(--s4); border-right: var(--hair) solid var(--line); }
+.rail button { justify-content: flex-start; }
+.rail button[aria-current] { color: var(--accent); }
+.rail .mail { margin-top: auto; overflow-wrap: anywhere; }
+.focus-col { display: flex; flex-direction: column; min-height: 0; }
+.focus-col .hero > * + * { margin-top: var(--s3); }
+.wide-step { font-size: var(--type-48); font-weight: var(--heavy); line-height: var(--leading-tight); }
+.pinned { margin-top: auto; }
+.side-col { min-height: 0; overflow-y: auto; }
+.side-col .today-row { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) { [data-screen]:not([hidden]), .target, .done-card.plain { animation: none; } }
+
+/* Air between lines and the buttons under them. */
+#sub-on > * + *, #sub-off > * + *, #about-full > * + *, #about-empty > * + * { margin-top: var(--s3); }
+[data-screen="timer"] .focus-text .small { margin-top: var(--s3); }
+.ticks.tight { gap: var(--s2); padding-block: var(--s3); }
