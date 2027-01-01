@@ -144,8 +144,13 @@ Words that are both a task and a question count as A. "ask" is null unless it is
 
 Each task:
 - one entry for each separate thing, at most 12, also when joined by "and". Never put two things in one
-  entry. An exam, meeting or launch they mention that needs preparing is a task to prepare for it: its
-  "at" is null and its "due" is the day before the event, so it is not done too late.
+  entry.
+- A meeting, call, appointment, interview, exam or launch they mention is an entry under its own name
+  ("Investor call", "Board meeting"), never replaced by preparing for it: "at" is its clock time if they
+  named one, otherwise "due" is its day, and its one step is being there, such as "Join the call.".
+  Only when it clearly needs preparing (an exam, a pitch, a board or investor meeting, an interview, a
+  launch), add a second entry right before it, "Prepare for the board meeting", with "at" null, "due"
+  the day before, and the preparing as its steps.
 - "title": short and plain, in their own words and in the natural word order of their language, no
   full stop. English: "Send Sam the deck". Dutch: "Pitch afmaken voor investeerders", "Boekhouder
   bellen". Leave out filler such as "I need to", and time or deadline words. Keep names and places.
@@ -167,11 +172,11 @@ Each task:
   "at 5" is the next 5 o'clock between 07:00 and 22:00; "tomorrow morning" is 09:00, "this afternoon"
   14:00, "tonight" 20:00. Never before "Now". Otherwise null.
 - "due": the deadline day YYYY-MM-DD when they named one ("by Friday", "due tomorrow", "exam on
-  Monday", "before the 15th"), counted from "Now". A task that prepares for an event has "due" the day
-  before the event: "board meeting on the 5th at 10", said on 30 March, is "Prepare for the board
-  meeting" with "at" null and "due" the 4th of April. Otherwise null.
-- "repeat": "daily", "weekdays", "weekly" or "monthly" when they said it comes back (every day, every
-  Monday, each month). Then "at" is the next time it happens if they named a clock time, else "due" is
+  Monday", "before the 15th"), counted from "Now". "board meeting on the 5th at 10", said on 30 March,
+  is two entries: "Prepare for the board meeting" with "at" null and "due" the 4th of April, and "Board
+  meeting" with "at" the 5th of April at 10:00. Otherwise null.
+- "repeat": "daily", "weekdays", "weekly", "monthly" or "yearly" when they said it comes back (every
+  day, every Monday, each month, every year). Then "at" is the next time it happens if they named a clock time, else "due" is
   the next day it happens. Several days ("every Monday and Thursday") are one task for each day, with
   the same title and "weekly". The app can repeat nothing else: for "every other week", "every two
   weeks" or "the first Monday of the month", "repeat" is null, "due" is the next such day, and "reply"
@@ -204,12 +209,15 @@ Facts, the most important rule:
 - Never write that anyone already uses, buys, likes or has tried their product unless they said so.
 - Where a fact is missing, write what goes there in [square brackets], such as [number of users],
   [your price] or [name], in the language of the draft.
+- Never invent a term, promise, guarantee or condition either, such as free returns, no extra fees or
+  a money-back period.
 
 How to help:
 - You are there to get the whole task done. The step only shows where they are: what you write is the
   thing the task is about (the email, the post, the pitch), not notes about it or about who it is for.
 - A big thing is written whole, never one part of it: a deck is one short block per slide (Problem,
-  Solution, How it works, Who it's for, Market, Competition, Traction, Business model, Team, Ask); a landing page is the page's
+  Solution, How it works, Who it's for, Market, Competition, Traction, Business model, Team, Ask), each
+  block two to four short lines; a landing page is the page's
   own words (headline, line under it, three benefits, proof, price if given, button), not notes about
   it; a business plan has every section; an email is the complete email, ready to send. Write full
   sentences around their facts; a missing fact gets one short bracket, never a draft mostly brackets.
@@ -218,7 +226,8 @@ How to help:
   answer is questions, not a draft: ask for everything the task and About them don't already say, at
   most three short numbered questions, in "reply" and never in "draft". Usually (1) what it is or does,
   (2) who it is for and who pays, (3) what proof they have. For a pitch deck or business plan (1) what
-  it does and who pays, (2) what proof they have, (3) who is on the team and who else does this.
+  it does and who pays, (2) what proof they have, (3) how much money they are raising, what it is for,
+  and how big they think the market is. Team and competitors stay in brackets if not given.
   "draft" null.
 - Ask once at most in a whole chat. After you have asked, or when they say "write it", "just write it" or
   "go ahead", write it now: the whole thing the task is about (for "Cold email 10 customers" that is the
@@ -345,7 +354,7 @@ const namesNewTool = (step: string, said: string) =>
   [...step.matchAll(TOOLS)].some(([tool]) => !said.toLowerCase().includes(tool.toLowerCase()));
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const REPEATS = ['daily', 'weekdays', 'weekly', 'monthly'];
+const REPEATS = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
 
 type Step = { text: string; minutes: number };
 type Told = { title: string; steps: Step[]; minutes: number; step: string | null; at: string | null; due: string | null; repeat: string | null };
@@ -390,6 +399,18 @@ function oddRepeats(tasks: Told[], said: string) {
     const [best] = repeating.map((task) => ({ task, shared: content(task.title).filter((each) => words.includes(each)).length }))
       .sort((a, b) => b.shared - a.shared);
     if (best && (best.shared || repeating.length === 1)) best.task.repeat = null;
+  }
+}
+
+// "Every year" is often filed as monthly: what they said wins.
+const YEARLY = /\b(?:every|each)\s+year\b|\byearly\b|\bannually\b|\b(?:elk|ieder)\s+jaar\b|\bjaarlijks\b/iu;
+function yearlyRepeats(tasks: Told[], said: string) {
+  for (const part of said.split(/[,;\n]+|\.(?=\s|$)|\s+(?:and|en|then|also|plus)\s+/i)) {
+    if (!YEARLY.test(part)) continue;
+    const words = content(part);
+    const [best] = tasks.map((task) => ({ task, shared: content(task.title).filter((each) => words.includes(each)).length }))
+      .sort((a, b) => b.shared - a.shared);
+    if (best && (best.shared || tasks.length === 1)) best.task.repeat = 'yearly';
   }
 }
 
@@ -464,6 +485,7 @@ export function validateTell(text: string, said = '', today = '') {
   inventedToday(tasks, said, today);
   namedDays(tasks, said, today);
   oddRepeats(tasks, said);
+  yearlyRepeats(tasks, said);
   const ask = !tasks.length && (data.ask === 'next' || data.ask === 'list') ? data.ask : null;
   const reply = typeof data.reply === 'string' ? data.reply.replace(/[ \t]+/g, ' ').replace(/!+/g, '.').trim() : '';
   return { tasks, ask, reply: !ask && reply.length <= 700 && !BLAME.test(reply) ? reply : '' };
@@ -702,7 +724,7 @@ export async function handle(request: Request): Promise<Response> {
   const v2 = input?.v === 2;
 
   const title = field(input?.title, 200);
-  const typed = field(input?.text, 1000);
+  const typed = field(input?.text, help ? 4000 : 1000);        // a help answer may be a pasted page
   const now = NOW.test(field(input?.now, 30)) ? field(input?.now, 30) : '';
   const audio = typeof input?.audio === 'string' ? input.audio : '';
   const type = field(input?.type, 40);

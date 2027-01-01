@@ -2545,6 +2545,76 @@ test('Real sound, in the help chat: turns end by themselves, and closing lets th
     assert.equal(page.sent.length, sent);
   }));
 
+test('A phone whose storage is slow to open still comes back to the running timer', async () => {
+  const page = await phone({
+    init: [() => {
+      if (!localStorage.getItem('test.slow')) return;
+      const real = indexedDB.open.bind(indexedDB);
+      indexedDB.open = (...args) => {
+        const request = real(...args);
+        let then = null;
+        Object.defineProperty(request, 'onsuccess', { configurable: true, set: (fn) => { then = fn; }, get: () => then });
+        request.addEventListener('success', (event) => setTimeout(() => then?.call(request, event), 4000));
+        return request;
+      };
+    }],
+  });
+  await add(page, 'Write the report');
+  await startTimer(page);
+  await page.waitForTimeout(300);
+  await page.evaluate(() => localStorage.setItem('test.slow', '1'));
+  await page.reload();
+  await page.waitForSelector('#screen-focus:not([hidden])', { timeout: 12_000 });
+  assert.equal(await text(page, '#focus-title'), 'Write the report');
+  return page;
+});
+
+test('Signing out while the sign-in is being renewed leaves the phone signed out', async () => {
+  const held = gate();
+  let asked = 0;
+  const page = await phone({
+    init: [() => localStorage.setItem('momentum.auth', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: 0, user: { id: 'u', email: 'a@b.c' } }))],
+    server: async (route) => {
+      if (!route.request().url().includes('grant_type=refresh_token')) return route.abort();
+      asked += 1;
+      await held.shut;
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ access_token: 'n', refresh_token: 'r2', expires_in: 3600, user: { id: 'u', email: 'a@b.c' } }) }).catch(() => {});
+    },
+  });
+  await until(() => asked > 0);
+  const version = /VERSION = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'js/version.js'), 'utf8'))[1];
+  await page.evaluate(async (v) => { (await import(`/js/cloud.js?v=${v}`)).signOut(); }, version);
+  held.open();
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('momentum.auth') ?? 'null')), null);
+  return page;
+});
+
+test('A new version never reloads away words that are half typed', async () => {
+  const page = await phone({
+    serviceWorkers: 'block',
+    init: [() => {
+      Object.defineProperty(navigator.serviceWorker, 'controller', { get: () => ({}) });
+      navigator.serviceWorker.register = async () => ({ update: async () => {} });
+    }],
+  });
+  await page.evaluate(() => {
+    window.marker = 1;
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+  });
+  const released = () => page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
+  await page.fill('#tell-now-text', 'half a thought');
+  await released();
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.marker), 1);
+  assert.equal(await page.inputValue('#tell-now-text'), 'half a thought');
+  await page.fill('#tell-now-text', '');
+  await released();
+  await page.waitForFunction(() => !window.marker);
+  await page.waitForSelector('main:not([hidden])');
+  return page;
+});
+
 // ---------- Reminders ----------
 
 // Stand-ins for the phone's permission question and its push service.
@@ -2969,7 +3039,7 @@ test('Telling Atlas changes the list: move, delete and done, with Undo, all on t
   await page.tap('#card-undo button');
   assert.equal((await task('Gym')).remind_at, null);
   await tellIt('move the gym to Friday');
-  assert.equal(await atlas(page), 'Gym: due fri.');
+  assert.equal(await atlas(page), 'Gym: due Fri.');
   assert.equal(new Date((await task('Gym')).deadline).getDate(), 1);
 
   await tellIt('delete the Sam one');
@@ -2994,6 +3064,104 @@ test('Telling Atlas changes the list: move, delete and done, with Undo, all on t
   // Things to do that only sound like commands are still tasks.
   for (const words of ['move the couch to the garage', 'remove old photos', 'done with being late']) await tellIt(words);
   for (const title of ['Move the couch to the garage', 'Remove old photos', 'Done with being late']) assert.ok(await task(title), title);
+  return page;
+});
+
+test('Telling Atlas: everyday words for done, delete and move are carried out, never added', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });            // Monday 07:40
+  const tellIt = async (words) => {
+    await page.fill('#tell-now-text', words);
+    await page.press('#tell-now-text', 'Enter');
+    await page.waitForTimeout(500);
+    if (await page.isVisible('#celebrate-continue')) { await page.tap('#celebrate-continue'); await page.waitForTimeout(400); }
+  };
+  const task = async (title) => (await stored(page, 'tasks')).find((row) => row.title === title);
+  for (const title of ['Call the accountant', 'Email Sam about the internship', 'Fix the login bug', 'Buy milk', 'Water the plants']) await add(page, title);
+
+  await tellIt('I am done with the accountant');
+  assert.equal((await task('Call the accountant')).status, 'done');
+  await tellIt('mark the login bug as done');
+  assert.equal((await task('Fix the login bug')).status, 'done');
+  await tellIt('the milk is done');
+  assert.equal((await task('Buy milk')).status, 'done');
+  await tellIt('delete the Sam email');
+  assert.equal(await atlas(page), 'Deleted Email Sam about the internship.');
+  await page.tap('#card-undo button');
+  assert.equal((await task('Email Sam about the internship')).status, 'open');
+
+  await tellIt('push the Sam email to next week');
+  assert.equal(await atlas(page), 'Email Sam about the internship: due 4 Jan.');
+  await page.tap('#card-undo button');
+  assert.equal((await task('Email Sam about the internship')).deadline, null);
+  await tellIt('move everything to Friday');
+  assert.equal(await atlas(page), 'Moved 2 to Friday.');
+  for (const title of ['Email Sam about the internship', 'Water the plants']) assert.equal(new Date((await task(title)).deadline).getDate(), 1, title);
+  await page.tap('#card-undo button');
+  assert.equal((await task('Water the plants')).deadline, null);
+
+  assert.deepEqual(await keptTitles(page), ['Buy milk', 'Call the accountant', 'Email Sam about the internship', 'Fix the login bug', 'Water the plants']);
+  return page;
+});
+
+test('Telling Atlas: tasks with one name are told apart by their day', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });            // Monday 07:40
+  await say(page, 'every Wednesday and Friday gym');
+  await page.waitForTimeout(500);
+  const gyms = async () => (await stored(page, 'tasks')).filter((row) => row.title === 'Gym' && row.status === 'open');
+  assert.equal((await gyms()).length, 2);
+  await say(page, 'delete the gym task');
+  await page.waitForTimeout(500);
+  assert.equal(await atlas(page), 'Which one: Gym (Wednesday) or Gym (Friday)?');
+  await say(page, 'delete the Friday gym task');
+  await page.waitForTimeout(500);
+  assert.equal(await atlas(page), 'Deleted Gym.');
+  assert.deepEqual((await gyms()).map((row) => new Date(row.deadline).getDay()), [3]);
+  return page;
+});
+
+test('Repeats: a time that has passed today waits for its own day, and a year is a year', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });            // Monday 07:40
+  await say(page, 'renew the domain every year on March 3');
+  await page.waitForTimeout(500);
+  await say(page, 'gym every monday at 7');
+  await page.waitForTimeout(500);
+  const task = async (title) => (await stored(page, 'tasks')).find((row) => row.title === title);
+  assert.equal(new Date((await task('Gym')).remind_at).getTime(), new Date('2027-01-04T07:00:00').getTime());
+  const domain = await task('Renew the domain');
+  assert.equal(domain.repeat_rule, 'yearly');
+  assert.equal(new Date(domain.deadline).getTime(), new Date('2027-03-03T23:59:00').getTime());
+  return page;
+});
+
+test('A repeat the AI puts earlier today gets its next turn instead of losing its time', async () => {
+  const page = await signedInPhone(() => ({ text: 'x', ask: null, reply: '', care: false,
+    tasks: [{ title: 'Gym', at: '2026-12-28T07:00', due: '2026-12-28', repeat: 'weekly', steps: [{ text: 'Put your shoes on.', minutes: 1 }], step: 'Put your shoes on.', minutes: 1 }] }), { clock: true });
+  await say(page, 'gym every monday at 7');
+  await page.waitForTimeout(700);
+  const gym = (await stored(page, 'tasks')).find((row) => row.title === 'Gym');
+  assert.equal(new Date(gym.remind_at).getTime(), new Date('2027-01-04T07:00:00').getTime());
+  return page;
+});
+
+test('A sentence about oneself gets no cheerful “start here”, and a dangerous one is never saved', async () => {
+  const page = await phone();
+  await say(page, 'I took 40 paracetamol');
+  assert.equal(await page.isVisible('#now-care'), true);
+  assert.deepEqual(await keptTitles(page), []);
+  await page.fill('#tell-now-text', '');
+  await say(page, 'I keep losing my keys');
+  await page.waitForTimeout(500);
+  assert.equal(await atlas(page), 'Added to your list.');
+  return page;
+});
+
+test('Home says what comes next when everything is for a later day', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });            // Monday 07:40
+  await say(page, 'every Friday send the investor update');
+  await page.waitForTimeout(500);
+  assert.equal(await text(page, '#empty-heading'), 'Nothing due today.');
+  assert.equal(await text(page, '#empty-lead'), 'Next: Send the investor update, Friday.');
+  assert.equal(await page.isVisible('#starters'), false);
   return page;
 });
 

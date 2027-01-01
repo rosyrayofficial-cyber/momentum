@@ -67,7 +67,7 @@ alter table public.tasks add column if not exists substeps jsonb;   -- [{"text":
 alter table public.tasks add column if not exists want text;        -- something enjoyed only during this task
 alter table public.tasks add column if not exists remind_at timestamptz;   -- when to remind, if asked
 create index if not exists tasks_remind on public.tasks (remind_at) where status = 'open' and remind_at is not null;
-alter table public.tasks add column if not exists repeat_rule text;          -- daily, weekdays, weekly, monthly
+alter table public.tasks add column if not exists repeat_rule text;          -- daily, weekdays, weekly, monthly, yearly
 alter table public.sessions add column if not exists seen_end boolean;       -- the end of the timer was seen in the app
 alter table public.tasks drop column if exists draft;                       -- never used: drafts stay on the phone
 
@@ -83,7 +83,7 @@ begin
   for item in select * from (values
     ('tasks', 'tasks_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000
       and coalesce(octet_length(substeps::text), 0) <= 16000 and coalesce(char_length(want), 0) <= 200
-      and (repeat_rule is null or repeat_rule in (''daily'', ''weekdays'', ''weekly'', ''monthly''))'),
+      and (repeat_rule is null or repeat_rule in (''daily'', ''weekdays'', ''weekly'', ''monthly'', ''yearly''))'),
     ('sessions', 'sessions_small', 'coalesce(char_length(device_id), 0) <= 80 and octet_length(field_times::text) <= 4000
       and coalesce(char_length(stuck_reason), 0) <= 40 and coalesce(char_length(cue_used), 0) <= 500
       and coalesce(char_length(theme), 0) <= 20 and coalesce(char_length(time_of_day), 0) <= 20
@@ -362,6 +362,7 @@ language sql security definer set search_path = '' as $$
       when 'weekly' then extract(isodow from d.day) = extract(isodow from first.day)
       when 'monthly' then extract(day from d.day) =
         case when m.day >= 28 and m.day = m.last then m.this_last else least(m.day, m.this_last) end
+      when 'yearly' then extract(month from d.day) = extract(month from first.day) and extract(day from d.day) = least(m.day, m.this_last)
       else false end
   ), due as (
     select t.user_id, 'at' as kind, t.id::text || '|' || extract(epoch from t.at)::bigint as ref,

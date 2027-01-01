@@ -1,7 +1,7 @@
 // Reading a time out of plain words, English or Dutch: "call mum at 5", "in 20 minutes",
 // "herinner me morgen om 9 aan de was". All on the phone, so it works without the AI.
 
-import { splitTasks, VERBS } from './tasklist.js?v=36';
+import { splitTasks, VERBS } from './tasklist.js?v=37';
 
 const DAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
 const NUMBERS = { a: 1, an: 1, een: 1, one: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vijf: 5, ten: 10, tien: 10, fifteen: 15, vijftien: 15, twenty: 20, twintig: 20, thirty: 30, dertig: 30 };
@@ -166,7 +166,25 @@ const EVERY = [
   [new RegExp(String.raw`\b(?:every|each|elke|iedere)\s+(${DAYS.join('|')})\b`, 'i'), 'weekly'],
   [/\b(?:every\s+week|weekly|each\s+week|elke\s+week|wekelijks)\b/i, 'weekly'],
   [/\b(?:every\s+month|monthly|each\s+month|elke\s+maand|maandelijks)\b/i, 'monthly'],
+  [/\b(?:every\s+year|yearly|annually|each\s+year|elk\s+jaar|ieder\s+jaar|jaarlijks)\b/i, 'yearly'],
 ];
+// "every year on March 3", "3 maart, elk jaar": the date it comes round on.
+const YEAR_DATE = [
+  [new RegExp(String.raw`\b(?:on\s+|op\s+)?(?:the\s+|de\s+)?${NTH}\s+(?:of\s+)?(${MONTHS.join('|')})(?!\p{L})`, 'iu'), (f) => [f[1], f[2]]],
+  [new RegExp(String.raw`\b(?:on\s+|op\s+)?(${MONTHS.join('|')})\s+(?:the\s+)?${NTH}(?![\p{L}\d])`, 'iu'), (f) => [f[2], f[1]]],
+];
+function yearly(text, now) {
+  for (const [pattern, read] of YEAR_DATE) {
+    const found = pattern.exec(text);
+    if (!found) continue;
+    const [day, name] = read(found);
+    const month = monthNumber(name);
+    const on = [0, 1].map((turn) => new Date(now.getFullYear() + turn, month, Math.min(Number(day), lastDay(now.getFullYear() + turn, month)), 12))
+      .find((date) => dayKey(date) >= dayKey(now));
+    return { every: 'yearly', on: dayKey(on), text: without(text, found) };
+  }
+  return { every: 'yearly', on: null, text };          // no date was said, and none is made up
+}
 // "on the 1st of every month", "every month on the 25th", "elke maand op de 1e"
 const MONTH_DAY = [
   /\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\s+(?:of\s+)?(?:every|each|the)\s+month\b/i,
@@ -209,6 +227,7 @@ export function findRepeat(text, now = new Date()) {
   for (const [pattern, every] of EVERY) {
     const found = pattern.exec(text);
     if (!found) continue;
+    if (every === 'yearly') return yearly(without(text, found), now);
     const named = found[1] ? (dayNumber(found[1]) - now.getDay() + 7) % 7 : 0;
     const next = onDay(now, named, 12);
     while (every === 'weekdays' && [0, 6].includes(next.getDay())) next.setDate(next.getDate() + 1);
@@ -226,7 +245,12 @@ export function nextTime(from, every, now = new Date()) {
   const day = next.getDate();
   const atEnd = day >= 28 && day === lastDay(next.getFullYear(), next.getMonth());
   do {
-    if (every === 'monthly') {
+    if (every === 'yearly') {
+      const month = next.getMonth();
+      next.setDate(1);
+      next.setFullYear(next.getFullYear() + 1);
+      next.setDate(Math.min(day, lastDay(next.getFullYear(), month)));
+    } else if (every === 'monthly') {
       next.setDate(1);
       next.setMonth(next.getMonth() + 1);
       const last = lastDay(next.getFullYear(), next.getMonth());
@@ -243,8 +267,10 @@ export function readTasks(input, now = new Date()) {
   for (const part of splitTasks(tidy(input)).flatMap(eachDay)) {
     const repeat = findRepeat(part, now);
     // "Every Monday at 9" is read as of Monday: next Monday at 9, not today or this evening.
-    const from = repeat && repeat.on !== dayKey(now) ? new Date(`${repeat.on}T00:00`) : now;
+    const from = repeat?.on && repeat.on !== dayKey(now) ? new Date(`${repeat.on}T00:00`) : now;
     let { at, text } = findTime(repeat ? repeat.text : part, from, Boolean(repeat));
+    // A repeat's time is on its own day: "every Friday at 7", said after seven on a Friday, is next week's.
+    if (at && repeat?.on && dayKey(at) !== repeat.on) at = new Date(`${repeat.on}T${two(at.getHours())}:${two(at.getMinutes())}`);
     if (at && repeat && at <= now) at = nextTime(at, repeat.every, now);
     if (text.length < 2) {
       if (at && tasks.length && !tasks.at(-1).at) tasks.at(-1).at = at;
@@ -285,7 +311,7 @@ export function sayDue(value, now = new Date()) {
 
 export function sayRepeat(every, value) {
   if (every === 'weekly' && value) return `Every ${new Date(value).toLocaleDateString('en-GB', { weekday: 'short' })}`;
-  return { daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', monthly: 'Every month' }[every] ?? '';
+  return { daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' }[every] ?? '';
 }
 
 // "today 17:00", "tomorrow 09:00", "Friday 15:00", "12 Jan 09:00"

@@ -10,6 +10,21 @@ const PHONE = 'Go to your home screen.';
 const MANY = String.raw`\b.*\b(?:\d+|two|three|four|five|ten|twenty|twee|drie|vijf|tien)\s+(?:\w+\s+)?(?:leads?|prospects?|customers?|creators?|people|users?|investors?|contacts?|klanten|mensen)\b`;
 const TEMPLATES = [
   { match: /^(?:thank|bedank)\b/i, step: 'Write two lines of thanks.', minutes: 2, wayIn: DESK },
+  // Work on things on a screen: words like "clean" or "customers" must not send them elsewhere.
+  { match: /\b(?:clean(?:ing)?(?: up)?|tidy(?: up)?|organi[sz]e|declutter|sort(?: out)?|opruimen)\b.*\b(?:crm|inbox|backlog|code|code ?base|repo|data|database|spreadsheets?|files|folders|drive|pipeline|notion|trello|jira|bookmarks|tabs|list)\b/i, step: 'Open the list and read it.', minutes: 3, wayIn: DESK },
+  { match: /^(?!.*\b(?:reply|e-?mail)\b).*\bbug\b/i, step: 'Open the project and run it once.', minutes: 4, wayIn: DESK },
+  { match: /\binvoice\b.*\bto the (?:customer|client)\b|\bget\b.*\binvoice\b.*\b(?:to|out)\b/i, step: 'Write the amount and who pays.', minutes: 2, wayIn: DESK },
+  { match: /\b(?:set|raise|change|update|decide(?: on)?)\b.*\b(?:prices?|pricing)\b(?!.*\b(?:page|experiment)\b)/i, step: 'Write what you charge now.', minutes: 2, wayIn: DESK },
+  { match: /^(?:fire|let go|ontsla)\b|^stand ?up with\b/i, step: 'Write the one thing to say.', minutes: 2, wayIn: DESK },
+  { match: /\bopen (?:a |an |the )?(?!old\b)(?:[\w-]+ )?account\b/i, step: 'Open the form and type your name.', minutes: 3, wayIn: DESK },
+  { match: /\b(?:financial model|runway|payouts?|reconcil\w*|forecast)\b/i, step: 'Open the numbers and check one.', minutes: 3, wayIn: DESK },
+  { match: /\b(?:record|film|make|edit|post|shoot)\b.*\b(?:podcast|tiktok|loom|reel)\b/i, step: 'Write the first ten seconds.', minutes: 3, wayIn: DESK },
+  { match: /\bthumbnails?\b/i, step: 'Sketch three rough ideas.', minutes: 4, wayIn: DESK },
+  { match: /\b(?:pick|choose|find|decide on)\b.*\bname\b(?! (?:tag|card)\b)/i, step: 'Write three names you like.', minutes: 3, wayIn: DESK },
+  { match: /^(?:screen|shortlist)\b.*\b(?:cvs?|applications?|candidates)\b/i, step: 'Open it and look it over once.', minutes: 3, wayIn: DESK },
+  { match: /^ship\b.*\b(?:dark mode|feature|fix|update)\b/i, step: 'Open the project and run it once.', minutes: 4, wayIn: DESK },
+  { match: /\bmigrat\w*\b.*\b(?:data|database|db)\b/i, step: 'Open where the data lives.', minutes: 2, wayIn: DESK },
+  { match: /^set ?up\b.*\b(?:search console|e-?mail (?:for|address))\b/i, step: 'Open their website and sign in.', minutes: 3, wayIn: DESK },
   { match: new RegExp(String.raw`^(?:cold[ -]?)?(?:e-?mail|mail)` + MANY, 'i'), step: 'List the people to email first.', minutes: 4, wayIn: DESK },
   { match: new RegExp(String.raw`^(?:cold[ -]?)?(?:dm|message|text)` + MANY, 'i'), step: 'List the people to message first.', minutes: 4, wayIn: DESK },
   { match: /\bfollow(?:ing)?[ -]?up\b(?!.*\b(?:invoice|payment|factuur)\b)|\bopvolgen\b/i, step: 'Open your last message to them.', minutes: 2, wayIn: PHONE },

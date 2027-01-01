@@ -1,17 +1,17 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=36';
-import * as store from './store.js?v=36';
-import { aiState, talk } from './ai.js?v=36';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=36';
-import { readTasks, sayDay, sayTime } from './when.js?v=36';
-import { restsUntilDue } from './core.js?v=36';
-import { pushState } from './push.js?v=36';
-import { offerReminders } from './reminders.js?v=36';
-import { openVoice } from './lazy.js?v=36';
-import { careBox, inCrisis } from './care.js?v=36';
-import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=36';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=37';
+import * as store from './store.js?v=37';
+import { aiState, talk } from './ai.js?v=37';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=37';
+import { readTasks, sayDay, sayTime } from './when.js?v=37';
+import { restsUntilDue } from './core.js?v=37';
+import { pushState } from './push.js?v=37';
+import { offerReminders } from './reminders.js?v=37';
+import { openVoice } from './lazy.js?v=37';
+import { careBox, inCrisis } from './care.js?v=37';
+import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=37';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -56,6 +56,10 @@ function care(where, text, added = []) {
   careBox($(`${where}-care`), text);
   document.activeElement?.blur();
 }
+
+// "I took…", "I can't…", "ik ben…": said about themselves, not plainly a job. No cheerful first step
+// is shown for these until the AI has read them.
+const ABOUT_SELF = /^(?!(?:i (?:need|must|should|have to|ought to|got to)|i['’]?ve got to|i (?:have )?gotta|ik moet)\b)(?:i|i['’]?m|ik)\b/i;
 
 const danger = (answer) => answer.care || answer.tasks?.some((task) => inCrisis(task.title ?? ''));
 
@@ -103,7 +107,7 @@ async function send(form, text) {
     asked = talk({ text: text.slice(0, 1000), speak: false });
     heard = await Promise.race([asked, new Promise((resolve) => { setTimeout(resolve, PATIENCE, SLOW); })]);
     // A question has nothing to write down meanwhile: wait for the answer.
-    if (heard === SLOW && asking(text)) heard = await asked;
+    if (heard === SLOW && (asking(text) || ABOUT_SELF.test(text))) heard = await asked;
   }
   busy = false;
   field.readOnly = false;
@@ -129,7 +133,7 @@ async function send(form, text) {
   let said = '';
   let undone = false;
   if (late) {
-    Promise.all([asked, import('./late.js?v=36')]).then(([answer, { upgrade }]) => {
+    Promise.all([asked, import('./late.js?v=37')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
       if (undone) return;                           // taken back: the late plan must not return any of it
       const next = upgrade(added, answer, text);
@@ -163,15 +167,25 @@ async function send(form, text) {
   const time = !timed ? '' : on ? `Reminder ${sayTime(timed.at)}.` : `Noted for ${sayTime(timed.at)}. Reminders are off.`;
   const got = count === 1 ? 'Got it.' : `Got ${count}.`;
   const more = count === 1 ? 'Added' : `Added ${count}`;
+  const unread = ABOUT_SELF.test(text) && (!heard || heard.failed);
   // Something that only repeats on a later day isn't on Home yet: say when it will be.
   const resting = count && fresh.every(({ task }) => restsUntilDue(task)) ? sayDay(fresh[0].task.remind_at ?? fresh[0].task.deadline) : '';
   const line = (!count ? time || 'Already on your list.'
     : resting ? `Added for ${resting}.`
-    : !hadTasks ? `${got} ${time || (count === 1 ? 'Start here.' : 'Start with this.')}`
+    : !hadTasks && !unread ? `${got} ${time || (count === 1 ? 'Start here.' : 'Start with this.')}`
       : time ? `${more}. ${time}` : `${more} to your list.`) + (count ? (late ? ' Writing the plan.' : missed(heard)) : '');
-  said = line;
-  respond(where, line);
-  announce(line);
+  // Saying a task again with another day or time changes it: that is said, and can be taken back.
+  const again = count ? [] : added.filter((entry) => entry.before);
+  const shown = !again.length ? line : time ? `Moved ${again[0].task.title}. ${time}` : `Updated ${again[0].task.title}.`;
+  said = shown;
+  respond(where, shown);
+  announce(shown);
+  if (again.length && !deletePending()) {
+    offerUndo(`Changed: ${again[0].task.title}`, 10, () => {
+      for (const { task, before } of again) store.updateTask(task, before);
+      forgetReply();
+    });
+  }
   // A delete that can still be undone keeps its Undo: what was just added is easy to remove.
   if (count && !deletePending()) {
     offered = offerUndo(addedLabel(count), 10, () => {

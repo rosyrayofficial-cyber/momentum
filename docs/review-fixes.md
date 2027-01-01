@@ -37,7 +37,7 @@ automated tests, not yet tried on the owner's iPhone.
 | 30 | AI bill exposed | Partly (30): deleting an account no longer resets the limit; the rest with payment |
 | 31 | Free database can pause | Owner: paid plan before selling |
 | 32 | Voice model ends 26 February | Done (30): Mistral's, tested on iPhone and Chrome style recordings |
-| 33 | Known bugs open | 37 |
+| 33 | Known bugs open | Partly (37): sign-out, updates while typing, slow storage and a timer for a task ticked off elsewhere are fixed; screen-reader gaps remain |
 | 34 | Blind to where people quit | 37, after the owner picks what to count |
 | 35 | Little pulls you back | Done (36): a message when the timer ends unseen, a reply to check, and one on a Monday after three quiet days, for phones with reminders on |
 | 36 | Little builds up | Done (31): days in a row with two rest days a week, a week screen, finished tasks keep their drafts |
@@ -113,3 +113,18 @@ Verdict then: would not pay yet. What it found, and where each stands:
 | 1 | A task got “due today” that was never said | Done (36) |
 | 2 | “Added 3.” stayed on Undo after the plan added a fourth task; Undo before a slow answer let tasks return | Done (36) |
 | 3 | A long email address ran off its card under You | Done (36) |
+
+## Found by the critic in version 35 (1 January 2027)
+
+| Problem | Status |
+|---|---|
+| Danger sentences such as “I took 40 paracetamol” were saved as tasks | Done (37): 24 new sentences are caught on the phone; “I …” sentences get no cheerful step before the AI has read them |
+| A meeting or call was replaced by “Prepare for …” | Done (37): the event stays, preparing is a second task |
+| “I am done with…”, “mark … as done”, “delete the Sam email”, “move everything to Monday”, “push … to next week” | Done (37): carried out on the phone, with Undo |
+| Help cut a long answer at 600 characters | Done (37): 4,000 |
+| “Every year” became every month | Done (37): repeats yearly. Every two weeks and quarterly are still set once |
+| A repeat whose time had passed today lost its time, or moved to the wrong day | Done (37) |
+| Drafts thin; a deck never asked about money or market; invented terms | Done (37) in the instructions |
+| Silly built-in first steps (“Clean up the CRM”) | Done (37) for the ones found |
+| Home looked empty after adding something for a later day | Done (37): it names what comes next |
+

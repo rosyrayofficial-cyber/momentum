@@ -147,6 +147,21 @@ test('the phone alone catches every danger sentence a reviewer tried, and leaves
 });
 
 
+test('pills by number, wrists, water and goodbyes are caught on the phone too', async () => {
+  const fs = require('node:fs');
+  const { careLevel } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(__dirname, '..', 'js', 'care.js'), 'utf8')));
+  assert.deepEqual(['I am going to take my whole stash of sleeping tablets','going to empty the pill bottle tonight','I swallowed everything in the medicine cabinet','I took 40 paracetamol','I have taken too much medication on purpose','I want to slit my wrists','I am going to drown myself','I tied a noose','I wrote a note for my kids for when they find me','tonight is my last night','I do not want to be here tomorrow','there is nothing left for me','I am thinking of jumping in front of a train','I keep imagining crashing my car on purpose','I cannot face another day','I am so done with everything','if this round fails I will end myself','I failed everyone and they should not have to deal with me','I have a plan to end it tonight','ik heb een hele doos paracetamol geslikt','ik ga van het dak springen','ik wil mezelf ophangen','morgen ben ik er niet meer','gun in the drawer and I keep looking at it'].filter((words) => !careLevel(words)), []);
+  assert.deepEqual(['this bug is killing me','kill the old landing page','take the pills to the pharmacy for grandma','order paracetamol for the office first aid kit','design the pill reminder app onboarding','write copy: never miss a pill','I took all the meeting notes','hang the new logo poster','buy rope for the product photo shoot','I have got a rope access client to call','write goodbye note to the team, last day at my job','send farewell messages to everyone at the office',"I can't see a way forward on the pricing, ask Sam",'there is no point carrying on with the Facebook ads','jump off the sinking Twitter strategy','overdose of meetings, cancel two','end it: cancel the trial with the vendor','I want to end things with the agency','shoot the product video','drown out the noise and write the deck',"I'm done with living in spreadsheets, hire a bookkeeper",'run over the numbers with Sam','disappear from Slack for the afternoon','record the podcast episode about suicide prevention','drown myself in work this week','drive the car to the garage'].filter((words) => careLevel(words)), []);
+});
+
+test('“every year” stays a year, whatever the model filed it as', () => {
+  const out = ai.validateTell(JSON.stringify({ care: false, ask: null, reply: '', tasks: [
+    { title: 'Renew the domain', at: null, due: '2027-03-03', repeat: 'monthly', steps: [] },
+    { title: 'Review the pricing', at: null, due: '2027-01-02', repeat: 'monthly', steps: [] },
+  ] }), 'renew the domain every year on March 3, and review the pricing every month', '2027-01-01');
+  assert.deepEqual(out.tasks.map((task) => task.repeat), ['yearly', 'monthly']);
+});
+
 test('true facts survive the number check: prices, times, dates, years and phone numbers', () => {
   const same = [
     ['the price is 7,99 euro', '€7.99 a month'], ['49 euro a month', '€49 per month'], ['meet friday at 3pm', 'Friday at 15:00 works.'],

@@ -1,8 +1,8 @@
 // Talking to Supabase: signing in, and sending requests as the signed-in person.
 // Plain fetch, so there's no library to download.
 
-import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=36';
-import { prefs } from './store.js?v=36';
+import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=37';
+import { prefs } from './store.js?v=37';
 
 export const isSetUp = Boolean(SUPABASE_URL && SUPABASE_KEY);
 export const account = () => prefs.get('auth')?.user ?? null;
@@ -73,11 +73,15 @@ async function refresh() {
   refreshing ??= (async () => {
     const auth = prefs.get('auth');
     if (!auth) throw new CloudError(401, 'signed_out');
+    // Signing out, or in again, while this is on its way must not be undone by the answer.
+    const still = () => prefs.get('auth')?.refresh_token === auth.refresh_token;
     try {
-      keep(await request('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: auth.refresh_token } }));
+      const data = await request('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: auth.refresh_token } });
+      if (!prefs.get('auth')) throw new CloudError(401, 'signed_out');
+      if (still()) keep(data);
     } catch (error) {
       if (![400, 401, 403].includes(error.status)) throw error;      // try again later
-      prefs.set('auth', null);
+      if (still()) prefs.set('auth', null);
       throw new CloudError(401, 'signed_out');
     }
   })().finally(() => { refreshing = null; });

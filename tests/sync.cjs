@@ -819,6 +819,20 @@ test('Oversized rows are refused by the database', async () => {
   assert.ok((await put({ device_type: 'x'.repeat(100_000) })).status >= 400);
 });
 
+test('A running timer closes when its task is ticked off on the other phone', async () => {
+  const [a, b] = [await phone(), await phone()];
+  await signedIn(a, 'timer-two@test.dev', { create: true });
+  await signedIn(b, 'timer-two@test.dev');
+  await add(a, 'Write the report');
+  await within10s(b, '#card-title', 'Write the report');
+  await a.press('#start', 'Enter');
+  await a.waitForSelector('#screen-focus:not([hidden])');
+  await settled(a);
+  await onTasks(b, 'Mark done: Write the report');
+  await a.waitForSelector('#screen-now:not([hidden])', { timeout: 12_000 });
+  assert.match(await a.locator('#card-note').innerText(), /other phone/);
+});
+
 test('Reminders: each person saves only their own phone, only at a real push service, and a due one goes out once', async () => {
   const [ann, bob] = ['rem-ann@test.dev', 'rem-bob@test.dev'].map((email) => psql(`insert into auth.users (email) values (${quote(email)}) returning id`));
   const as = (id, sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${id}"}'; ${sql}`);

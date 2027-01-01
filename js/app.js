@@ -1,21 +1,21 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=36';
-import * as store from './store.js?v=36';
-import { setUpNow } from './now.js?v=36';
-import { setUpFinish } from './finish.js?v=36';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=36';
-import { recoverTold, setUpTell } from './tell.js?v=36';
-import { setUpSound } from './sound.js?v=36';
-import { setUpInstall } from './install.js?v=36';
-import { startSync } from './sync.js?v=36';
-import { setUpUndo } from './undo.js?v=36';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=36';
-import { setUpReminders } from './reminders.js?v=36';
-import { refreshPush } from './push.js?v=36';
-import { setUpAccount } from './account.js?v=36';
+import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=37';
+import * as store from './store.js?v=37';
+import { setUpNow } from './now.js?v=37';
+import { setUpFinish } from './finish.js?v=37';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=37';
+import { recoverTold, setUpTell } from './tell.js?v=37';
+import { setUpSound } from './sound.js?v=37';
+import { setUpInstall } from './install.js?v=37';
+import { startSync } from './sync.js?v=37';
+import { setUpUndo } from './undo.js?v=37';
+import { introDue, setUpIntro, showIntro } from './intro.js?v=37';
+import { setUpReminders } from './reminders.js?v=37';
+import { refreshPush } from './push.js?v=37';
+import { setUpAccount } from './account.js?v=37';
 
-const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
+const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note', tasks: 'tasks-note' };
 
 setUpUi();
 document.documentElement.classList.toggle('calm', calm());
@@ -35,28 +35,40 @@ store.whenSaveFails(cantSave);
 
 // Some iPhones now and then never answer when storage is opened. Show the app anyway,
 // say so, and fill it in if the answer does arrive.
+// What the last visit left behind: deletes still waiting, and a timer that was running.
+// True when the timer is back on the screen.
+function pickUp() {
+  store.purgeWaiting();
+  const running = store.runningSession();
+  if (!running || closeForgotten(running)) return false;
+  resumeFocus(running);
+  return true;
+}
+function tidy() {
+  store.pruneChats();            // only once the tasks are really there
+  store.rollRepeats();
+  recoverTold();
+}
+
 const loading = store.load();
 const tooSlow = Symbol();
 let loaded = false;
 try {
   const first = await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, 3000, tooSlow))]);
   if (first === tooSlow) {
-    loading.then(refresh, cantSave);
+    loading.then(() => { tidy(); pickUp(); refresh(); }, cantSave);
     setTimeout(() => note('card-note', 'Still opening your tasks. If nothing appears, close the app and open it again.'));
   } else {
     loaded = true;
-    store.pruneChats();            // only once the tasks are really there
-    store.rollRepeats();
-    recoverTold();
+    tidy();
   }
 } catch {
   setTimeout(cantSave);      // private browsing can block storage; the app still runs
 }
 
-store.purgeWaiting();
-const running = store.runningSession();
-if (running && !closeForgotten(running)) resumeFocus(running);
+const timing = pickUp();
 // The first visit only. Never if storage didn't answer: there may be tasks we can't see yet.
+if (timing) { /* back on the clock */ }
 else if (loaded && introDue()) showIntro();
 else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
@@ -113,7 +125,8 @@ function keepUpToDate() {
   if (!workers) return;
   let waiting = false;
   const hadOne = Boolean(workers.controller);
-  const reload = () => { if (waiting && screenName() === 'now' && !openSheetId()) location.reload(); };
+  const typing = () => [...document.querySelectorAll('form.tell input')].some((field) => field.value.trim());
+  const reload = () => { if (waiting && screenName() === 'now' && !openSheetId() && !typing()) location.reload(); };
   workers.addEventListener('controllerchange', () => {
     if (!hadOne) return;              // the very first install
     waiting = true;

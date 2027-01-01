@@ -1,18 +1,18 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out.
 // Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=36';
-import { celebrateStep, clearCelebration } from './completion.js?v=36';
-import { finishTask } from './celebration.js?v=36';
-import * as store from './store.js?v=36';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=36';
-import { allowSleep, keepAwake } from './wakelock.js?v=36';
-import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=36';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=36';
-import { dropUndo, offerUndo } from './undo.js?v=36';
-import { openHelp } from './lazy.js?v=36';
-import { aiState } from './ai.js?v=36';
-import { askFinished } from './finish.js?v=36';
+import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=37';
+import { celebrateStep, clearCelebration } from './completion.js?v=37';
+import { finishTask } from './celebration.js?v=37';
+import * as store from './store.js?v=37';
+import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=37';
+import { allowSleep, keepAwake } from './wakelock.js?v=37';
+import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=37';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=37';
+import { dropUndo, offerUndo } from './undo.js?v=37';
+import { openHelp } from './lazy.js?v=37';
+import { aiState } from './ai.js?v=37';
+import { askFinished } from './finish.js?v=37';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -105,6 +105,14 @@ function moreToDo() {
 function render() {
   if (!session) return;
   const task = store.findTask(session.task_id);
+  // Ticked off on another phone meanwhile: the clock has nothing left to time.
+  if (task?.status === 'done') {
+    closeSheet();
+    end();
+    show('now');
+    note('card-note', 'That task was finished on your other phone.');
+    return;
+  }
   $('focus-lead').textContent = (task && position(task)) || 'Next step';
   $('focus-step').textContent = session.step;
   $('focus-step').classList.toggle('long', session.step.length > 40);

@@ -2,50 +2,85 @@
 // invoice", "what did I finish this week?". All of it happens on the phone: the list is never sent
 // anywhere.
 
-import * as store from './store.js?v=36';
-import { findTime, sayDue, sayTime } from './when.js?v=36';
-import { dayStart } from './days.js?v=36';
-import { monday, today } from './streak.js?v=36';
-import { finishTask } from './celebration.js?v=36';
-import { offerUndo } from './undo.js?v=36';
+import * as store from './store.js?v=37';
+import { findTime, sayDue, sayTime } from './when.js?v=37';
+import { dayStart } from './days.js?v=37';
+import { monday, today } from './streak.js?v=37';
+import { finishTask } from './celebration.js?v=37';
+import { offerUndo } from './undo.js?v=37';
 
 const THE = String.raw`(?:the\s+|my\s+|de\s+|het\s+|mijn\s+)?`;
 // Only with "one", "task" or "from my list": "remove old photos" is something to do.
 const REMOVE = new RegExp(String.raw`^(?:please\s+|can you\s+)?(?:delete|remove|drop|verwijder|wis)\s+${THE}(.+?)(?:\s+(?:one|task|taak)|\s+from (?:my |the )?list|\s+van (?:mijn |de )?lijst)[.\u0021?]*$`, 'i');
+// "Delete the Sam email": without those words it is one only if exactly one task fits.
+const DELETE = /^(?:please\s+|can you\s+)?(?:delete|drop|scrap|verwijder)\s+(?:the|my|that|de|het|mijn)\s+(.+?)[.\u0021?]*$/i;
 const MOVE = new RegExp(String.raw`^(?:please\s+|can you\s+)?(?:move|push|shift|reschedule|verplaats|verzet)\s+${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:to|until|till|naar)\s+(.+?)[.\u0021?]*$`, 'i');
-const DONE = new RegExp(String.raw`^(?:i(?:['’]ve| have)?\s+(?:just\s+)?(?:finished|done)|done with|finished with|klaar met)\s+${THE}(.+?)(?:\s+(?:one|task|taak))?[.\u0021]*$`, 'i');
+const DONE = new RegExp(String.raw`^(?:(?:i(?:['’]m| am)\s+(?:all\s+)?)?(?:done|finished) with|i(?:['’]ve| have)?\s+(?:just\s+)?(?:finished|done)|klaar met)\s+${THE}(.+?)(?:\s+(?:one|task|taak))?[.\u0021]*$`, 'i');
+const MARK = new RegExp(String.raw`^(?:please\s+|can you\s+)?(?:(?:tick|check|cross) off\s+${THE}(.+?)(?:\s+(?:one|task|taak))?|mark\s+${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:as\s+)?(?:done|finished|complete[d]?))[.\u0021]*$`, 'i');
+const IS_DONE = new RegExp(String.raw`^${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:is|are)\s+(?:all\s+)?(?:done|finished|sorted)[.\u0021]*$`, 'i');
+const EVERYTHING = /^(?:everything|it all|all(?: of (?:it|them))?|(?:all )?(?:of )?(?:my )?tasks|alles)$/i;
 const FINISHED = /^(?:what (?:did|have) i (?:finish(?:ed)?|get done|got done|done|do(?:ne)?)|wat heb ik (?:af|gedaan|afgerond|afgemaakt))(?=[\s?.]|$)(.*)$/i;
 const FILLER = /^(?:the|a|an|my|to|for|with|of|and|de|het|een|mijn|one|task)$/;
 
 const wordsOf = (text) => text.toLowerCase().replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter((word) => word && !FILLER.test(word));
 
-// The open tasks whose names hold every word that was said.
+const DAY_WORDS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
+const dayIn = (word) => DAY_WORDS.findIndex((names) => names.split('|').includes(word));
+const dayOfTask = (task) => task.remind_at ?? task.deadline;
+const soonest = (task) => Date.parse(dayOfTask(task)) || Infinity;
+
+// The open tasks whose names hold every word that was said. A day that was said ("the Monday gym")
+// picks among tasks with the same name.
 function matching(said) {
-  const wanted = wordsOf(said);
-  if (!wanted.length) return [];
+  const words = wordsOf(said);
+  if (!words.length) return [];
   const all = [...store.openTasks(), ...store.parkedTasks()];
   const exact = all.filter((task) => task.title.toLowerCase() === said.toLowerCase());
-  return exact.length ? exact : all.filter((task) => {
+  if (exact.length) return exact;
+  const holds = (task, wanted) => {
     const theirs = wordsOf(task.title);
     return wanted.every((word) => theirs.some((other) => other === word || (word.length > 3 && other.startsWith(word))));
-  });
+  };
+  const found = all.filter((task) => holds(task, words));
+  if (found.length) return found;
+  const days = words.map(dayIn).filter((day) => day >= 0);
+  const rest = words.filter((word) => dayIn(word) < 0);
+  return days.length && rest.length
+    ? all.filter((task) => holds(task, rest) && dayOfTask(task) && days.includes(new Date(dayOfTask(task)).getDay())) : [];
 }
 
-const which = (found) => `Which one: ${found.slice(0, 3).map((task) => task.title).join(' or ')}?`;
+// Several with one name, such as Monday's and Friday's gym: ticking off means the one that is next.
+const nextOfSame = (found) => (found.length > 1 && new Set(found.map((task) => task.title.toLowerCase())).size === 1
+  ? [[...found].sort((a, b) => soonest(a) - soonest(b))[0]] : found);
+
+function which(found) {
+  const same = new Set(found.map((task) => task.title.toLowerCase())).size < found.length;
+  const name = (task) => (same && dayOfTask(task) ? `${task.title} (${new Date(dayOfTask(task)).toLocaleDateString('en-GB', { weekday: 'long' })})` : task.title);
+  return `Which one: ${found.slice(0, 3).map(name).join(' or ')}?`;
+}
+
+// Days that are said as a span: the Saturday, the Friday, and next week's Monday.
+const SPANS = [[/^(?:the |this )?weekend$/i, 'saturday'], [/^(?:the )?end of (?:the |this )?week$/i, 'friday']];
+const NEXT_WEEK = /^(?:next week|volgende week)$/i;
 
 // The time or day after "to": { at } with a clock time, { day } without one, or null.
 function moment(tail) {
-  const said = tail.replace(/^at\s+/i, '');
+  let said = tail.replace(/^at\s+/i, '');
+  if (NEXT_WEEK.test(said)) {                               // the Monday after this one, even on a Monday
+    const day = new Date();
+    day.setDate(day.getDate() + ((8 - day.getDay()) % 7 || 7));
+    return { day };
+  }
+  said = SPANS.find(([pattern]) => pattern.test(said))?.[1] ?? said;
   const { at, text } = findTime(`remind me ${/^\d/.test(said) ? 'at ' : ''}${said}`);
   if (!at || wordsOf(text.replace(/\b(?:at|on|om|op)\b/gi, '')).length) return null;
   const clock = /\d|noon|morning|afternoon|evening|tonight|ochtend|middag|avond/i.test(said);
   return clock ? { at } : { day: at };
 }
 
-function move(task, when) {
-  const before = { remind_at: task.remind_at ?? null, deadline: task.deadline ?? null };
+// What changes to put a task on that day or time.
+function moved(task, when) {
   let changes;
-  let line;
   if (when.at) changes = { remind_at: when.at.toISOString() };
   else {
     const day = new Date(when.day);
@@ -58,11 +93,34 @@ function move(task, when) {
       changes = { deadline: day.toISOString() };
     }
   }
+  return changes;
+}
+
+const placeOf = (task) => ({ remind_at: task.remind_at ?? null, deadline: task.deadline ?? null });
+
+function move(task, when) {
+  const before = placeOf(task);
+  const changes = moved(task, when);
   store.updateTask(task, changes);
-  if (changes.remind_at) line = `Moved ${task.title} to ${sayTime(changes.remind_at)}.`;
-  else line = `${task.title}: ${sayDue(changes.deadline).toLowerCase()}.`;
   offerUndo(`Moved: ${task.title}`, 10, () => store.updateTask(task, before));
-  return line;
+  return changes.remind_at ? `Moved ${task.title} to ${sayTime(changes.remind_at)}.` : `${task.title}: ${sayDue(changes.deadline).replace(/^D/, 'd')}.`;
+}
+
+// "Move everything to Monday". What repeats keeps its own days.
+function moveAll(when) {
+  const tasks = store.openTasks().filter((task) => !task.repeat_rule);
+  if (!tasks.length) return 'Nothing on your list to move.';
+  const before = tasks.map(placeOf);
+  for (const task of tasks) store.updateTask(task, moved(task, when));
+  offerUndo(`Moved ${tasks.length}.`, 10, () => tasks.forEach((task, index) => store.updateTask(task, before[index])));
+  const day = (when.at ?? when.day).toLocaleDateString('en-GB', { weekday: 'long' });
+  return `Moved ${tasks.length} to ${day}.`;
+}
+
+function drop(task) {
+  const undo = store.deleteTask(task);
+  offerUndo('Deleted.', 10, undo, () => store.purge(task.id));
+  return { line: `Deleted ${task.title}.` };
 }
 
 function finishedList(tail) {
@@ -88,22 +146,29 @@ export function command(input) {
   if (remove) {
     const found = matching(remove[1]);
     if (found.length !== 1) return { line: found.length ? which(found) : 'I don’t see that on your list.', keep: true };
-    const [task] = found;
-    const undo = store.deleteTask(task);
-    offerUndo('Deleted.', 10, undo, () => store.purge(task.id));
-    return { line: `Deleted ${task.title}.` };
+    return drop(found[0]);
   }
-  const moved = MOVE.exec(text);
-  if (moved) {
-    const found = matching(moved[1]);
-    const when = found.length && moment(moved[2]);
+  const unsaid = DELETE.exec(text);
+  if (unsaid && !matching(text).length) {                    // a task called just that stays a task
+    const found = matching(unsaid[1]);
+    if (found.length > 1) return { line: which(found), keep: true };
+    return found.length ? drop(found[0]) : null;
+  }
+  const shift = MOVE.exec(text);
+  if (shift) {
+    if (EVERYTHING.test(shift[1])) {
+      const when = moment(shift[2]);
+      return when ? { line: moveAll(when) } : null;
+    }
+    const found = nextOfSame(matching(shift[1]));
+    const when = found.length && moment(shift[2]);
     if (!when) return null;                                  // "move the couch to the garage"
     if (found.length > 1) return { line: which(found), keep: true };
     return { line: move(found[0], when) };
   }
-  const done = DONE.exec(text);
+  const done = DONE.exec(text) ?? MARK.exec(text) ?? IS_DONE.exec(text);
   if (done) {
-    const found = matching(done[1]);
+    const found = nextOfSame(matching(done[1] ?? done[2]));
     if (!found.length) return null;
     if (found.length > 1) return { line: which(found), keep: true };
     finishTask(found[0]);

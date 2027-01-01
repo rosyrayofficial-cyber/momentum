@@ -479,6 +479,7 @@ summary::-webkit-details-marker { display: none; }
 #help-care { margin-top: var(--s3); }
 .composer { display: flex; align-items: flex-end; gap: var(--s2); flex: none; padding: var(--s3) 0 max(var(--s4), env(safe-area-inset-bottom)); }
 .composer textarea { flex: 1; min-width: 0; padding-inline: var(--s3); }
+#help-text { field-sizing: content; max-height: 9.5em; overflow-y: auto; }       /* a pasted answer can be read back */
 .composer button { flex: none; width: var(--tap-large); min-height: var(--tap-large); padding: 0; }
 .keyboard-open .help { padding-bottom: var(--keyboard); }
 /* Hands-free: only the latest answer stays under the circle. */

@@ -2,24 +2,24 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, closeSheet, defineScreen, el, openSheetId, screenName, show } from './ui.js?v=36';
-import { SESSION_MINUTES } from './timer.js?v=36';
-import * as store from './store.js?v=36';
-import { restsUntilDue } from './core.js?v=36';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=36';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=36';
-import { startFocus } from './focus.js?v=36';
-import { forgetReply, isAdvice, reply } from './tell.js?v=36';
-import { openHelp } from './lazy.js?v=36';
-import { aiState, smallerPiece } from './ai.js?v=36';
-import { finishTask } from './celebration.js?v=36';
-import { askFinished } from './finish.js?v=36';
-import { celebrateStep } from './completion.js?v=36';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=36';
-import { dueLine } from './reminders.js?v=36';
-import { sayTime } from './when.js?v=36';
-import { dayKey, dayStart, daysAgo } from './days.js?v=36';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=36';
+import { $, announce, closeSheet, defineScreen, el, openSheetId, screenName, show } from './ui.js?v=37';
+import { SESSION_MINUTES } from './timer.js?v=37';
+import * as store from './store.js?v=37';
+import { restsUntilDue } from './core.js?v=37';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=37';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=37';
+import { startFocus } from './focus.js?v=37';
+import { forgetReply, isAdvice, reply } from './tell.js?v=37';
+import { openHelp } from './lazy.js?v=37';
+import { aiState, smallerPiece } from './ai.js?v=37';
+import { finishTask } from './celebration.js?v=37';
+import { askFinished } from './finish.js?v=37';
+import { celebrateStep } from './completion.js?v=37';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=37';
+import { dueLine } from './reminders.js?v=37';
+import { sayDay, sayTime } from './when.js?v=37';
+import { dayKey, dayStart, daysAgo } from './days.js?v=37';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=37';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // Tasks shown in the Today card: two on a phone like the iPhone 17e, three on a taller one.
@@ -127,9 +127,14 @@ function paintEmpty() {
   const fresh = !store.finishedSince(0).length && !progressDays().size;
   const cleared = !fresh && store.finishedSince(dayStart()).length > 0;
   $('empty-heading').textContent = fresh ? 'What’s the one thing?' : cleared ? 'All done for today.' : 'What needs doing?';
-  const words = cleared ? 'Pick tomorrow’s first thing below, or stop here.' : 'Tell me below. I’ll give you one next step.';
+  // Something saved for a later day is not "nothing": Home says what comes next.
+  const turn = (task) => Math.max(Date.parse(task.remind_at) || 0, Date.parse(task.deadline) || 0);
+  const [next] = store.openTasks().filter((task) => restsUntilDue(task)).sort((a, b) => turn(a) - turn(b));
+  if (next && !cleared) $('empty-heading').textContent = 'Nothing due today.';
+  const words = next ? `Next: ${next.title}, ${sayDay(turn(next))}.`
+    : cleared ? 'Pick tomorrow’s first thing below, or stop here.' : 'Tell me below. I’ll give you one next step.';
   $('empty-lead').textContent = words;
-  $('starters').hidden = !fresh;
+  $('starters').hidden = !fresh || Boolean(next);
 }
 
 // ---------- Today ----------
