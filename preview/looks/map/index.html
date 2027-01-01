@@ -6,8 +6,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <meta name="theme-color" content="#efe6d0">
 <title>Atlas: Map look</title>
-<link rel="stylesheet" href="map.css?v=1">
-<script type="module" src="map.js?v=1"></script>
+<link rel="stylesheet" href="map.css?v=2">
+<script type="module" src="map.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -17,13 +17,14 @@
     <header>
       <a class="plate" href="../">‹ Looks</a>
       <div class="plate title"><b>Atlas</b><small>Friday · sheet 1</small></div>
-      <div class="plate height"><b id="count">0</b><small>of 4 done</small></div>
+      <div class="plate height"><b id="count">0</b><small>of 4 tasks</small></div>
     </header>
   </section>
   <section class="legend" aria-live="polite">
     <div class="inner" id="inner">
-      <p class="kicker"><span id="stop">Stop 1 of 4</span><span id="due" class="due"></span></p>
+      <p class="kicker"><span id="stop">Step 1 of 5</span><span id="due" class="due"></span></p>
       <h1 id="step"></h1>
+      <p class="clock" id="clock" hidden></p>
       <p class="task" id="task"></p>
       <button type="button" class="go" id="done">Done, walk on</button>
       <div class="trio">

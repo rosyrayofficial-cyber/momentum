@@ -1,6 +1,6 @@
-import { TASKS, $, wait, clock, unlock, tick, tone, clunk, ding } from '../common.js?v=1';
+import { day, $, wait, clock, unlock, tick, tone, clunk, ding } from '../common.js?v=2';
 
-let index = 0;
+const today = day();
 let small = false;
 let helping = false;
 let minutes = 5;
@@ -8,13 +8,11 @@ let running = null;
 let busy = false;
 let writing = 0;
 
-const task = () => TASKS[index % TASKS.length];
 const title = $('step');
 
 // The screen types its words out, like a little machine.
 async function type(text) {
   const mine = ++writing;
-  title.classList.remove('digits');
   title.classList.add('typing');
   title.textContent = '';
   for (let i = 1; i <= text.length; i += 1) {
@@ -26,20 +24,20 @@ async function type(text) {
   if (mine === writing) title.classList.remove('typing');
 }
 
-function segments(on, of) {
-  $('segments').replaceChildren(...Array.from({ length: of }, (_, i) => Object.assign(document.createElement('i'), { className: i < on ? 'on' : '' })));
+function segments(on, of, now) {
+  $('segments').replaceChildren(...Array.from({ length: of }, (_, i) => Object.assign(document.createElement('i'), { className: i < on ? 'on' : i === now ? 'now' : '' })));
 }
 
 function render() {
   helping = false;
   $('help').classList.remove('on');
   $('smaller').classList.toggle('on', small);
-  $('state').textContent = 'Now';
-  segments(1, task().of);
-  $('due').textContent = task().due;
-  $('task').textContent = task().name;
-  $('next').textContent = TASKS[(index + 1) % TASKS.length].name;
-  return type(small ? task().small : task().step);
+  $('state').textContent = `Step ${today.step + 1}/${today.of}`;
+  segments(today.step, today.of, today.step);
+  $('due').textContent = today.task.due;
+  $('task').textContent = today.task.name;
+  $('next').textContent = today.next || 'nothing. Last one.';
+  return type(today.text(small));
 }
 
 // The ring: one mark for each minute.
@@ -68,35 +66,39 @@ function setMinutes(value, sound = true) {
   light(minutes);
 }
 
+// One orange control at a time: Start while waiting, Done while the time runs.
+function lit(timing) {
+  $('cap').classList.toggle('idle', !timing);
+  $('done').classList.toggle('quiet', !timing);
+  $('screen').classList.toggle('timing', timing);
+  $('clock').hidden = !timing;
+  $('led').classList.toggle('blink', timing);
+  $('cap-word').textContent = timing ? 'stop' : 'start';
+}
+
 function stopTimer() {
   if (!running) return;
   clearInterval(running);
   running = null;
-  $('led').classList.remove('blink');
-  $('cap-word').textContent = 'Start';
+  lit(false);
   setMinutes(minutes, false);
 }
 
 function startTimer() {
   let left = minutes * 60;
-  writing += 1;
-  title.classList.remove('typing');
-  title.classList.add('digits');
-  title.textContent = clock(left);
-  $('state').textContent = 'Focus';
-  $('led').classList.add('blink');
-  $('cap-word').textContent = 'Stop';
+  $('clock').textContent = clock(left);
+  lit(true);
   clunk();
   running = setInterval(() => {
     left -= 1;
-    title.textContent = clock(left);
+    $('clock').textContent = clock(left);
     light(Math.ceil(left / 60));
-    if (left <= 0) { stopTimer(); ding(); render(); }
+    if (left <= 0) { stopTimer(); ding(); }
   }, 1000);
 }
 
 function press() {
-  if (running) { stopTimer(); render(); } else startTimer();
+  if (running) stopTimer(); else startTimer();
 }
 
 const dial = $('dial');
@@ -139,55 +141,60 @@ dial.addEventListener('keydown', (event) => {
   if (step && !running) { event.preventDefault(); unlock(); setMinutes(minutes + step); }
 });
 
-// Finishing prints a slip, which tears off and drops away.
+// Finishing prints a slip, which tears off and drops away. A whole task gets the longer print.
 async function done() {
   if (busy) return;
   busy = true;
   stopTimer();
   writing += 1;
-  title.classList.remove('typing', 'digits');
+  title.classList.remove('typing');
+  const text = today.text(small);
+  const name = today.task.name;
+  const of = today.of;
+  const result = today.finishStep();
+  const whole = result !== 'step';
   const slip = $('slip');
   const now = new Date();
   title.textContent = '';
-  $('slip-text').textContent = small ? task().small : task().step;
-  $('slip-time').textContent = `${task().name} · ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
-  segments(task().of, task().of);
+  slip.querySelector('b').textContent = whole ? '✓ Task done' : '✓ Done';
+  $('slip-text').textContent = whole ? name : text;
+  $('slip-time').textContent = `${whole ? `${of} steps` : name} · ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+  segments(whole ? of : today.step, of, -1);
   slip.classList.remove('fall');
   slip.hidden = false;
   clunk();
-  for (let i = 0; i < 14; i += 1) tone(1500 + (i % 2) * 320, { type: 'square', length: 0.028, gain: 0.035, delay: 0.1 + i * 0.043 });
-  ding(0.75);
-  await wait(1700);
+  const clicks = whole ? 14 : 6;
+  for (let i = 0; i < clicks; i += 1) tone(1500 + (i % 2) * 320, { type: 'square', length: 0.028, gain: 0.035, delay: 0.1 + i * 0.043 });
+  ding(whole ? 0.75 : 0.35);
+  await wait(whole ? 1700 : 850);
   slip.classList.add('fall');
-  const last = index % TASKS.length === TASKS.length - 1;
   await wait(480);
   slip.hidden = true;
-  index += 1;
   small = false;
-  if (last) {
-    index = 0;
+  if (result === 'day') {
     $('state').textContent = 'Day done';
-    segments(4, 4);
+    segments(4, 4, -1);
     $('due').textContent = '';
-    $('task').textContent = 'Four slips printed.';
-    $('next').textContent = 'start over with Done';
+    $('task').textContent = 'Four tasks printed.';
+    $('next').textContent = 'press Done to start over';
     await type('That’s all four. Close me and go.');
+    today.reset();
   } else await render();
   busy = false;
 }
 
 $('done').addEventListener('click', () => { unlock(); done(); });
-$('later').addEventListener('click', () => { unlock(); tick(); stopTimer(); index += 1; small = false; render(); });
-$('smaller').addEventListener('click', () => { unlock(); tick(); stopTimer(); small = !small; render(); });
+$('later').addEventListener('click', () => { unlock(); tick(); if (busy) return; stopTimer(); today.skip(); small = false; render(); });
+$('smaller').addEventListener('click', () => { unlock(); tick(); if (busy) return; small = !small; render(); });
 $('help').addEventListener('click', () => {
   unlock();
   tick();
-  stopTimer();
+  if (busy) return;
   if (helping) { render(); return; }
   helping = true;
   $('help').classList.add('on');
   $('state').textContent = 'Try this';
-  type(`“${task().line}”`);
+  type(`“${today.task.line}”`);
 });
 
-document.fonts.ready.then(() => { setMinutes(5, false); render(); });
+document.fonts.ready.then(() => { setMinutes(5, false); lit(false); render(); });

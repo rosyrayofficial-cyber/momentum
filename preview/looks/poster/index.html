@@ -6,8 +6,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <meta name="theme-color" content="#ff5a1f">
 <title>Atlas: Poster look</title>
-<link rel="stylesheet" href="poster.css?v=1">
-<script type="module" src="poster.js?v=1"></script>
+<link rel="stylesheet" href="poster.css?v=2">
+<script type="module" src="poster.js?v=2"></script>
 </head>
 <body data-theme="orange">
 <main>
@@ -17,11 +17,11 @@
     <span class="date">Fri 1 Jan</span>
   </header>
   <div class="meta"><span id="task"></span><span id="due" class="tag"></span></div>
-  <div class="stage" id="stage"><h1 id="step" aria-live="polite"></h1></div>
+  <div class="stage" id="stage"><h1 id="step" aria-live="polite"></h1><p class="clock" id="clock" hidden></p></div>
   <div class="count">
-    <span class="num" id="num">1</span>
-    <span class="of">of <b id="of">5</b><br>steps</span>
-    <button type="button" id="smaller">Make it smaller</button>
+    <span class="of">Step <b id="num">1</b> of <b id="of">5</b></span>
+    <span class="blocks" id="blocks" aria-hidden="true"></span>
+    <button type="button" id="timer">5 min</button>
   </div>
   <div class="slider" id="slider">
     <span class="trail" id="trail"></span>
@@ -30,10 +30,9 @@
   </div>
   <div class="trio">
     <button type="button" id="help">Help me</button>
-    <button type="button" id="timer">5 minutes</button>
+    <button type="button" id="smaller">Make it smaller</button>
     <button type="button" id="skip">Not now</button>
   </div>
-  <p class="next"><b>Next</b> <span id="next"></span></p>
 </main>
 <div class="slam" id="slam" hidden>
   <p class="big" id="slam-word">Done.</p>
@@ -41,6 +40,7 @@
   <button type="button" id="again" hidden>Start over</button>
 </div>
 <div class="insert" id="insert" hidden>
+  <p class="on" id="on"></p>
   <p class="label">Start with this line</p>
   <p class="quote" id="quote"></p>
   <button type="button" id="close">Got it</button>

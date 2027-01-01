@@ -6,14 +6,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <meta name="theme-color" content="#dcd7cd">
 <title>Atlas: Instrument look</title>
-<link rel="stylesheet" href="instrument.css?v=1">
-<script type="module" src="instrument.js?v=1"></script>
+<link rel="stylesheet" href="instrument.css?v=2">
+<script type="module" src="instrument.js?v=2"></script>
 </head>
 <body>
 <main>
   <header>
     <a class="key mini" href="../">‹ Looks</a>
-    <span class="brand">ATLAS<small>A–1</small></span>
+    <span class="brand">ATLAS</span>
     <span class="grille" aria-hidden="true"></span>
     <span class="led" id="led" aria-hidden="true"></span>
   </header>
@@ -23,26 +23,25 @@
     <section class="screen" id="screen" aria-live="polite">
       <div class="row"><span id="state">Now</span><span class="segments" id="segments"></span><span id="due" class="due"></span></div>
       <h1 id="step"></h1>
+      <p class="clock" id="clock" hidden></p>
       <p class="task" id="task"></p>
       <p class="next">Next ▸ <span id="next"></span></p>
     </section>
   </div>
 
   <div class="dialbay">
-    <span class="engrave left">Turn for<br>minutes</span>
     <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Minutes" aria-valuemin="1" aria-valuemax="25">
       <svg id="ticks" viewBox="-110 -110 220 220" aria-hidden="true"></svg>
       <div class="knob" id="knob"><span class="notch"></span></div>
-      <button type="button" class="cap" id="cap"><b id="minutes">5</b><small id="cap-word">Start</small></button>
+      <button type="button" class="cap" id="cap"><b><span id="minutes">5</span><i>m</i></b><small id="cap-word">start</small></button>
     </div>
-    <span class="engrave right">Press<br>to start</span>
   </div>
 
   <div class="keys">
     <button type="button" class="key" id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Help</button>
     <button type="button" class="key" id="smaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Smaller</button>
     <button type="button" class="key" id="later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>Later</button>
-    <button type="button" class="key done" id="done">Done</button>
+    <button type="button" class="key done quiet" id="done">Done</button>
   </div>
 </main>
 </body>

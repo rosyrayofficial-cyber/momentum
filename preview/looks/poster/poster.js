@@ -1,20 +1,20 @@
-import { TASKS, $, wait, clock, unlock, tick, clunk, ding } from '../common.js?v=1';
+import { day, $, wait, clock, unlock, tick, clunk, ding } from '../common.js?v=2';
 
 const THEMES = ['orange', 'ink', 'paper'];
 const COLOURS = { orange: '#ff5a1f', ink: '#120c08', paper: '#f4ead8' };
-let index = 0;
+const today = day();
+let colour = 0;
 let small = false;
 let busy = false;
 let running = null;
 
-const task = () => TASKS[index % TASKS.length];
-
 // The words fill whatever room they have.
 function fit() {
   const title = $('step');
-  const room = $('stage').clientHeight - 12;
-  let low = 30;
-  let high = title.classList.contains('digits') ? 260 : 150;
+  const timing = $('clock').hidden ? 0 : $('clock').offsetHeight + 12;
+  const room = $('stage').clientHeight - 12 - timing;
+  let low = 24;
+  let high = 100;               // any bigger and short lines break one word at a time
   while (high - low > 1) {
     const middle = (low + high) >> 1;
     title.style.fontSize = `${middle}px`;
@@ -27,7 +27,6 @@ function fit() {
 function words(text) {
   const title = $('step');
   title.classList.add('out');
-  title.classList.remove('digits');
   title.replaceChildren(...text.split(' ').flatMap((word, i) => {
     const outer = document.createElement('span');
     const inner = document.createElement('span');
@@ -43,44 +42,44 @@ function words(text) {
 }
 
 function render() {
-  const theme = THEMES[index % THEMES.length];
+  const theme = THEMES[colour % THEMES.length];
   document.body.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = COLOURS[theme];
-  $('task').textContent = task().name;
-  $('due').textContent = task().due;
-  $('num').textContent = '1';
-  $('of').textContent = task().of;
-  $('next').textContent = TASKS[(index + 1) % TASKS.length].name;
+  $('task').textContent = today.task.name;
+  $('due').textContent = today.task.due;
+  $('num').textContent = today.step + 1;
+  $('of').textContent = today.of;
+  $('blocks').replaceChildren(...Array.from({ length: today.of }, (_, i) => Object.assign(document.createElement('i'), { className: i < today.step ? 'on' : '' })));
   $('smaller').textContent = small ? 'Full step' : 'Make it smaller';
-  words(small ? task().small : task().step);
+  words(today.text(small));
 }
 
 function stopTimer() {
   clearInterval(running);
   running = null;
-  $('timer').textContent = '5 minutes';
+  $('clock').hidden = true;
+  $('timer').textContent = '5 min';
 }
 
+// The step stays on screen, with the time under it.
 function startTimer() {
   let left = 300;
-  const title = $('step');
-  const show = () => { title.textContent = clock(left); };
-  title.classList.add('digits');
+  const show = () => { $('clock').textContent = clock(left); };
   show();
+  $('clock').hidden = false;
   fit();
   $('timer').textContent = 'Stop';
-  running = setInterval(() => { left -= 1; show(); if (left <= 0) { stopTimer(); ding(); words(task().step); } }, 1000);
+  running = setInterval(() => { left -= 1; show(); if (left <= 0) { stopTimer(); ding(); fit(); } }, 1000);
 }
 
-async function finish(allDone) {
+async function celebrate(word, under, allDone) {
   const slam = $('slam');
-  $('slam-word').textContent = allDone ? 'All.' : 'Done.';
-  $('slam-under').textContent = allDone ? 'Four things finished. Day done.' : task().name;
+  $('slam-word').textContent = word;
+  $('slam-under').textContent = under;
   $('again').hidden = !allDone;
   slam.hidden = false;
   void slam.offsetWidth;
   slam.classList.add('in');
-  clunk();
   await wait(330);
   ding();
 }
@@ -97,12 +96,22 @@ async function done() {
   if (busy) return;
   busy = true;
   stopTimer();
-  const last = index % TASKS.length === TASKS.length - 1;
-  await finish(last);
-  if (last) return;
-  await wait(900);
-  index += 1;
+  const name = today.task.name;
+  const result = today.finishStep();
   small = false;
+  clunk();
+  if (result === 'step') {                    // next step: the words leave and the next ones arrive
+    await wait(160);
+    knobTo(0);
+    render();
+    tick(0.05);
+    busy = false;
+    return;
+  }
+  if (result === 'day') { await celebrate('All.', 'Four things finished. Day done.', true); return; }
+  await celebrate('Done.', name, false);      // a whole task: the big one, and a new colour
+  await wait(900);
+  colour += 1;
   knobTo(0);
   render();
   await clearSlam();
@@ -117,7 +126,7 @@ let x = 0;
 let dragging = false;
 let moved = false;
 let notch = 0;
-const reach = () => slider.clientWidth - knob.offsetWidth - 6;
+const reach = () => slider.clientWidth - knob.offsetWidth - 10;
 
 function knobTo(value) {
   x = value;
@@ -156,9 +165,9 @@ knob.addEventListener('click', (event) => { if (event.detail === 0) { unlock(); 
 
 $('smaller').addEventListener('click', () => { unlock(); tick(); stopTimer(); small = !small; render(); });
 $('timer').addEventListener('click', () => { unlock(); tick(); if (running) { stopTimer(); render(); } else startTimer(); });
-$('skip').addEventListener('click', () => { unlock(); tick(); stopTimer(); index += 1; small = false; render(); });
-$('help').addEventListener('click', () => { unlock(); tick(); $('quote').textContent = `“${task().line}”`; $('insert').hidden = false; });
+$('skip').addEventListener('click', () => { unlock(); tick(); stopTimer(); today.skip(); colour += 1; small = false; render(); });
+$('help').addEventListener('click', () => { unlock(); tick(); $('on').textContent = today.text(small).toUpperCase(); $('quote').textContent = `“${today.task.line}”`; $('insert').hidden = false; });
 $('close').addEventListener('click', () => { $('insert').hidden = true; });
-$('again').addEventListener('click', async () => { index = 0; small = false; knobTo(0); render(); await clearSlam(); busy = false; });
-addEventListener('resize', () => { if (!running) render(); });
+$('again').addEventListener('click', async () => { today.reset(); colour = 0; small = false; knobTo(0); render(); await clearSlam(); busy = false; });
+addEventListener('resize', fit);
 document.fonts.ready.then(render);

@@ -1,10 +1,41 @@
 // Shared by the three looks: example tasks, and small sounds made on the spot. Nothing is saved.
+// Each step comes with a smaller version of itself, for "Make it smaller".
 export const TASKS = [
-  { name: 'Send the investor update', step: 'Write the biggest win since last time.', small: 'Open a blank email.', of: 5, due: 'Due tomorrow', line: 'This month we shipped the first version.' },
-  { name: 'Ship the landing page', step: 'Write the headline in one line.', small: 'Open the page file.', of: 4, due: 'Due Friday', line: 'Meals planned for you in two minutes.' },
-  { name: 'Email Sam about the internship', step: 'Open a new email to Sam.', small: 'Find Sam’s address.', of: 3, due: '', line: 'Hi Sam, is the internship still open?' },
-  { name: 'Book the dentist', step: 'Find the dentist’s number.', small: 'Open your contacts.', of: 2, due: '', line: 'Hi, I’d like to book a check-up.' },
+  { name: 'Send the investor update', due: 'Due tomorrow', line: 'This month we shipped the first version.', steps: [
+    ['Write the biggest win since last time.', 'Open a blank email.'], ['Write what comes next.', 'Write one word about it.'], ['Write what you need.', 'Name one person to ask.'], ['Read it once.', 'Read the first line.'], ['Press send.', 'Add the addresses.']] },
+  { name: 'Ship the landing page', due: 'Due Friday', line: 'Meals planned for you in two minutes.', steps: [
+    ['Write the headline in one line.', 'Open the page file.'], ['Add one picture.', 'Find one picture.'], ['Add a sign-up button.', 'Write the button’s words.'], ['Publish the page.', 'Open your host.']] },
+  { name: 'Email Sam about the internship', due: '', line: 'Hi Sam, is the internship still open?', steps: [
+    ['Open a new email to Sam.', 'Find Sam’s address.'], ['Ask if the internship is open.', 'Write “Hi Sam”.'], ['Press send.', 'Read it once.']] },
+  { name: 'Book the dentist', due: '', line: 'Hi, I’d like to book a check-up.', steps: [
+    ['Find the dentist’s number.', 'Open your contacts.'], ['Call and pick a day.', 'Press the number.']] },
 ];
+
+// Today's queue. The first one in it is what you're on.
+export function day() {
+  let queue;
+  let progress;
+  const reset = () => { queue = TASKS.map((_, i) => i); progress = TASKS.map(() => 0); };
+  reset();
+  return {
+    reset,
+    get task() { return TASKS[queue[0] ?? 0]; },
+    get step() { return progress[queue[0]] ?? 0; },
+    get of() { return this.task.steps.length; },
+    get next() { return TASKS[queue[1]]?.name ?? ''; },
+    get left() { return queue.length; },
+    get queue() { return queue; },
+    text(small) { return this.task.steps[this.step][small ? 1 : 0]; },
+    skip() { queue.push(queue.shift()); },
+    // Returns 'step' while the task goes on, 'task' when it is finished, 'day' after the last one.
+    finishStep() {
+      progress[queue[0]] += 1;
+      if (progress[queue[0]] < this.of) return 'step';
+      queue.shift();
+      return queue.length ? 'task' : 'day';
+    },
+  };
+}
 
 export const $ = (id) => document.getElementById(id);
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
