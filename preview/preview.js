@@ -215,6 +215,7 @@ document.addEventListener('click', (event) => {
     button.closest('dialog')?.close();
     $(data.open).showModal();
   }
+  if (data.href) location.href = data.href;
   if (data.state) setState(data.state);
   if (data.go) go(data.go);
   if (data.advance !== undefined) {

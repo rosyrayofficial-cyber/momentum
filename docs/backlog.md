@@ -65,3 +65,11 @@ a US tax form for "Do my taxes".
 
 - There is no way to finish a task without starting the timer. A "Done" choice under "More" would do
   it, but it would be a new feature, so it waits for your yes.
+
+## From version 38 (1 January 2027), not fixed yet
+
+- Without the AI, "book the dentist, ship the landing page by Friday" stays one task: "ship" is not
+  in the word list in `js/tasklist.js` (checked). The ad uses this sentence.
+- "Investor call Wednesday at 15:00" also puts the 15:00 reminder on the preparation task, due the
+  day before (reported by the critic, not re-checked).
+- Drafts are mostly blanks: the critic counted 9 to 13 for the preview's example.

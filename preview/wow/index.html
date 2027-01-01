@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Atlas: from a full head to one step (example)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#F3F3F5">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../css/tokens.css?v=38">
+  <link rel="stylesheet" href="../../css/app.css?v=38">
+  <link rel="stylesheet" href="wow.css?v=1">
+  <script type="module" src="wow.js?v=1"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19.5 7"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 6 18 9.5M4 20l1-4L15.5 5.5a2.1 2.1 0 0 1 3 3L8 19Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.5 12 5l6.5 6.5"/></symbol>
+</svg>
+
+<div class="canvas" id="canvas">
+  <header class="wow-label"><p>Example with made-up tasks. Nothing is saved.</p></header>
+  <p class="caption" id="caption" aria-hidden="true"></p>
+
+  <main class="stage" id="stage">
+    <div class="brandrow"><p class="brand"><span class="face" id="face" aria-hidden="true"></span>Atlas</p></div>
+    <div class="scenes">
+
+      <section class="scene" data-scene="dump" aria-label="Your words">
+        <h1 class="title" tabindex="-1">What needs doing?</h1>
+        <p class="sub muted">Say it or type it. I’ll list it.</p>
+        <div class="dumpbox"><p id="dump"></p></div>
+        <div class="foot"><button type="button" class="primary" id="make">Make my list</button></div>
+      </section>
+
+      <section class="scene" data-scene="list" aria-label="Your list" hidden>
+        <p class="says reply" id="got">Got 4. Start with the investor update.</p>
+        <h1 class="title" tabindex="-1">Your list</h1>
+        <ul class="rows" id="rows">
+          <li class="todo" data-id="sam"><p class="name">Email Sam about the internship</p></li>
+          <li class="todo" data-id="dentist"><p class="name">Book the dentist</p></li>
+          <li class="todo" data-id="landing"><p class="name">Ship the landing page</p><span class="chip">Due Fri</span></li>
+          <li class="todo" data-id="update"><p class="name">Send the investor update</p><span class="chip">Due tomorrow</span></li>
+        </ul>
+        <div class="foot"><button type="button" class="primary" id="start">Start the first one</button></div>
+      </section>
+
+      <section class="scene" data-scene="first" aria-label="Do this first" hidden>
+        <p class="says reply" id="says">Here’s the plan.</p>
+        <div class="card hero" id="hero">
+          <div class="hero-top"><p class="do-first">Do this first</p><span class="chip" id="hero-chip">Due tomorrow</span></div>
+          <div class="step-window"><h1 class="headline step" tabindex="-1" id="step">Write the biggest win since last time.</h1></div>
+          <p class="for">Send the investor update · <span id="count">step 1 of 5</span></p>
+          <div class="bar-row">
+            <p class="segments" aria-hidden="true"><i id="segment"><b></b></i><i></i><i></i><i></i><i></i></p>
+            <button type="button" class="small" id="smaller">Make it smaller</button>
+          </div>
+          <div class="rounds">
+            <button class="round-action go" type="button" id="done"><span class="dot" id="done-dot"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Done</button>
+            <button class="round-action" type="button" id="help"><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></span>Help me</button>
+            <button class="round-action" type="button" data-says="In the app, this starts a 5 minute timer."><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></span>5 min</button>
+            <button class="round-action" type="button" data-says="In the app, this brings up your next task."><span class="dot"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg></span>Not now</button>
+          </div>
+        </div>
+        <div class="card today" id="today">
+          <p class="tile-head"><span class="tile-title">Today</span><span class="tile-side">4 tasks</span></p>
+          <p class="today-row on"><span class="radio"></span><span class="name">Send the investor update</span><span class="when">now</span></p>
+          <p class="today-row"><span class="radio"></span><span class="name">Ship the landing page</span><span class="when">next</span></p>
+          <span class="tile-more">+2 more</span>
+        </div>
+      </section>
+
+      <section class="scene chatscene" data-scene="chat" aria-label="Help with the task" hidden>
+        <div class="help-head">
+          <button type="button" class="small" id="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Close</button>
+          <h1 class="help-title" tabindex="-1">Send the investor update</h1>
+          <p class="muted small">Atlas is an AI. Check what it writes.</p>
+        </div>
+        <div class="chatscroll" id="chatscroll">
+          <ul class="chat">
+            <li class="ai" id="question"><p class="said">One question. What’s your biggest win since the last update?</p></li>
+            <li class="you" id="reply" hidden><p class="said">We shipped the first version of our app that plans meals for students.</p></li>
+            <li class="ai" id="thinking" hidden><p class="thinking"><span class="face breathing" aria-hidden="true"></span><span class="visually-hidden">Atlas is writing</span></p></li>
+            <li class="ai" id="drafted" hidden>
+              <div class="draft">
+                <p class="draft-text" id="draft">Subject: Update: our first version is out
+
+Hi [name],
+
+We shipped the first version of our app that plans meals for students.
+
+Next we’re working on [next goal].
+
+One way you could help: [your ask].
+
+[your name]</p>
+                <div class="row"><button type="button" id="copy">Copy</button><button type="button" data-says="In the app, this opens your email with the draft filled in.">Open in email</button></div>
+              </div>
+              <p class="muted small" id="brackets">Brackets mark what you haven’t told me. Check the rest.</p>
+            </li>
+          </ul>
+        </div>
+        <div class="composer" id="composer">
+          <div class="field-look"><p id="answer"></p></div>
+          <button type="button" class="primary send" id="send" aria-label="Send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+        </div>
+        <div class="foot" id="after" hidden><button type="button" class="primary" id="next">Done, next step</button></div>
+      </section>
+
+    </div>
+    <div class="fx" id="fx" aria-hidden="true"></div>
+    <p class="toast" id="toast" role="status" hidden></p>
+  </main>
+
+  <section class="end" id="end" aria-label="Atlas" hidden>
+    <div class="orb" aria-hidden="true"></div>
+    <p class="end-name">Atlas</p>
+    <p class="end-line">Your next step.<br>And help doing it.</p>
+    <p class="end-price">€7.99 a month or €59 a year.<br>No free trial.</p>
+    <p class="muted small">Atlas is an AI. Check what it writes.</p>
+  </section>
+
+  <footer class="controls">
+    <button type="button" id="again">Play again</button>
+    <a href="../index.html#home">See the whole app</a>
+  </footer>
+  <p class="ad-note">Example. Waiting time shortened.</p>
+</div>
+
+<p class="visually-hidden" id="announce" aria-live="polite"></p>
+<div class="slate" id="slate" hidden></div>
+</body>
+</html>
