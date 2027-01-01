@@ -27,7 +27,10 @@ function fit() {
 function words(text) {
   const title = $('step');
   title.classList.add('out');
-  title.replaceChildren(...text.split(' ').flatMap((word, i) => {
+  const list = text.split(' ');
+  // The last two short words stay together, so one never sits alone on the last line.
+  if (list.length > 2 && `${list.at(-2)} ${list.at(-1)}`.length <= 11) list.splice(-2, 2, `${list.at(-2)} ${list.at(-1)}`);
+  title.replaceChildren(...list.flatMap((word, i) => {
     const outer = document.createElement('span');
     const inner = document.createElement('span');
     outer.className = 'w';
