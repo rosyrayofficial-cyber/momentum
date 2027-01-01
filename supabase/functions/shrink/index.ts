@@ -401,6 +401,21 @@ function timeAhead(value: unknown, today: string) {
   return Date.parse(`${next.slice(0, 10)}T00:00Z`) - Date.parse(`${today}T00:00Z`) <= 60 * 86_400_000 ? next : null;
 }
 
+// Words that can mean a deadline of today: today itself, or an event tomorrow that must be ready for.
+const SOON = /(?<!\p{L})(today|tonight|tomorrow|now|asap|urgent\w*|right away|immediately|this (morning|afternoon|evening)|end of (the |this )?(day|week|month|year)|eod|vandaag|vanavond|vanmiddag|vanochtend|vanmorgen|morgen|nu|meteen|direct|dringend|spoed|einde van de (dag|week|maand|jaar))(?!\p{L})/iu;
+
+// "Due today" that nothing they said supports is taken off: the model sometimes adds one.
+function inventedToday(tasks: Told[], said: string, today: string) {
+  if (!today || !said || SOON.test(said)) return;
+  const start = new Date(`${today}T12:00:00Z`);
+  const named = [0, 1].flatMap((ahead) => {
+    const day = new Date(start.getTime() + ahead * 86_400_000);
+    return [...WEEKDAYS[day.getUTCDay()].split('|'), `${day.getUTCDate()}(st|nd|rd|th|e)?`];
+  });
+  if (new RegExp(`(?<![\\p{L}\\d])(${named.join('|')})(?![\\p{L}\\d])`, 'iu').test(said)) return;
+  for (const task of tasks) if (task.due === today && !task.repeat) task.due = null;
+}
+
 // A day they named with "by" is theirs to set: in a long list the model can land a day off.
 function namedDays(tasks: Told[], said: string, today: string) {
   if (!today) return;
@@ -446,6 +461,7 @@ export function validateTell(text: string, said = '', today = '') {
   }
   // Task names in Dutch for words said in English: asked again.
   if (english(said) && tasks.some((task) => { const verb = DUTCH_VERB.exec(task.title)?.[0]; return verb && !said.toLowerCase().includes(verb.toLowerCase()); })) return null;
+  inventedToday(tasks, said, today);
   namedDays(tasks, said, today);
   oddRepeats(tasks, said);
   const ask = !tasks.length && (data.ask === 'next' || data.ask === 'list') ? data.ask : null;

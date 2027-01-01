@@ -878,6 +878,81 @@ test('Reminders: a repeat comes round again unticked, and the morning message sk
   psql(`delete from auth.users where id = '${cat}'`);
 });
 
+test('Reminders: a timer that runs out unseen sends one message, and one more for added time', async () => {
+  const [dee] = ['rem-dee@test.dev'].map((email) => psql(`insert into auth.users (email) values (${quote(email)}) returning id`));
+  const as = (sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${dee}"}'; ${sql}`);
+  const server = (sql) => psql(`set role service_role; ${sql}`);
+  const claimed = () => server(`select string_agg(kind || ' ' || title || ': ' || step, ', ') from public.claim_notices() where user_id = '${dee}'`);
+  const save = (more = '') => as(`select public.save_push('https://web.push.apple.com/dee', 'k', 'a', true, 'Europe/Amsterdam', null, false${more})`);
+  save();                                              // the seven things an older app sends
+  assert.equal(server(`select timer::text || monday::text from public.push_subscriptions where user_id = '${dee}'`), 'truetrue');
+  psql(`insert into public.tasks (id, user_id, title, status, queue_at, created_at, updated_at) values (gen_random_uuid(), '${dee}', 'Deck', 'open', 1, now(), now())`);
+  const task = psql(`select id from public.tasks where user_id = '${dee}'`);
+  const start = (ago, planned = 5, more = {}) => {
+    psql(`delete from public.sessions where user_id = '${dee}'`);
+    const row = { started_at: `now() - interval '${ago}'`, planned_minutes: planned, ...more };
+    psql(`insert into public.sessions (id, user_id, task_id, step, created_at, updated_at, ${Object.keys(row).join(', ')})
+      values (gen_random_uuid(), '${dee}', '${task}', 'Write the problem.', now(), now(), ${Object.values(row).join(', ')})`);
+  };
+  start('3 minutes');
+  assert.equal(claimed(), '', 'still running');
+  start('5 minutes 5 seconds');
+  assert.equal(claimed(), '', 'the app gets a moment to say it saw the end');
+  start('6 minutes');
+  assert.equal(claimed(), 'timer Deck: Write the problem.');
+  assert.equal(claimed(), '', 'once');
+  psql(`update public.sessions set started_at = now() - interval '9 minutes', planned_minutes = 8 where user_id = '${dee}'`);
+  assert.equal(claimed(), 'timer Deck: Write the problem.', 'more time makes a new end');
+  start('6 minutes', 5, { seen_end: true });
+  assert.equal(claimed(), '', 'seen in the app');
+  start('6 minutes', 5, { ended_at: 'now()' });
+  assert.equal(claimed(), '', 'stopped');
+  start('30 minutes');
+  assert.equal(claimed(), '', 'too long ago to matter');
+  save(', false, true');
+  start('6 minutes');
+  assert.equal(claimed(), '', 'switched off');
+  save();                                              // an older app on the same phone
+  assert.equal(server(`select timer::text || monday::text from public.push_subscriptions where user_id = '${dee}'`), 'falsetrue', 'its choice is kept');
+  psql(`delete from auth.users where id = '${dee}'`);
+});
+
+test('Reminders: a Monday after three quiet days gets one message, in place of the morning one', async () => {
+  const [eve] = ['rem-eve@test.dev'].map((email) => psql(`insert into auth.users (email) values (${quote(email)}) returning id`));
+  const as = (sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${eve}"}'; ${sql}`);
+  const server = (sql) => psql(`set role service_role; ${sql}`);
+  const claimed = () => server(`select string_agg(kind || ' ' || title, ', ') from public.claim_notices() where user_id = '${eve}'`);
+  const again = () => server(`delete from public.notices where user_id = '${eve}'`);
+  const morning = psql(`select to_char(now() at time zone 'Europe/Amsterdam' - interval '1 minute', 'HH24:MI')`);
+  const save = (time, more = '') => as(`select public.save_push('https://web.push.apple.com/eve', 'k', 'a', true, 'Europe/Amsterdam', ${time}, false${more})`);
+  const add = (title, ago) => psql(`insert into public.tasks (id, user_id, title, status, queue_at, created_at, updated_at)
+    values (gen_random_uuid(), '${eve}', '${title}', 'open', 1, now() - interval '${ago}', now() - interval '${ago}')`);
+  const real = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'schema.sql'), 'utf8')
+    .match(/create or replace function public\.claim_notices\(\)[\s\S]*?\n\$\$;/)[0];
+  // The test can't pick the day of the week: for its length, every day is a Monday and nine is a minute ago.
+  psql(real.replace('extract(isodow from p.local) = 1', 'true').replace("time '09:00'", `time '${morning}'`));
+  try {
+    save('null');
+    add('Pitch', '4 days');
+    assert.equal(claimed(), 'monday Pitch', 'at nine, with no morning message set');
+    assert.equal(claimed(), '', 'once');
+    again();
+    save(`'${morning}'`);
+    assert.equal(claimed(), 'monday Pitch', 'not a morning message as well');
+    add('New thing', '1 hour');
+    assert.equal(claimed(), '', 'already had today’s');
+    again();
+    assert.equal(claimed(), 'morning Pitch', 'something was added, so it isn’t quiet');
+    psql(`delete from public.tasks where user_id = '${eve}' and title = 'New thing'`);
+    again();
+    save(`'${morning}'`, ', true, false');
+    assert.equal(claimed(), 'morning Pitch', 'switched off');
+  } finally {
+    psql(real);
+    psql(`delete from auth.users where id = '${eve}'`);
+  }
+});
+
 test('Open twice on one phone: neither copy overwrites the other', async () => {
   const a = await phone();
   await add(a, 'Alpha'); await add(a, 'Beta');

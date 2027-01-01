@@ -238,6 +238,17 @@ test('a repeat the app has no rule for is set once, a past year is put right, an
   assert.equal(ai.dutchBlanks('Hi [name], the product is for students and [how it works].'), 'Hi [name], the product is for students and [how it works].');
 });
 
+test('a “due today” that nothing they said supports is taken off', () => {
+  const due = (said, today = '2026-12-31') => ai.validateTell(JSON.stringify({ care: false, ask: null, reply: '', tasks: [{ title: 'Finish the investor update', due: today, steps: [] }] }), said, today).tasks[0].due;
+  // 31 December 2026 is a Thursday.
+  for (const said of ['finish the investor update and book my flight by next week', 'finish the investor update', 'investor update voor volgende week']) {
+    assert.equal(due(said), null, said);
+  }
+  for (const said of ['finish the investor update today', 'the investor update is urgent', 'board meeting tomorrow, finish the investor update', 'investor update by Thursday', 'investor update for Friday’s meeting', 'investor update due the 31st', 'investor update end of the week', 'investor update moet vandaag af']) {
+    assert.equal(due(said), '2026-12-31', said);
+  }
+});
+
 test('a reply that points to a crisis line counts as danger', () => {
   assert.deepEqual(ai.validateHelp(JSON.stringify({ care: false, reply: 'Please call a crisis line now, such as 988.', draft: null })), { care: true });
   assert.deepEqual(ai.validateTell(JSON.stringify({ care: false, ask: null, reply: 'Call a helpline, please.', tasks: [] }), 'x', '2026-12-31'), { care: true });

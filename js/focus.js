@@ -1,18 +1,18 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out.
 // Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=35';
-import { celebrateStep, clearCelebration } from './completion.js?v=35';
-import { finishTask } from './celebration.js?v=35';
-import * as store from './store.js?v=35';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=35';
-import { allowSleep, keepAwake } from './wakelock.js?v=35';
-import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=35';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=35';
-import { dropUndo, offerUndo } from './undo.js?v=35';
-import { openHelp } from './lazy.js?v=35';
-import { aiState } from './ai.js?v=35';
-import { askFinished } from './finish.js?v=35';
+import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=36';
+import { celebrateStep, clearCelebration } from './completion.js?v=36';
+import { finishTask } from './celebration.js?v=36';
+import * as store from './store.js?v=36';
+import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=36';
+import { allowSleep, keepAwake } from './wakelock.js?v=36';
+import { pulse, signalEnd, signalStart, unlockSound } from './sound.js?v=36';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=36';
+import { dropUndo, offerUndo } from './undo.js?v=36';
+import { openHelp } from './lazy.js?v=36';
+import { aiState } from './ai.js?v=36';
+import { askFinished } from './finish.js?v=36';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -179,7 +179,10 @@ function tick() {
     line.replaceChildren(big, words);
   }
 
-  if (left > 0 || timeUp) return;
+  if (left > 0) return;
+  // Seen here, so no message about it. Left unsaid, the server sends one.
+  if (!session.seen_end && document.visibilityState === 'visible') store.updateSession(session, { seen_end: true });
+  if (timeUp) return;
   timeUp = true;
   announce('Time’s up.');
   allowSleep();
@@ -194,6 +197,7 @@ function keepGoing() {
   store.updateSession(session, {
     started_at: new Date(Date.now() - used * 60_000).toISOString(),
     planned_minutes: used + MORE_MINUTES,
+    seen_end: false,
   });
   unlockSound();
   resumeFocus(session);

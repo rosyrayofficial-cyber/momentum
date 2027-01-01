@@ -3,17 +3,19 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=35';
-import * as store from './store.js?v=35';
-import { mailtoFor } from './core.js?v=35';
-import { aiState, helpWith } from './ai.js?v=35';
-import { openAccount } from './account.js?v=35';
-import { careBox, inCrisis } from './care.js?v=35';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=35';
-import { base64, canRecord, listen } from './listen.js?v=35';
-import { finishTask } from './celebration.js?v=35';
-import { sayTime } from './when.js?v=35';
-import { allowSleep, keepAwake } from './wakelock.js?v=35';
+import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=36';
+import * as store from './store.js?v=36';
+import { mailtoFor } from './core.js?v=36';
+import { aiState, helpWith } from './ai.js?v=36';
+import { openAccount } from './account.js?v=36';
+import { careBox, inCrisis } from './care.js?v=36';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=36';
+import { base64, canRecord, listen } from './listen.js?v=36';
+import { alsoUndo, finishTask } from './celebration.js?v=36';
+import { keepTask } from './capture.js?v=36';
+import { pushState } from './push.js?v=36';
+import { sayTime } from './when.js?v=36';
+import { allowSleep, keepAwake } from './wakelock.js?v=36';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one
@@ -40,6 +42,9 @@ const trouble = (id, words) => (words ? problems.set(id, words) : problems.delet
 
 // ---------- The screen ----------
 
+// Drafts that were copied or opened, by task: that task's message has probably been sent.
+const taken = (id) => store.prefs.set('copied', [...new Set([...store.prefs.get('copied', []), id])].slice(-30));
+
 async function copy(text, button) {
   try {
     await navigator.clipboard.writeText(text);
@@ -61,12 +66,14 @@ function bubble(message) {
     const box = el('div', 'draft');
     const button = el('button', 'primary', 'Copy');
     button.type = 'button';
-    button.addEventListener('click', () => copy(message.draft, button));
+    const id = taskId;
+    button.addEventListener('click', () => { taken(id); copy(message.draft, button); });
     box.append(el('p', 'draft-text', message.draft), button);
     const mail = mailtoFor(message.draft);
     if (mail) {
       const link = el('a', '', 'Open in email');
       link.href = mail;
+      link.addEventListener('click', () => taken(id));
       box.append(link);
     }
     item.append(box);
@@ -162,9 +169,65 @@ function markDone() {
   if (!task || !['open', 'parked'].includes(task.status)) return;
   hush();
   talking = false;
-  if (finishOwn?.()) return;
-  show(cameFrom === 'focus' ? 'now' : cameFrom);
-  finishTask(task);
+  const draft = [...chatOf(task.id)].reverse().find((message) => message.draft)?.draft;
+  const sent = draft && store.prefs.get('copied', []).includes(task.id) && isMessage(task.title, draft) && pushState() === 'on';
+  if (!finishOwn?.()) {
+    show(cameFrom === 'focus' ? 'now' : cameFrom);
+    finishTask(task);
+  }
+  if (sent) offerCheckBack(task);
+}
+
+// ---------- After a message: look for the answer ----------
+
+const TO_SOMEONE = /^(?:(?:e-?)?mail|message|text|send|reply|answer|write to|dm|whatsapp|ping|invite|ask|tell|follow up|contact|stuur|app|bericht|beantwoord|vraag)\b/i;
+const GREETING = /^(?:hi|hey|hello|dear|beste|hoi|hallo)\b/im;
+const isMessage = (title, draft) => Boolean(mailtoFor(draft)) || GREETING.test(draft) || TO_SOMEONE.test(title);
+
+const inDays = (days) => { const date = new Date(); date.setDate(date.getDate() + days); date.setHours(9, 0, 0, 0); return date; };
+const pad = (n) => String(n).padStart(2, '0');
+const dayValue = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+function tap(kind, words, run) {
+  const button = el('button', kind, words);
+  button.type = 'button';
+  button.addEventListener('click', run);
+  return button;
+}
+
+// On the finished card: bring it back when an answer should have come.
+function offerCheckBack(task) {
+  if (!$('celebrate').open) return;
+  const box = el('div', 'after');
+  const remind = (date) => {
+    const kept = keepTask({ title: `Check for a reply: ${task.title}`, step: 'Look for their reply.', minutes: 2, at: date });
+    if (!kept.again) alsoUndo(() => { store.deleteTask(kept.task); store.purge(kept.task.id); });
+    const line = `Reminder ${sayTime(date)}.`;
+    box.replaceChildren(el('p', 'after-title', line));
+    announce(line);
+  };
+  const pick = () => {
+    const day = el('input');
+    day.type = 'date';
+    day.min = dayValue(inDays(1));
+    day.value = dayValue(inDays(7));
+    day.setAttribute('aria-label', 'Day to remind me');
+    const go = tap('secondary', 'Remind me then', () => {
+      const date = new Date(`${day.value}T09:00`);
+      if (date > Date.now()) remind(date);
+      else day.focus();
+    });
+    box.replaceChildren(el('p', 'after-title', 'Which day?'), day, go, tap('link', 'No need', () => box.remove()));
+    day.focus();
+  };
+  box.append(
+    el('p', 'after-title', 'Sent it? Check back later.'),
+    el('p', 'after-line', 'I’ll remind you to look for a reply. I can’t read your email.'),
+    tap('secondary', 'Remind me in 3 days', () => remind(inDays(3))),
+    tap('secondary', 'Pick another day', pick),
+    tap('link', 'No need', () => box.remove()),
+  );
+  $('celebrate-continue').before(box);
 }
 
 // ---------- Sending ----------

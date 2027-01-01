@@ -1555,6 +1555,91 @@ test('Help: “Mark task done” under the newest draft finishes the task, with 
   return page;
 });
 
+// A phone that already has reminders switched on.
+const remindersOn = () => {
+  localStorage.setItem('test.permission', 'granted');
+  localStorage.setItem('momentum.reminders', JSON.stringify({ morning: null, nudge: true, names: true }));
+};
+
+test('Help: after a copied message is marked done, looking for a reply is offered, and Undo takes it back', async () => {
+  const page = await signedInPhone(helper, { init: [pretendPush, remindersOn], serviceWorkers: 'block' });
+  await add(page, 'Email Sam');
+  await page.tap('#help-now');
+  await asked(page);
+  await tell(page, 'Sam, two more days'); await drafted(page);
+  await markDone(page);
+  assert.equal(await page.locator('#celebrate .after').count(), 0, 'nothing was copied or opened');
+  await page.tap('#celebrate-continue');
+  await page.tap('#card-undo button');
+  await page.tap('#help-now');
+  await page.locator('#help-chat .draft').getByRole('button', { name: 'Copy' }).tap();
+  await markDone(page);
+  assert.equal(await text(page, '#celebrate .after-title'), 'Sent it? Check back later.');
+  assert.deepEqual(await page.locator('#celebrate .after button').allInnerTexts(), ['Remind me in 3 days', 'Pick another day', 'No need']);
+  await page.waitForTimeout(500);             // a second tap in the same spot is ignored for a moment
+  await page.locator('#celebrate .after').getByRole('button', { name: 'Remind me in 3 days' }).tap();
+  assert.match(await text(page, '#celebrate .after-title'), /^Reminder .+0?9:00( AM)?\.$/);
+  await page.tap('#celebrate-continue');
+  await page.waitForTimeout(150);
+  const open = async () => (await stored(page, 'tasks')).filter((task) => task.title && task.status === 'open').map((task) => task.title);
+  assert.deepEqual(await open(), ['Check for a reply: Email Sam']);
+  const added = (await stored(page, 'tasks')).find((task) => task.title.startsWith('Check for a reply'));
+  const ahead = (new Date(added.remind_at) - new Date(new Date().setHours(9, 0, 0, 0))) / 86_400_000;
+  assert.equal(Math.round(ahead), 3);
+  assert.equal(added.first_step, 'Look for their reply.');
+  await page.tap('#card-undo button');
+  await page.waitForTimeout(150);
+  assert.deepEqual(await open(), ['Email Sam'], 'Undo takes back the follow-up too');
+
+  // Another day of their choosing.
+  await page.tap('#help-now');
+  await markDone(page);
+  await page.waitForTimeout(500);
+  await page.locator('#celebrate .after').getByRole('button', { name: 'Pick another day' }).tap();
+  const day = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+  await page.fill('#celebrate .after input', day);
+  await page.waitForTimeout(500);
+  await page.locator('#celebrate .after').getByRole('button', { name: 'Remind me then' }).tap();
+  await page.waitForTimeout(150);
+  const picked = (await stored(page, 'tasks')).find((task) => task.title.startsWith('Check for a reply') && task.status === 'open');
+  assert.equal(new Date(picked.remind_at).toISOString().slice(0, 10), day);
+  return page;
+});
+
+test('Timer: an end seen in the app is marked, so no message follows; more time clears the mark', async () => {
+  const page = await phone({ clock: true });
+  await add(page, 'Write the report');
+  await startTimer(page);
+  await page.waitForTimeout(100);
+  assert.ok(!(await stored(page, 'sessions'))[0].seen_end);
+  await page.clock.fastForward(6 * MINUTE);
+  await page.waitForSelector('#keep-going:not([hidden])');
+  await page.waitForTimeout(200);
+  assert.equal((await stored(page, 'sessions'))[0].seen_end, true);
+  await page.tap('#keep-going');
+  await page.waitForTimeout(200);
+  assert.equal((await stored(page, 'sessions'))[0].seen_end, false);
+  return page;
+});
+
+test('Reminders: the timer and Monday messages are on, and each can be switched off', async () => {
+  const page = await remindPhone();
+  await say(page, 'call mum at 5');
+  await page.waitForSelector('#sheet-reminders[open]');
+  await page.tap('#reminders-yes');
+  await page.waitForSelector('#sheet-morning[open]');
+  await page.tap('#morning-skip');
+  await page.tap('[data-screen=settings]');
+  assert.equal(await page.isChecked('#timer-message'), true);
+  assert.equal(await page.isChecked('#monday-message'), true);
+  await page.tap('#timer-message');
+  await until(() => page.saves().at(-1).p_timer === false);
+  assert.equal(page.saves().at(-1).p_monday, null, 'not chosen yet: the server keeps what it has');
+  await page.tap('#monday-message');
+  await until(() => page.saves().at(-1).p_monday === false);
+  return page;
+});
+
 test('Help from the timer: Close and Back return to it while it keeps running; “Mark task done” ends it', async () => {
   const page = await signedInPhone(helper, { clock: true });
   await longTimer(page);
@@ -2680,8 +2765,24 @@ test('A slow AI: the list is written meanwhile, then the AI’s whole plan repla
   await page.waitForTimeout(150);
   assert.deepEqual(await keptTitles(page), ['Call the bank', 'Clean my room', 'Email Sam']);
   assert.equal(await text(page, '#card-step'), 'First bit of Clean my room.');
+  assert.equal(await text(page, '#card-undo .undo-text'), 'Added 3.', 'the Undo counts what the plan added too');
   await page.tap('#card-undo button');
   assert.equal(await page.locator('#card-empty').isVisible(), true, 'Undo takes back what the AI listed');
+  return page;
+});
+
+test('Undo before a slow AI answers: nothing comes back when it does', async () => {
+  const held = gate();
+  const PLANNED = ['Clean my room', 'Email Sam', 'Call the bank'].map((title) => ({ title, due: null, at: null, repeat: null, step: `First bit of ${title}.`, minutes: 2,
+    steps: [{ text: `First bit of ${title}.`, minutes: 2 }, { text: 'Then finish it.', minutes: 3 }] }));
+  const page = await signedInPhone(async () => { await held.shut; return { text: 'x', reply: 'Got 3.', ask: null, tasks: PLANNED }; });
+  await say(page, 'clean my room and email sam');
+  await page.waitForFunction(() => !document.querySelector('#tell-now-text').value, null, { timeout: 8000 });
+  await page.tap('#card-undo button');
+  held.open();
+  await page.waitForTimeout(800);
+  assert.deepEqual(await keptTitles(page), []);
+  assert.equal(await page.locator('#card-empty').isVisible(), true);
   return page;
 });
 

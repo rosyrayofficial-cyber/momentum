@@ -1,8 +1,8 @@
 // Keeping the phone and the account the same. The phone always saves first;
 // this sends changes up and brings other devices' changes down.
 
-import * as cloud from './cloud.js?v=35';
-import * as store from './store.js?v=35';
+import * as cloud from './cloud.js?v=36';
+import * as store from './store.js?v=36';
 
 const EVERY = 5_000;            // other devices see a change within 10 seconds
 const OVERLAP = 15_000;         // look a little further back, in case a save landed late
@@ -14,7 +14,7 @@ export const COLUMNS = {
     'size_estimate', 'frozen_step', 'cue', 'if_then_plan', 'frozen_count', 'queue_at', 'substeps', 'want', 'remind_at', 'repeat_rule'],
   sessions: [...COMMON, 'task_id', 'step', 'started_at', 'ended_at', 'planned_minutes', 'actual_minutes',
     'outcome', 'stuck_reason', 'parked_count', 'cue_used', 'sound_on', 'vibration_on', 'streak_setting',
-    'theme', 'time_of_day', 'device_type'],
+    'theme', 'time_of_day', 'device_type', 'seen_end'],
   parked_thoughts: [...COMMON, 'session_id', 'text', 'resolved_as'],
 };
 

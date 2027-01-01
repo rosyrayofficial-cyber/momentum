@@ -6,7 +6,7 @@ import { encrypt, vapid } from './webpush.ts';
 
 const APP = 'https://rosyrayofficial-cyber.github.io/momentum/';
 
-type Notice = { user_id: string; kind: 'at' | 'morning' | 'nudge'; ref: string; task_id: string; title: string; step: string | null };
+type Notice = { user_id: string; kind: 'at' | 'morning' | 'nudge' | 'timer' | 'monday'; ref: string; task_id: string; title: string; step: string | null };
 type Phone = { endpoint: string; user_id: string; p256dh: string; auth: string; show_names: boolean };
 
 const short = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
@@ -16,9 +16,13 @@ export function words(notice: Notice, names: boolean) {
   const title = short(notice.title, 80);
   const step = notice.step && notice.step !== notice.title ? short(notice.step, 120) : '';
   if (!names) {
-    return { title: 'Atlas', body: { at: 'Your reminder.', morning: 'Morning. Your first step is ready.', nudge: 'Two minutes on one task.' }[notice.kind] };
+    const quiet = { at: 'Your reminder.', morning: 'Morning. Your first step is ready.', nudge: 'Two minutes on one task.',
+      timer: 'Time’s up.', monday: 'New week. Your first step is ready.' };
+    return { title: 'Atlas', body: quiet[notice.kind] };
   }
   if (notice.kind === 'morning') return { title: `Morning. First: ${title}`, body: step || 'Open Atlas to start.' };
+  if (notice.kind === 'monday') return { title: `New week. First: ${title}`, body: step || 'Open Atlas to start.' };
+  if (notice.kind === 'timer') return { title: 'Time’s up', body: `${step ? `${step} ` : ''}Done, or a few more minutes?` };
   if (notice.kind === 'nudge') return { title, body: step ? `Two minutes: ${step}` : 'Two minutes on it now.' };
   return { title, body: step ? `Start: ${step}` : 'Now.' };
 }

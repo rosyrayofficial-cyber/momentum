@@ -1,11 +1,14 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=35';
-import * as store from './store.js?v=35';
-import { durationText } from './days.js?v=35';
-import { dayStart } from './days.js?v=35';
-import { play } from './sound.js?v=35';
-import { offerUndo } from './undo.js?v=35';
+import { $, openSheet, refresh } from './ui.js?v=36';
+import * as store from './store.js?v=36';
+import { durationText } from './days.js?v=36';
+import { dayStart } from './days.js?v=36';
+import { play } from './sound.js?v=36';
+import { offerUndo } from './undo.js?v=36';
+
+let also = [];              // more to take back if the finish on screen is undone
+export const alsoUndo = (back) => also.push(back);
 
 // Marks the task done at once, then celebrates. `then` runs when the celebration closes,
 // and `undoAlso` takes back anything else that belonged to finishing it.
@@ -16,6 +19,8 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
   const unrepeat = store.repeatTask(task);          // one that repeats comes back for next time
   refresh();                          // the screen underneath shows what's next
   play('goal_complete');
+  also = [];
+  $('celebrate').querySelector('.after')?.remove();      // offered after the last one
   $('celebrate-goal').textContent = task.title;
   const minutes = store.minutesOn(task.id);
   const steps = store.stepsTicked(task);
@@ -28,8 +33,10 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
   openSheet('celebrate', {
     focus: $('celebrate-heading'),
     onDismiss: () => {
+      const more = also;
       then();
       offerUndo(`Done: ${task.title}`, 10, () => {
+        more.forEach((back) => back());
         undoAlso();
         unrepeat();
         store.updateTask(task, before);

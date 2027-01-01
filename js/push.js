@@ -1,15 +1,15 @@
 // Reminders on this phone: asking for permission, and telling the server where to send them.
 // Each message is encrypted for this phone, so Apple and Google deliver it without reading it.
 
-import * as cloud from './cloud.js?v=35';
-import * as store from './store.js?v=35';
-import { VAPID_PUBLIC_KEY } from './config.js?v=35';
+import * as cloud from './cloud.js?v=36';
+import * as store from './store.js?v=36';
+import { VAPID_PUBLIC_KEY } from './config.js?v=36';
 
 const isIphone = /iPhone|iPad/.test(navigator.userAgent);
 const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-// { morning: '08:00' or null, nudge, names }, or null while reminders are off.
+// { morning: '08:00' or null, nudge, names, timer, monday }, or null while reminders are off.
 export const settings = () => store.prefs.get('reminders');
 
 // 'on', 'off' (can be switched on), or why it can't be.
@@ -38,6 +38,7 @@ async function save(next) {
   await cloud.call('rpc/save_push', { body: {
     p_endpoint: endpoint, p_key: keys.p256dh, p_auth: keys.auth, p_show: next.names,
     p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Etc/Universal', p_morning: next.morning, p_nudge: next.nudge,
+    p_timer: next.timer ?? null, p_monday: next.monday ?? null,       // null: the server keeps what it has
   } });
   store.prefs.set('reminders', next);
 }

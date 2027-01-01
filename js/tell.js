@@ -1,17 +1,17 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=35';
-import * as store from './store.js?v=35';
-import { aiState, talk } from './ai.js?v=35';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=35';
-import { readTasks, sayDay, sayTime } from './when.js?v=35';
-import { restsUntilDue } from './core.js?v=35';
-import { pushState } from './push.js?v=35';
-import { offerReminders } from './reminders.js?v=35';
-import { openVoice } from './lazy.js?v=35';
-import { careBox, inCrisis } from './care.js?v=35';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=35';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=36';
+import * as store from './store.js?v=36';
+import { aiState, talk } from './ai.js?v=36';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=36';
+import { readTasks, sayDay, sayTime } from './when.js?v=36';
+import { restsUntilDue } from './core.js?v=36';
+import { pushState } from './push.js?v=36';
+import { offerReminders } from './reminders.js?v=36';
+import { openVoice } from './lazy.js?v=36';
+import { careBox, inCrisis } from './care.js?v=36';
+import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=36';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -127,9 +127,11 @@ async function send(form, text) {
   let fresh = added.filter((entry) => !entry.again);
   let offered = null;            // the Undo for what was just added
   let said = '';
+  let undone = false;
   if (late) {
-    Promise.all([asked, import('./late.js?v=35')]).then(([answer, { upgrade }]) => {
+    Promise.all([asked, import('./late.js?v=36')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
+      if (undone) return;                           // taken back: the late plan must not return any of it
       const next = upgrade(added, answer, text);
       if (!next) {                                  // no plan after all: stop promising one
         const after = answer?.failed ? missed(answer) : !answer?.tasks?.length && answer?.reply ? ` ${answer.reply}` : '';
@@ -138,8 +140,9 @@ async function send(form, text) {
       }
       added = next;
       fresh = added.filter((entry) => !entry.again);
+      if (offered && fresh.length) renameUndo(offered, addedLabel(fresh.length));
+      else if (offered) dropUndo(offered);
       if (added.length) { planArrived(where); return; }
-      if (offered) dropUndo(offered);
       respond(where, answer.ask ? answerFromList(answer.ask) : answer.reply);
     });
   }
@@ -171,7 +174,8 @@ async function send(form, text) {
   announce(line);
   // A delete that can still be undone keeps its Undo: what was just added is easy to remove.
   if (count && !deletePending()) {
-    offered = offerUndo(count === 1 ? 'Added.' : `Added ${count}.`, 10, () => {
+    offered = offerUndo(addedLabel(count), 10, () => {
+      undone = true;
       for (const { task } of fresh) { store.deleteTask(task); store.purge(task.id); }
       forgetReply();
     });
@@ -179,6 +183,8 @@ async function send(form, text) {
   if (where === screenName()) field.blur();
   if (timed && !on && where === screenName()) offerReminders();
 }
+
+const addedLabel = (count) => (count === 1 ? 'Added.' : `Added ${count}.`);
 
 const keepAll = (tasks) => tasks.filter((task) => task.title?.trim()).map(keepTask);
 

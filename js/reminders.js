@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=35';
-import * as store from './store.js?v=35';
-import { openAccount } from './account.js?v=35';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=35';
-import { sayDue, sayRepeat, sayTime } from './when.js?v=35';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=36';
+import * as store from './store.js?v=36';
+import { openAccount } from './account.js?v=36';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=36';
+import { sayDue, sayRepeat, sayTime } from './when.js?v=36';
 
 const WHY = {
   off: 'I’ll message you at the times you set, even when Atlas is closed.',
@@ -95,6 +95,8 @@ export function renderReminders() {
   if (!current) return;
   for (const radio of document.querySelectorAll('[name="morning"]')) radio.checked = radio.value === (current.morning ?? '');
   $('nudge').checked = current.nudge;
+  $('timer-message').checked = current.timer !== false;
+  $('monday-message').checked = current.monday !== false;
   $('names').checked = current.names;
 }
 
@@ -147,6 +149,8 @@ export function setUpReminders() {
   for (const radio of document.querySelectorAll('[name="morning"]')) {
     radio.addEventListener('change', () => update({ morning: radio.value || null }));
   }
-  for (const id of ['nudge', 'names']) $(id).addEventListener('change', (event) => update({ [id]: event.target.checked }));
+  for (const [id, name] of [['nudge', 'nudge'], ['names', 'names'], ['timer-message', 'timer'], ['monday-message', 'monday']]) {
+    $(id).addEventListener('change', (event) => update({ [name]: event.target.checked }));
+  }
   $('remind-off').addEventListener('click', async () => { await turnOff(); refresh(); });
 }

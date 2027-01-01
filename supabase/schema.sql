@@ -68,6 +68,7 @@ alter table public.tasks add column if not exists want text;        -- something
 alter table public.tasks add column if not exists remind_at timestamptz;   -- when to remind, if asked
 create index if not exists tasks_remind on public.tasks (remind_at) where status = 'open' and remind_at is not null;
 alter table public.tasks add column if not exists repeat_rule text;          -- daily, weekdays, weekly, monthly
+alter table public.sessions add column if not exists seen_end boolean;       -- the end of the timer was seen in the app
 alter table public.tasks drop column if exists draft;                       -- never used: drafts stay on the phone
 
 create index if not exists tasks_sync on public.tasks (user_id, synced_at);
@@ -275,6 +276,8 @@ create table if not exists public.push_subscriptions (
   nudge boolean not null default true,
   updated_at timestamptz not null default now()
 );
+alter table public.push_subscriptions add column if not exists timer boolean not null default true;    -- when the timer ends
+alter table public.push_subscriptions add column if not exists monday boolean not null default true;   -- after quiet days
 alter table public.push_subscriptions enable row level security;
 drop policy if exists own_rows on public.push_subscriptions;
 create policy own_rows on public.push_subscriptions for all to authenticated
@@ -285,20 +288,27 @@ grant select, delete on public.push_subscriptions to service_role;     -- the se
 
 -- One phone, one owner: saving takes the address over from whoever used this phone before.
 -- At most five phones a person.
+drop function if exists public.save_push(text, text, text, boolean, text, time, boolean);   -- before the two new ones
 create or replace function public.save_push(p_endpoint text, p_key text, p_auth text, p_show boolean,
-  p_tz text, p_morning time, p_nudge boolean) returns void
+  p_tz text, p_morning time, p_nudge boolean, p_timer boolean default null, p_monday boolean default null) returns void
 language plpgsql security definer set search_path = '' as $$
+declare
+  had_timer boolean;
+  had_monday boolean;
 begin
   if (select auth.uid()) is null then raise exception 'signed out'; end if;
   perform now() at time zone p_tz;        -- a bad zone fails here, not in everyone's minute job
+  select s.timer, s.monday into had_timer, had_monday from public.push_subscriptions s
+  where s.endpoint = p_endpoint and s.user_id = (select auth.uid());
   delete from public.push_subscriptions s where s.endpoint = p_endpoint;
-  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth, show_names, tz, morning, nudge)
-  values (p_endpoint, (select auth.uid()), p_key, p_auth, p_show, p_tz, p_morning, p_nudge);
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth, show_names, tz, morning, nudge, timer, monday)
+  values (p_endpoint, (select auth.uid()), p_key, p_auth, p_show, p_tz, p_morning, p_nudge,
+    coalesce(p_timer, had_timer, true), coalesce(p_monday, had_monday, true));      -- an older app sends neither
   delete from public.push_subscriptions s where s.user_id = (select auth.uid()) and s.endpoint not in (
     select x.endpoint from public.push_subscriptions x where x.user_id = (select auth.uid()) order by x.updated_at desc limit 5);
 end $$;
-revoke execute on function public.save_push(text, text, text, boolean, text, time, boolean) from public, anon;
-grant execute on function public.save_push(text, text, text, boolean, text, time, boolean) to authenticated;
+revoke execute on function public.save_push(text, text, text, boolean, text, time, boolean, boolean, boolean) from public, anon;
+grant execute on function public.save_push(text, text, text, boolean, text, time, boolean, boolean, boolean) to authenticated;
 
 -- What has been sent. The primary key is what stops a second copy.
 create table if not exists public.notices (
@@ -308,6 +318,8 @@ create table if not exists public.notices (
   sent_at timestamptz not null default now(),
   primary key (user_id, kind, ref)
 );
+alter table public.notices drop constraint if exists notices_kind_check;
+alter table public.notices add constraint notices_kind_check check (kind in ('at', 'morning', 'nudge', 'timer', 'monday'));
 alter table public.notices enable row level security;       -- no policy: only the server
 revoke all on public.notices from anon, authenticated;
 grant select, delete on public.notices to service_role;                -- to let a failed send try again
@@ -315,14 +327,22 @@ grant select, delete on public.notices to service_role;                -- to let
 -- What is due this minute, claimed so that it is sent once. A reminder at its time (dropped when
 -- more than an hour late), one message each morning, and, at three in the afternoon, a nudge about
 -- a task left untouched for two days: once per task, and at most one a day. A task that repeats is
--- reminded each time it comes round, whether or not the last one was ticked.
+-- reminded each time it comes round, whether or not the last one was ticked. A timer that ran out
+-- while the app was closed gets one message, and a Monday after three days with nothing added,
+-- started or finished gets one to begin again, in place of that morning's message.
 create or replace function public.claim_notices() returns table (user_id uuid, kind text, ref text, task_id uuid, title text, step text)
 language sql security definer set search_path = '' as $$
   with phone as (       -- the phone used last says which time zone and settings count
-    select distinct on (s.user_id) s.user_id, s.morning, s.nudge, s.tz, now() at time zone s.tz as local
+    select distinct on (s.user_id) s.user_id, s.morning, s.nudge, s.timer, s.monday, s.tz, now() at time zone s.tz as local
     from public.push_subscriptions s order by s.user_id, s.updated_at desc
   ), open as (
     select t.*, coalesce(t.frozen_step, t.first_step) as next_step from public.tasks t where t.status = 'open'
+  ), quiet as (         -- Monday, and nothing added, started or finished for three days
+    select p.user_id from phone p
+    where p.monday and extract(isodow from p.local) = 1
+      and not exists (select 1 from public.sessions x where x.user_id = p.user_id and x.started_at > now() - interval '3 days')
+      and not exists (select 1 from public.tasks t where t.user_id = p.user_id
+        and (t.created_at > now() - interval '3 days' or (t.status <> 'open' and t.updated_at > now() - interval '3 days')))
   ), turns as (         -- each time a reminder comes: once, or today's and yesterday's turn of a repeat
     select t.user_id, t.id, t.title, t.next_step, t.remind_at as at
     from open t where t.repeat_rule is null and t.remind_at is not null
@@ -352,8 +372,8 @@ language sql security definer set search_path = '' as $$
     -- The morning message names the work to start with, in Home's order. Left out: what is for a
     -- later day, and what has a time today or repeats at a time, which gets a message of its own.
     -- Work due in the next two days is named all the same.
-    select p.user_id, 'morning', p.local::date::text, f.id, f.title, f.next_step
-    from phone p cross join lateral (
+    select p.user_id, case when q.user_id is null then 'morning' else 'monday' end, p.local::date::text, f.id, f.title, f.next_step
+    from phone p left join quiet q on q.user_id = p.user_id cross join lateral (
       select * from open t where t.user_id = p.user_id
         and (t.remind_at is null or (t.repeat_rule is null and ((t.remind_at at time zone p.tz)::date < p.local::date
           or (t.deadline at time zone p.tz)::date <= p.local::date + 2)))
@@ -363,7 +383,19 @@ language sql security definer set search_path = '' as $$
         jsonb_path_exists(t.substeps, '$[*] ? (@.done == true)') desc nulls last,
         case when (t.deadline at time zone p.tz)::date <= p.local::date + 14 then t.deadline end nulls last,
         t.created_at limit 1) f
-    where p.local - (p.local::date + p.morning) between interval '0' and interval '1 hour'
+    -- The Monday one comes at the morning time, or at nine when there is none. Never both.
+    where p.local - (p.local::date + coalesce(p.morning, case when q.user_id is not null then time '09:00' end))
+        between interval '0' and interval '1 hour'
+      and not exists (select 1 from public.notices n where n.user_id = p.user_id and n.kind in ('morning', 'monday') and n.ref = p.local::date::text)
+    union all
+    -- The timer ran out and the app didn't see it: 15 seconds of grace for the app to say it did.
+    -- More time added makes a new end, so a new message.
+    select x.user_id, 'timer', x.id::text || '|' || x.planned_minutes, t.id, t.title, x.step
+    from phone p
+    join public.sessions x on x.user_id = p.user_id and x.ended_at is null and not coalesce(x.seen_end, false)
+    join open t on t.id = x.task_id and t.user_id = p.user_id
+    where p.timer and x.started_at + make_interval(mins => x.planned_minutes)
+      between now() - interval '10 minutes' and now() - interval '15 seconds'
     union all
     select p.user_id, 'nudge', f.id::text, f.id, f.title, f.next_step
     from phone p cross join lateral (

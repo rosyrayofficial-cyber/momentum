@@ -465,6 +465,7 @@ summary::-webkit-details-marker { display: none; }
 
 .help-head { flex: none; padding-top: var(--s3); }
 .help-title { font-size: var(--type-20); overflow-wrap: anywhere; }
+#account-status { overflow-wrap: anywhere; }          /* a long email address stays on its card */
 .status { min-height: 1.5em; text-align: center; }
 .chat { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s3); padding-top: var(--s3); }
 .chat li { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
@@ -542,6 +543,10 @@ dialog.celebrate[open] { display: flex; flex-direction: column; gap: var(--s4); 
 }
 .done-card .row-title { font-size: var(--type-28); }
 .done-card .figures { margin-top: var(--s4); border-bottom: 0; padding-bottom: 0; }
+/* After a message: look for the answer later. */
+.after { display: grid; gap: var(--s2); text-align: center; }
+.after-title { font-weight: var(--bold); }
+.after-line { color: var(--ink-soft); font-size: var(--type-14); }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } }
 
 /* A finished step: a ring and two words, out of the way in a second and a half. */
