@@ -3,19 +3,21 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=42';
-import * as store from './store.js?v=42';
-import { mailtoFor } from './core.js?v=42';
-import { aiState, helpWith } from './ai.js?v=42';
-import { openAccount } from './account.js?v=42';
-import { careBox, inCrisis } from './care.js?v=42';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=42';
-import { base64, canRecord, listen } from './listen.js?v=42';
-import { alsoUndo, finishTask } from './celebration.js?v=42';
-import { keepTask } from './capture.js?v=42';
-import { pushState } from './push.js?v=42';
-import { sayTime } from './when.js?v=42';
-import { allowSleep, keepAwake } from './wakelock.js?v=42';
+import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=43';
+import * as store from './store.js?v=43';
+import { mailtoFor } from './core.js?v=43';
+import { aiState, helpWith } from './ai.js?v=43';
+import { openAccount } from './account.js?v=43';
+import { careBox, inCrisis } from './care.js?v=43';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=43';
+import { base64, canRecord, listen } from './listen.js?v=43';
+import { alsoUndo, finishTask } from './celebration.js?v=43';
+import { keepTask } from './capture.js?v=43';
+import { pushState } from './push.js?v=43';
+import { sayTime } from './when.js?v=43';
+import { allowSleep, keepAwake } from './wakelock.js?v=43';
+import { askFirst } from './chain.js?v=43';
+import { reopenTimer, timerView } from './focus.js?v=43';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one
@@ -100,10 +102,10 @@ function draw(messages, pending) {
   items[latest]?.classList.add('latest');
   const box = items[latest]?.querySelector('.draft');
   if (box) {
-    const done = el('button', 'secondary', 'Mark task done');
-    done.type = 'button';
-    done.addEventListener('click', markDone);
-    box.append(done);
+    const task = store.findTask(taskId);
+    const more = task && !askFirst(task);
+    if (more) box.append(tap('secondary', 'Done, next step', nextStep));
+    box.append(tap(more ? 'link' : 'secondary', 'Mark task done', markDone));
   }
   if (pending) {
     const item = el('li', 'ai');
@@ -176,6 +178,18 @@ function markDone() {
     finishTask(task);
   }
   if (sent) offerCheckBack(task);
+}
+
+// The draft did this step: tick it where they came from, and the next one is waiting there.
+function nextStep() {
+  const task = store.findTask(taskId);
+  if (!task || !['open', 'parked'].includes(task.status)) return;
+  hush();
+  talking = false;
+  if (cameFrom === 'focus' && timerView()) { reopenTimer(); $('step-done').click(); return; }
+  store.makeCurrent(task);
+  show('now');
+  $('done-home').click();
 }
 
 // ---------- After a message: look for the answer ----------

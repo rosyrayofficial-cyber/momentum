@@ -1,15 +1,14 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=42';
-import * as store from './store.js?v=42';
-import { setUpNow } from './now.js?v=42';
-import { setUpFinish } from './finish.js?v=42';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=42';
-import { recoverTold, setUpTell } from './tell.js?v=42';
-import { startSync } from './sync.js?v=42';
-import { setUpUndo } from './undo.js?v=42';
-import { setUpReminders } from './reminders.js?v=42';
-import { refreshPush } from './push.js?v=42';
+import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=43';
+import * as store from './store.js?v=43';
+import { setUpNow } from './now.js?v=43';
+import { setUpFinish } from './finish.js?v=43';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=43';
+import { recoverTold, setUpTell } from './tell.js?v=43';
+import { setUpUndo } from './undo.js?v=43';
+import { refreshPush } from './push.js?v=43';
+import { freshStart } from './lazy.js?v=43';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -19,7 +18,6 @@ setUpNow();
 setUpFinish();
 setUpFocus();
 setUpTell();
-setUpReminders();
 setUpUndo();
 
 const cantSave = () => note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', "Couldn’t save on this phone. Try again.");
@@ -52,7 +50,7 @@ let loaded = false;
 try {
   const first = await Promise.race([loading, new Promise((resolve) => setTimeout(resolve, 3000, tooSlow))]);
   if (first === tooSlow) {
-    loading.then(() => { tidy(); pickUp(); refresh(); }, cantSave);
+    loading.then(() => { tidy(); pickUp(); refresh(); freshStart(); }, cantSave);
     setTimeout(() => note('card-note', 'Still opening your tasks. If nothing appears, close the app and open it again.'));
   } else {
     loaded = true;
@@ -67,10 +65,11 @@ const timing = pickUp();
 if (timing) { /* back on the clock */ }
 else if (loaded && introDue()) {
   // Fetched only for someone new. If it can't be, Home works without it.
-  await import('./intro.js?v=42').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
+  await import('./intro.js?v=43').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
     () => show('now', { moveFocus: false }));
 } else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
+if (loaded) freshStart();
 
 // A tapped reminder opens its task. It may still be on its way from the account.
 let wanted = new URLSearchParams(location.search).get('task');
@@ -99,8 +98,9 @@ document.addEventListener('visibilitychange', () => {
   refresh();
 });
 
+// Syncing starts once the screen is up: whatever was saved before then goes with the first round.
 let warned = false;
-startSync({
+import('./sync.js?v=43').then(({ startSync }) => startSync({
   changed: () => { refresh(); openWanted(); },
   state(state, waiting) {
     if (screenName() === 'settings') refresh();
@@ -113,7 +113,7 @@ startSync({
       note(NOTE_ON_SCREEN[screenName()] ?? 'card-note', 'Couldn’t save. It’s on this phone and will sync when you’re online.');
     }
   },
-});
+}), () => {});
 
 keepUpToDate();
 refreshPush();

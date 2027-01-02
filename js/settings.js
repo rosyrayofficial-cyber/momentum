@@ -1,19 +1,18 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, note, openSheet, setParent, show } from './ui.js?v=42';
-import * as store from './store.js?v=42';
-import * as cloud from './cloud.js?v=42';
-import { dropUndo } from './undo.js?v=42';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=42';
-import { syncStatus } from './core.js?v=42';
-import { forgetTyped, renderAccount } from './account.js?v=42';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=42';
-import { showInstall } from './install.js?v=42';
-import { renderReminders } from './reminders.js?v=42';
-import { turnOff } from './push.js?v=42';
-import { VERSION } from './version.js?v=42';
-import { SESSION_MINUTES } from './timer.js?v=42';
-import { paintWeekCard } from './week.js?v=42';
+import { $, calm, closeSheet, defineScreen, el, note, openSheet, setParent, show } from './ui.js?v=43';
+import * as store from './store.js?v=43';
+import * as cloud from './cloud.js?v=43';
+import { dropUndo } from './undo.js?v=43';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=43';
+import { syncStatus } from './core.js?v=43';
+import { forgetTyped, renderAccount } from './account.js?v=43';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=43';
+import { showInstall } from './install.js?v=43';
+import { renderReminders } from './reminders.js?v=43';
+import { turnOff } from './push.js?v=43';
+import { VERSION } from './version.js?v=43';
+import { paintWeekCard } from './week.js?v=43';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
 const ON_AT_FIRST = { spoken: true, calm: false, streak: true };
@@ -30,7 +29,7 @@ function render() {
   renderAccount();
   renderReminders();
   $('sync-line').textContent = cloud.account() ? syncStatus(syncInfo()) : '';
-  const minutes = store.prefs.get('minutes', SESSION_MINUTES);
+  const minutes = store.prefs.get('minutes', 0);
   for (const radio of document.querySelectorAll('[name="length"]')) radio.checked = Number(radio.value) === minutes;
   const sound = soundSettings();
   for (const id of SOUND_SWITCHES) $(id).checked = sound[id];

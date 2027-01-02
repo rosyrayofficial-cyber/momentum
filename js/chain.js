@@ -1,10 +1,10 @@
 // The step chain: when one tiny step is done, the next one is already waiting.
 // Finished steps are kept on the task as ticked steps, so they sync like any other step.
 
-import * as store from './store.js?v=42';
-import { aiState, suggest } from './ai.js?v=42';
-import { chainFor } from './steps.js?v=42';
-import { previousOf } from './core.js?v=42';
+import * as store from './store.js?v=43';
+import { aiState, suggest } from './ai.js?v=43';
+import { chainFor } from './steps.js?v=43';
+import { previousOf } from './core.js?v=43';
 
 const KEEP = 20;                 // finished steps kept on a task
 const LONGEST_WAIT = 4000;
@@ -33,12 +33,23 @@ export function lastOfOwn(task) {
 // The AI can always think of one more thing to do, so it is asked only after the person says there is.
 export function askFirst(task) {
   if (task.frozen_step || (store.openSubstep(task) && !lastOfOwn(task))) return false;
-  return lastOfOwn(task) || store.stepOf(task) === store.FINISH_STEP || aiState() === 'ready' || !position(task);
+  if (lastOfOwn(task) || store.stepOf(task) === store.FINISH_STEP) return true;
+  // No plan of its own: the stored steps for this kind of task are the road, asked about at its end.
+  const chain = chainFor(task.title);
+  const at = chain.indexOf(store.stepOf(task));
+  return at < 0 || at === chain.length - 1;
+}
+
+// A task with no plan of its own, with stored steps still ahead of it.
+function onRoad(task) {
+  const chain = chainFor(task.title);
+  const at = chain.indexOf(store.stepOf(task));
+  return !store.openSubstep(task) && at >= 0 && at < chain.length - 1;
 }
 
 // Asks for the following step while this one is being done, so there's no wait.
 export function prepare(task) {
-  if (planned(task) || lastOfOwn(task) || store.stepOf(task) === store.FINISH_STEP || aiState() !== 'ready' || ready?.key === keyOf(task)) return;
+  if (onRoad(task) || planned(task) || lastOfOwn(task) || store.stepOf(task) === store.FINISH_STEP || aiState() !== 'ready' || ready?.key === keyOf(task)) return;
   const done = [...finished(task).map((step) => step.text), store.stepOf(task)].slice(-10);
   ready = { key: keyOf(task), answer: suggest(task.title, '', done).then((data) => (data.step ? data : null)) };
 }

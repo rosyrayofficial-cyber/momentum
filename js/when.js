@@ -1,7 +1,7 @@
 // Reading a time out of plain words, English or Dutch: "call mum at 5", "in 20 minutes",
 // "herinner me morgen om 9 aan de was". All on the phone, so it works without the AI.
 
-import { splitTasks, VERBS } from './tasklist.js?v=42';
+import { splitTasks, VERBS } from './tasklist.js?v=43';
 
 const DAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
 const NUMBERS = { a: 1, an: 1, een: 1, one: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vijf: 5, ten: 10, tien: 10, fifteen: 15, vijftien: 15, twenty: 20, twintig: 20, thirty: 30, dertig: 30 };
@@ -328,3 +328,7 @@ export function sayTime(value, now = new Date()) {
   const date = new Date(value);
   return `${sayDay(date, now)} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
+
+// "Due Fri" and "Every Mon", for the cards. '' when there is neither.
+export const dueLine = (task) => [task.deadline && sayDue(task.deadline), task.repeat_rule && sayRepeat(task.repeat_rule, task.remind_at ?? task.deadline)]
+  .filter(Boolean).join(', ');

@@ -1,17 +1,16 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=42';
-import * as store from './store.js?v=42';
-import { aiState, talk } from './ai.js?v=42';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=42';
-import { readTasks, sayDay, sayTime } from './when.js?v=42';
-import { restsUntilDue } from './core.js?v=42';
-import { pushState } from './push.js?v=42';
-import { offerReminders } from './reminders.js?v=42';
-import { openVoice } from './lazy.js?v=42';
-import { careBox, inCrisis } from './care.js?v=42';
-import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=42';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=43';
+import * as store from './store.js?v=43';
+import { aiState, talk } from './ai.js?v=43';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=43';
+import { readTasks, sayDay, sayTime } from './when.js?v=43';
+import { restsUntilDue } from './core.js?v=43';
+import { pushState } from './push.js?v=43';
+import { offerReminders, openVoice } from './lazy.js?v=43';
+import { careBox, inCrisis } from './care.js?v=43';
+import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=43';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -24,6 +23,7 @@ let busy = false;
 export const isAdvice = (text) => text.length > LONG;
 export const reply = (where) => (answer && answer.where === where && Date.now() - answer.at < (isAdvice(answer.text) ? READING : FRESH) ? answer.text : '');
 export const forgetReply = () => { answer = null; };
+export const say = (where, text) => respond(where, text);
 
 function respond(where, text) {
   answer = { where, text, at: Date.now() };
@@ -133,7 +133,7 @@ async function send(form, text) {
   let said = '';
   let undone = false;
   if (late) {
-    Promise.all([asked, import('./late.js?v=42')]).then(([answer, { upgrade }]) => {
+    Promise.all([asked, import('./late.js?v=43')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
       if (undone) return;                           // taken back: the late plan must not return any of it
       const next = upgrade(added, answer, text);

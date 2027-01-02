@@ -2,12 +2,12 @@
 // invoice", "what did I finish this week?". All of it happens on the phone: the list is never sent
 // anywhere.
 
-import * as store from './store.js?v=42';
-import { findTime, sayDue, sayTime } from './when.js?v=42';
-import { dayStart } from './days.js?v=42';
-import { monday, today } from './streak.js?v=42';
-import { finishTask } from './celebration.js?v=42';
-import { offerUndo } from './undo.js?v=42';
+import * as store from './store.js?v=43';
+import { findTime, sayDue, sayTime } from './when.js?v=43';
+import { dayStart } from './days.js?v=43';
+import { monday, today } from './streak.js?v=43';
+import { finishTask } from './celebration.js?v=43';
+import { offerUndo } from './undo.js?v=43';
 
 const THE = String.raw`(?:the\s+|my\s+|de\s+|het\s+|mijn\s+)?`;
 // Only with "one", "task" or "from my list": "remove old photos" is something to do.

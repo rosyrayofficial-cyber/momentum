@@ -1,17 +1,17 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out. It can be paused,
 // or put away: it keeps running, with its ring on Home. Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, el, note, openSheetId, screenName, show, whenBackDuringFocus } from './ui.js?v=42';
-import { finishTask } from './celebration.js?v=42';
-import { badge } from './icons.js?v=42';
-import * as store from './store.js?v=42';
-import { SESSION_MINUTES, clockText, endTime, endsAt, leftText, minutesSpent, msLeft } from './timer.js?v=42';
-import { allowSleep, keepAwake } from './wakelock.js?v=42';
-import { celebrateStep, clearCelebration, openHelp, pulse, signalEnd, signalStart, unlockSound } from './lazy.js?v=42';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=42';
-import { dropUndo, offerUndo } from './undo.js?v=42';
-import { aiState } from './ai.js?v=42';
-import { askFinished } from './finish.js?v=42';
+import { $, announce, closeSheet, defineScreen, el, note, openSheetId, screenName, show, whenBackDuringFocus } from './ui.js?v=43';
+import { finishTask } from './celebration.js?v=43';
+import { badge } from './icons.js?v=43';
+import * as store from './store.js?v=43';
+import { SESSION_MINUTES, clockText, endTime, endsAt, leftText, minutesSpent, msLeft } from './timer.js?v=43';
+import { allowSleep, keepAwake } from './wakelock.js?v=43';
+import { celebrateStep, clearCelebration, openHelp, pulse, signalEnd, signalStart, unlockSound } from './lazy.js?v=43';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=43';
+import { dropUndo, offerUndo } from './undo.js?v=43';
+import { aiState } from './ai.js?v=43';
+import { askFinished } from './finish.js?v=43';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -49,15 +49,30 @@ function carryOn() {
 
 // ---------- What Home shows ----------
 
+// The ring is full at the start of each step, however long the whole sitting has been.
+const share = (left) => {
+  const ring = store.prefs.get('ring');
+  return Math.min(1, left / ((ring?.id === session.id ? ring.minutes : session.planned_minutes) * 60_000));
+};
+
 export function timerView() {
   if (!session) return null;
   const left = leftNow();
-  return { left, paused: Boolean(held()), fraction: Math.min(1, left / (session.planned_minutes * 60_000)) };
+  return { left, paused: Boolean(held()), fraction: share(left) };
+}
+
+// Atlas's own guess for a step it planned, otherwise five minutes. A length picked under You wins.
+export function minutesFor(task) {
+  if (task.frozen_step) return 2;
+  const picked = store.prefs.get('minutes', 0);
+  if (picked) return picked;
+  const guess = store.openSubstep(task)?.minutes;
+  return guess ? Math.min(25, Math.max(2, guess)) : SESSION_MINUTES;
 }
 export const whenTimerChanges = (callback) => { onChange = callback; };
 export const reopenTimer = () => { if (session) resumeFocus(session); };
 
-export function startFocus(task, minutes = task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES)) {
+export function startFocus(task, minutes = minutesFor(task)) {
   // Already on this step: back to it, not a new one.
   if (session?.task_id === task.id && session.step === store.stepOf(task)) {
     resumeFocus(session);
@@ -182,6 +197,7 @@ function render() {
   $('focus-icon').replaceChildren(...(task ? [badge(task, true)] : []));
   $('help-focus').hidden = !task || aiState() === 'none';
   $('keep-going').hidden = !timeUp;
+  $('focus-end').hidden = !timeUp || !task;
 }
 
 async function stepDone() {
@@ -213,19 +229,28 @@ async function advance(mine, task, asked = false) {
   }
   const { step: before, outcome } = mine;
   const was = progressOf(task).done;
+  const warm = task.frozen_step;
   const undo = next.apply();
+  const { started_at, planned_minutes } = mine;
+  const ring = store.prefs.get('ring');
   store.updateSession(mine, { step: store.stepOf(task), outcome: 'progressed' });      // real work, however it ends
+  carryOn();
+  freshRing(minutesFor(task), Math.round);
   render();
+  tick();
   if (screenName() !== 'focus') return;               // put away meanwhile
   const heading = $('focus-step');
   heading.classList.remove('rise');
   void heading.offsetWidth;                            // starts the slide again
   heading.classList.add('rise');
-  note('focus-note', '');
+  note('focus-note', warm ? 'You’re in. Now this one.' : '');
   announce(`Next step: ${heading.textContent}`);
   offerUndo(`Done: ${before}`, 6, () => {
     undo();
-    store.updateSession(mine, { step: before, outcome });
+    store.updateSession(mine, { step: before, outcome, started_at, planned_minutes });
+    store.prefs.set('ring', ring);
+    timeUp = false;
+    tick();
   });
   // Last, so the ring starts from where the timer now is.
   celebrateStep({ ...progressOf(task), was, at: document.querySelector('.dial'), counted: Boolean(position(task)) });
@@ -249,7 +274,7 @@ function tick() {
   // Finished or deleted while it was put away.
   if (screenName() !== 'focus' && (!task || task.status === 'done')) { finish(); return; }
   const left = leftNow();
-  $('ring-left').style.strokeDashoffset = (1 - Math.min(1, left / (session.planned_minutes * 60_000))).toFixed(4);
+  $('ring-left').style.strokeDashoffset = (1 - share(left)).toFixed(4);
   $('ring-left').style.opacity = left > 0 ? 1 : 0;
   paintDial(left);
   $('pause-words').textContent = held() ? 'Resume' : 'Pause';
@@ -270,16 +295,21 @@ function tick() {
   else note('card-note', 'Time’s up. Done?');
 }
 
-function keepGoing() {
-  // The same session with more time. Time spent away from the app isn't counted.
-  const used = Math.floor(minutesSpent(session, endTime(session)));
+// The same sitting with more time on a full ring. Time spent away from the app isn't counted.
+function freshRing(minutes, round = Math.floor) {
+  const used = round(minutesSpent(session, endTime(session)));
   store.updateSession(session, {
     started_at: new Date(Date.now() - used * 60_000).toISOString(),
-    planned_minutes: used + MORE_MINUTES,
+    planned_minutes: used + minutes,
     seen_end: false,
   });
-  unlockSound();
+  store.prefs.set('ring', { id: session.id, minutes });
   timeUp = false;
+}
+
+function keepGoing() {
+  freshRing(MORE_MINUTES);
+  unlockSound();
   resumeFocus(session);
 }
 

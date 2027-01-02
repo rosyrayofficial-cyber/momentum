@@ -20,45 +20,46 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/tokens.css?v=42">
-  <link rel="stylesheet" href="css/app.css?v=42">
-  <link rel="modulepreload" href="js/store.js?v=42">
-  <link rel="modulepreload" href="js/config.js?v=42">
-  <link rel="modulepreload" href="js/cloud.js?v=42">
-  <link rel="modulepreload" href="js/sync.js?v=42">
-  <link rel="modulepreload" href="js/account.js?v=42">
-  <link rel="modulepreload" href="js/ai.js?v=42">
-  <link rel="modulepreload" href="js/days.js?v=42">
-  <link rel="modulepreload" href="js/sound.js?v=42">
-  <link rel="modulepreload" href="js/celebration.js?v=42">
-  <link rel="modulepreload" href="js/db.js?v=42">
-  <link rel="modulepreload" href="js/steps.js?v=42">
-  <link rel="modulepreload" href="js/timer.js?v=42">
-  <link rel="modulepreload" href="js/ui.js?v=42">
-  <link rel="modulepreload" href="js/icons.js?v=42">
-  <link rel="modulepreload" href="js/now.js?v=42">
-  <link rel="modulepreload" href="js/focus.js?v=42">
-  <link rel="modulepreload" href="js/capture.js?v=42">
-  <link rel="modulepreload" href="js/tasks.js?v=42">
-  <link rel="modulepreload" href="js/settings.js?v=42">
-  <link rel="modulepreload" href="js/install.js?v=42">
-  <link rel="modulepreload" href="js/wakelock.js?v=42">
-  <link rel="modulepreload" href="js/version.js?v=42">
-  <link rel="modulepreload" href="js/core.js?v=42">
-  <link rel="modulepreload" href="js/undo.js?v=42">
-  <link rel="modulepreload" href="js/chain.js?v=42">
-  <link rel="modulepreload" href="js/care.js?v=42">
-  <link rel="modulepreload" href="js/tasklist.js?v=42">
-  <link rel="modulepreload" href="js/voice.js?v=42">
-  <link rel="modulepreload" href="js/week.js?v=42">
-  <link rel="modulepreload" href="js/listen.js?v=42">
-  <link rel="modulepreload" href="js/help.js?v=42">
-  <link rel="modulepreload" href="js/tell.js?v=42">
-  <link rel="modulepreload" href="js/when.js?v=42">
-  <link rel="modulepreload" href="js/push.js?v=42">
-  <link rel="modulepreload" href="js/reminders.js?v=42">
-  <script src="js/boot.js?v=42"></script>
-  <script type="module" src="js/app.js?v=42"></script>
+  <link rel="stylesheet" href="css/tokens.css?v=43">
+  <link rel="stylesheet" href="css/app.css?v=43">
+  <link rel="modulepreload" href="js/store.js?v=43">
+  <link rel="modulepreload" href="js/config.js?v=43">
+  <link rel="modulepreload" href="js/cloud.js?v=43">
+  <link rel="modulepreload" href="js/sync.js?v=43">
+  <link rel="modulepreload" href="js/account.js?v=43">
+  <link rel="modulepreload" href="js/ai.js?v=43">
+  <link rel="modulepreload" href="js/days.js?v=43">
+  <link rel="modulepreload" href="js/sound.js?v=43">
+  <link rel="modulepreload" href="js/celebration.js?v=43">
+  <link rel="modulepreload" href="js/db.js?v=43">
+  <link rel="modulepreload" href="js/steps.js?v=43">
+  <link rel="modulepreload" href="js/timer.js?v=43">
+  <link rel="modulepreload" href="js/ui.js?v=43">
+  <link rel="modulepreload" href="js/coach.js?v=43">
+  <link rel="modulepreload" href="js/icons.js?v=43">
+  <link rel="modulepreload" href="js/now.js?v=43">
+  <link rel="modulepreload" href="js/focus.js?v=43">
+  <link rel="modulepreload" href="js/capture.js?v=43">
+  <link rel="modulepreload" href="js/tasks.js?v=43">
+  <link rel="modulepreload" href="js/settings.js?v=43">
+  <link rel="modulepreload" href="js/install.js?v=43">
+  <link rel="modulepreload" href="js/wakelock.js?v=43">
+  <link rel="modulepreload" href="js/version.js?v=43">
+  <link rel="modulepreload" href="js/core.js?v=43">
+  <link rel="modulepreload" href="js/undo.js?v=43">
+  <link rel="modulepreload" href="js/chain.js?v=43">
+  <link rel="modulepreload" href="js/care.js?v=43">
+  <link rel="modulepreload" href="js/tasklist.js?v=43">
+  <link rel="modulepreload" href="js/voice.js?v=43">
+  <link rel="modulepreload" href="js/week.js?v=43">
+  <link rel="modulepreload" href="js/listen.js?v=43">
+  <link rel="modulepreload" href="js/help.js?v=43">
+  <link rel="modulepreload" href="js/tell.js?v=43">
+  <link rel="modulepreload" href="js/when.js?v=43">
+  <link rel="modulepreload" href="js/push.js?v=43">
+  <link rel="modulepreload" href="js/reminders.js?v=43">
+  <script src="js/boot.js?v=43"></script>
+  <script type="module" src="js/app.js?v=43"></script>
 </head>
 <body>
 <div id="boot" class="boot">
@@ -200,6 +201,7 @@
     <div class="card intro-card">
       <p class="label">Task</p>
       <p id="intro-task" class="task-line start"></p>
+      <p id="intro-also" class="muted small" hidden></p>
       <p class="label">Next step</p>
       <p id="intro-step" class="intro-step"></p>
       <button id="intro-smaller" type="button">Make it smaller</button>
@@ -220,7 +222,7 @@
   <div class="home-body">
     <p id="atlas-line" class="says" role="status"></p>
     <div id="card-filled" class="hero">
-      <p id="card-count" class="count"></p>
+      <p class="count"><span id="card-count"></span><span id="card-guess"></span></p>
       <h1 id="card-step" class="headline" tabindex="-1"></h1>
       <p id="card-bar" class="bar" aria-hidden="true"></p>
       <div id="card-for" class="step-tools">
@@ -256,6 +258,7 @@
   <div class="actions">
     <div id="card-undo" class="undo" hidden>
       <p class="undo-text" role="status"></p>
+      <button id="when-later" class="small" type="button" data-extra hidden>When?</button>
       <button class="small" type="button">Undo</button>
     </div>
     <div id="now-care" class="offer" role="alert" hidden></div>
@@ -294,6 +297,7 @@
       <p class="undo-text" role="status"></p>
       <button class="small" type="button">Undo</button>
     </div>
+    <p id="focus-end" class="end" hidden>Done, or 5 more?</p>
     <button id="keep-going" class="secondary" type="button" hidden>5 more minutes</button>
     <div class="controls">
       <button id="pause-timer" class="control" type="button"><span class="dot"><svg class="icon" aria-hidden="true"><use id="pause-icon" href="#i-pause"/></svg></span><span id="pause-words">Pause</span></button>
@@ -410,6 +414,7 @@
     <section class="card" aria-labelledby="length-heading">
       <h2 id="length-heading">Timer length</h2>
       <div class="choices" role="radiogroup" aria-labelledby="length-heading">
+        <label><input type="radio" name="length" value="0"><span>Fit step</span></label>
         <label><input type="radio" name="length" value="5"><span>5 min</span></label>
         <label><input type="radio" name="length" value="10"><span>10 min</span></label>
         <label><input type="radio" name="length" value="25"><span>25 min</span></label>
@@ -580,6 +585,33 @@
       <button class="primary" type="submit">Set reminder</button>
     </form>
     <button id="time-remove" class="secondary" type="button">Remove reminder</button>
+  </div>
+</dialog>
+
+<dialog id="sheet-stuck" class="sheet" aria-labelledby="stuck-heading">
+  <div class="sheet-top">
+    <h2 id="stuck-heading">What’s in the way?</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <p id="stuck-task" class="muted"></p>
+  <div class="stack">
+    <button id="stuck-help" class="secondary" type="button">Don’t know how</button>
+    <button id="stuck-want" class="secondary" type="button">Don’t want to</button>
+    <button id="stuck-today" class="secondary" type="button">Not today</button>
+    <button id="stuck-drop" class="secondary" type="button">Not needed</button>
+    <button id="stuck-back" class="link" type="button">Back to the full step</button>
+  </div>
+</dialog>
+
+<dialog id="sheet-fresh" class="sheet" aria-labelledby="fresh-heading">
+  <div class="sheet-top">
+    <h2 id="fresh-heading">Fresh start.</h2>
+    <button class="icon-button" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <p class="lead">What matters now?</p>
+  <div class="stack">
+    <ul id="fresh-list" class="pick"></ul>
+    <button id="fresh-clear" class="secondary" type="button">Clear old dates</button>
   </div>
 </dialog>
 

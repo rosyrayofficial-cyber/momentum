@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=42';
-import * as store from './store.js?v=42';
-import { openAccount } from './lazy.js?v=42';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=42';
-import { sayDue, sayRepeat, sayTime } from './when.js?v=42';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=43';
+import * as store from './store.js?v=43';
+import { openAccount } from './lazy.js?v=43';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=43';
+import { dueLine, sayTime } from './when.js?v=43';
 
 const WHY = {
   off: 'I’ll message you at the times you set, even when Atlas is closed.',
@@ -41,13 +41,12 @@ export const reminderLine = (task) => {
 // True when a time was set and this phone will get no message for it.
 export const remindersMissing = (tasks) => !['on', 'none'].includes(pushState()) && tasks.some(reminderTime);
 
-// "Due Fri" and "Every Mon", for the cards. '' when there is neither.
-export const dueLine = (task) => [task.deadline && sayDue(task.deadline), task.repeat_rule && sayRepeat(task.repeat_rule, task.remind_at ?? task.deadline)]
-  .filter(Boolean).join(', ');
+export { dueLine };
 
 // ---------- Setting a time by hand ----------
 
 let timing = null;              // the task the time sheet is about
+let chosen = null;              // what else to do with the time that was picked
 
 const TONIGHT = 20;
 const two = (n) => String(n).padStart(2, '0');
@@ -59,8 +58,10 @@ const QUICK = {
   tomorrow: () => at(1, 9),
 };
 
-export function openTimeSheet(task) {
+export function openTimeSheet(task, heading = 'Remind me', then = null) {
   timing = task.id;
+  chosen = then;
+  $('time-heading').textContent = heading;
   const set = Date.parse(task.remind_at) > Date.now();
   $('time-task').textContent = task.title;
   $('time-remove').hidden = !set;
@@ -81,6 +82,7 @@ function setTime(date) {
   const line = date ? `Reminder ${sayTime(date)}.` : 'Reminder removed.';
   note('tasks-note', line);
   announce(line);
+  chosen?.(date);
   document.querySelector(`#open-list li[data-task="${task.id}"] .task-open`)?.focus({ preventScroll: true });
   if (date) openReminders();       // says what is still missing, if the phone won't get it
 }

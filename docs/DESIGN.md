@@ -35,6 +35,9 @@ preview.
 ## The timer
 
 - The ring empties, the time shows as minutes and seconds, and it is read out in words.
+- The time is Atlas's guess for the step (2 to 25 minutes; 5 when there is none), shown on Home as
+  "about 10 min". Every next step starts a full ring. A length picked under You wins; "Fit step" is
+  the setting to start with. At the end: "Done, or 5 more?".
 - Three round buttons and no more: **Pause**, **Done** (the big one, does the step) and **Help me**.
   A whole task is ticked off on Tasks; that ends its timer.
 - The arrow at the top puts it away and **it keeps running**: its ring and time stay on the button on
@@ -42,10 +45,25 @@ preview.
 - The phone's Back does the same as the arrow. Done, Not now and Make it smaller end it for that
   step.
 
+## Stuck, later and behind
+
+- **Make today finite:** the count under "Up today" is out of three, or more only when more is timed,
+  due or picked. After three: "That's today. Stop, or pull one forward." Things due a week or more
+  ahead wait, unless picked or started.
+- **Not now** offers **When?** beside Undo, which opens the time sheet as "When, then?".
+- At the smallest step the button reads **Still stuck?** and asks what is in the way: Don't know how
+  (help chat), Don't want to (two minutes, then stop), Not today (a time), Not needed (delete, with
+  Undo). After a warm-up step: "You're in. Now this one."
+- **Fresh start:** once, after three days or more away with three or more due dates gone by: "What
+  matters now?", three tasks, and **Clear old dates** with Undo. Reminders and repeats stay.
+- Under a draft in the help chat: **Done, next step**, and a quieter Mark task done.
+- Never: points, badges, streak-loss warnings or more nudges.
+
 ## First visit
 
 - The first page is Home's night sky with Atlas's light and an example that plays itself. Skip is a
   small button, not a sentence.
+- Dates and times are read from what is typed there, and two things become two tasks.
 - "What's First?" has a picture on each example, and a microphone that works **once** without an
   account (the server also caps it per connection and per day).
 

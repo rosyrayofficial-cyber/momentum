@@ -1,7 +1,7 @@
 // Sound and vibration. Everything they signal is also shown on screen, so nothing is lost
 // without them. The sounds are the app's own, made by tools/sounds.py.
 
-import { prefs } from './store.js?v=42';
+import { prefs } from './store.js?v=43';
 
 export const soundSettings = () => ({
   // On unless someone had already switched the old start and end sounds off.

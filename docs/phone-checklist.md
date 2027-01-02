@@ -4,12 +4,17 @@ None of these have been run on a real phone. The browser tests cover most of the
 iOS behaves. Tick what works and write down what doesn't.
 
 **First, get the new version:** open the app, wait about ten seconds, switch to another app and back.
-**Profile → Your data** should say **Version 27** at the bottom. The home-screen icon stays the old
+**Profile → Your data** should say **Version 43** at the bottom. The home-screen icon stays the old
 one. Removing and adding the app again shows the new icon, but it deletes the tasks saved on the
 phone, so sign in or export first.
 
 ## New in this version
 
+- [ ] **Timer fits the step.** Home says "about … min"; Start uses that time; Done gives a full ring.
+- [ ] **Not now, then When?** Pick a time; Atlas says when it comes back.
+- [ ] **Still stuck?** Tap Make it smaller until it says so. Try "Don't want to".
+- [ ] **Help.** Under a draft, "Done, next step" moves one step, not the whole task.
+- [ ] **Fresh start.** Only after three days away with old due dates.
 - [ ] **Top of the screen.** Words near the clock are sharp on every screen.
 - [ ] **First visit** (Profile → Your data → Start over, or a fresh browser): three screens, one
       task, its first step. On the third, tap the microphone, say a task, tap again: the words

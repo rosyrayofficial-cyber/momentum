@@ -1,17 +1,17 @@
 // The first visit: two screens on what it does, then one real task and its first step.
 // Every way out is remembered, so it shows once.
 
-import { $, defineScreen, el, needWords, screenName, setTone, show, whenBackOnIntro, whenLeft } from './ui.js?v=42';
-import { badge } from './icons.js?v=42';
-import { isSetUp, tryVoice } from './cloud.js?v=42';
-import { base64, canRecord, listen } from './listen.js?v=42';
-import * as store from './store.js?v=42';
-import { SESSION_MINUTES } from './timer.js?v=42';
-import { keepTask } from './capture.js?v=42';
-import { atSmallest, makeSmaller } from './now.js?v=42';
-import { startFocus } from './focus.js?v=42';
-import { openAccount } from './account.js?v=42';
-import { clearCare, inCrisis, showCare } from './care.js?v=42';
+import { $, defineScreen, el, needWords, screenName, setTone, show, whenBackOnIntro, whenLeft } from './ui.js?v=43';
+import { badge } from './icons.js?v=43';
+import { isSetUp, tryVoice } from './cloud.js?v=43';
+import { base64, canRecord, listen } from './listen.js?v=43';
+import * as store from './store.js?v=43';
+import { keepTask, listed } from './capture.js?v=43';
+import { sayTime } from './when.js?v=43';
+import { atSmallest, makeSmaller } from './now.js?v=43';
+import { minutesFor, startFocus } from './focus.js?v=43';
+import { openAccount } from './account.js?v=43';
+import { clearCare, inCrisis, showCare } from './care.js?v=43';
 
 let page = 1;
 let task = null;
@@ -98,7 +98,7 @@ function render() {
   $('intro-task').replaceChildren(badge(task, true), el('span', '', task.title));
   $('intro-step').textContent = store.stepOf(task);
   $('intro-smaller').textContent = atSmallest(task) ? 'Back to the full step' : 'Make it smaller';
-  $('intro-start').textContent = `Start ${task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES)} minutes`;
+  $('intro-start').textContent = `Start ${minutesFor(task)} minutes`;
 }
 
 function go(to) {
@@ -117,8 +117,13 @@ function submit(event) {
   const title = $('intro-input').value.trim();
   if (!title) { needWords($('intro-input')); return; }
   if (inCrisis(title)) { showCare($('intro-form'), title); return; }
-  task = keepTask({ title }).task;
+  const read = listed(null, title);
+  const [first, ...others] = (read.length ? read : [{ title }]).map(keepTask);
+  task = first.task;
   store.makeCurrent(task);
+  const also = [first.at && `Noted for ${sayTime(first.at)}.`, others.length && `${others.length} more on your list.`].filter(Boolean).join(' ');
+  $('intro-also').textContent = also;
+  $('intro-also').hidden = !also;
   go(4);
 }
 

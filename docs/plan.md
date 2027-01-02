@@ -236,3 +236,20 @@ The owner asked for each of these. "Make it wow" and "something simpler" left th
 | Glow behind Close when talking | It fades up to the top edge |
 | "Everything is due today" | Changes the whole list, with Undo (English and Dutch) |
 | Fitting icons, picked by the AI | One of 31 pictures per task |
+
+## Release 43 (2 January 2027), from a review by a psychologist sub-agent
+
+The owner asked for a psychologist to review how everything works, and for what it said to be built.
+All seven ideas were built; the small choices inside them are Claude's:
+
+| Found | Done |
+| --- | --- |
+| A task without a plan asked "finished?" after one step | It walks the stored steps and is planned once, when signed in (one AI request, title only) |
+| The first visit didn't read dates or split two things | It does |
+| Nothing asked "when?" as a task was put off | "When?" beside Undo |
+| The timer ignored the step, and time ran over into the next one | It fits the step; a full ring each step |
+| No way out at the smallest step | "Still stuck?" |
+| "Up today" had no end | Counted out of three; then "That's today" |
+| Old dates piled up after days away | A fresh start, once |
+| Help could only finish the whole task | "Done, next step" under a draft |
+

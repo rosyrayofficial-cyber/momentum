@@ -491,10 +491,10 @@ test('AI: what you tell Atlas is saved with the suggested step, and only those w
   assert.deepEqual(await (await shrinkAs(tokenFor('ai@test.dev'), { title: 'Write the report' })).json(), { step: 'Open the file.', minutes: 2, cue: null });
 });
 
-test('AI: the next step is asked for while this one is being done, with only this task\'s steps', async () => {
+test('AI: a task with no plan walks the stored steps; the AI is asked only at the last one, with only this task\'s steps', async () => {
   const a = await phone();
   await signedIn(a, 'chain@test.dev', { create: true });
-  ai.answer = () => 500;                              // no plan: the first step is the phone's own
+  ai.answer = () => 500;                              // no plan: the steps are the phone's own
   await add(a, 'Private other task');
   await add(a, 'Write the report');
   await settled(a);
@@ -502,20 +502,20 @@ test('AI: the next step is asked for while this one is being done, with only thi
   ai.answer = () => ({ step: 'Type one heading.', minutes: 1 });
   ai.calls.length = 0;
   await a.press('#start', 'Enter');
-  await a.waitForTimeout(400);
-  assert.equal(ai.calls.length, 1);                  // ready before "Done" is tapped
-  assert.equal(ai.calls[0].sent.messages[1].content, 'Task: Write the report\nAlready done, in order:\n- Open the document and type the title.');
-  ai.answer = () => ({ step: 'Write one line.', minutes: 1 });
-  const onward = async (step) => {                    // no plan: Atlas asks before looking further
+  const walked = [], askedBy = [];
+  for (let i = 0; i < 12 && !(await a.isVisible('#finish-more')); i++) {
+    await a.waitForTimeout(400);
+    walked.push(await a.textContent('#focus-step'));
+    askedBy.push(ai.calls.length);
     await a.tap('#step-done');
-    await a.waitForSelector('#finish-more', { state: 'visible' });
     await a.waitForTimeout(400);
-    await a.tap('#finish-more');
-    await a.waitForFunction((text) => document.querySelector('#focus-step').textContent === text, step);
-    await a.waitForTimeout(400);
-  };
-  await onward('Type one heading.');
-  await onward('Write one line.');
+  }
+  assert.ok(walked.length > 1, 'more than one step before “finished?”');
+  assert.deepEqual(askedBy, walked.map((_, i) => (i === walked.length - 1 ? 1 : 0)), 'nothing asked for on the way');
+  await a.tap('#finish-more');
+  await a.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Type one heading.');
+  assert.equal(ai.calls.length, 1);
+  assert.equal(ai.calls[0].sent.messages[1].content, `Task: Write the report\nAlready done, in order:\n${walked.map((step) => `- ${step}`).join('\n')}`);
 });
 
 test('AI: the Vercel setting sends to Vercel with its own key', async () => {

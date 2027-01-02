@@ -1,13 +1,14 @@
 // "Swapped. Undo" and friends. One undo is on offer at a time. It shows in whichever bar
 // is in view: on the card, on Tasks, or in the sheet that follows a session.
 
-import { $, refresh } from './ui.js?v=42';
+import { $, refresh } from './ui.js?v=43';
 
 let offer = null;       // { restore, expire, timer, deleted }
 
 function paint(label) {
   for (const bar of document.querySelectorAll('.undo')) {
     bar.hidden = !label;
+    for (const extra of bar.querySelectorAll('[data-extra]')) extra.hidden = true;
     bar.querySelector('.undo-text').textContent = label ?? '';
   }
 }
@@ -51,6 +52,6 @@ export const dropUndo = (mine = offer) => { if (offer === mine) end('expire'); }
 
 export function setUpUndo() {
   for (const bar of document.querySelectorAll('.undo')) {
-    bar.querySelector('button').addEventListener('click', () => { end('restore'); refresh(); });
+    bar.querySelector('button:not([data-extra])').addEventListener('click', () => { end('restore'); refresh(); });
   }
 }

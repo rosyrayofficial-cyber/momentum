@@ -85,7 +85,7 @@ Stop after each part of the add-on so the owner can try it on a phone.
   is. In the real app since release 39 (2 January 2027); rules in `docs/DESIGN.md`.
 - **From Tiimo** (2 January 2027, the owner liked both): each step shows Atlas's guess ("about 2
   min"); the timer fits the step and its ring stays on Home. No full day view. The ring on Home (with
-  pause) is in the real app; the guesses are in the preview only, as they need a change to the AI.
+  pause) is in the real app, and since release 43 so are the guesses and the timer that fits them.
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 

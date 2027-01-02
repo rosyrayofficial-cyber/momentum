@@ -81,7 +81,7 @@ Verdict then: would not pay yet. What it found, and where each stands:
 | 5 | Repeats don't repeat | Done (32) |
 | 6 | Morning message picks the wrong task | Done (32) |
 | 7 | Dutch task names ungrammatical | Done (32) |
-| 8 | Steps never end for a task with no plan | Done (33): Atlas asks “finished?” first, on Home and on the timer, before looking for more steps |
+| 8 | Steps never end for a task with no plan | Done (33), corrected (43): a task with no plan now walks its stored steps and is asked “finished?” at their end, not after the first one |
 | 9 | AI open to abuse by made-up accounts | Later: needs paid accounts and confirmed email (owner) |
 | 10 | "Make it smaller" filler | Done (33): signed in, the first tap gets a smaller piece of the real step from the AI; without it, the phone’s own |
 | 11 | Atlas can't change its list when told | Done (33): “move … to Friday”, “delete …”, “I finished …” and “what did I finish?”, typed or spoken, with Undo |

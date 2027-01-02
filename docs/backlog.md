@@ -73,3 +73,8 @@ a US tax form for "Do my taxes".
 - "Investor call Wednesday at 15:00" also puts the 15:00 reminder on the preparation task, due the
   day before (reported by the critic, not re-checked).
 - Drafts are mostly blanks: the critic counted 9 to 13 for the preview's example.
+
+## From the psychologist review (release 43), not fixed
+
+- Without the AI, date words stay in the title: after "move everything to next week", a task can
+  read "… by Friday" beside a new due date.

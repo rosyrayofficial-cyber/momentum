@@ -2,27 +2,29 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=42';
-import { badge } from './icons.js?v=42';
-import { SESSION_MINUTES, clockText } from './timer.js?v=42';
-import * as store from './store.js?v=42';
-import { restsUntilDue } from './core.js?v=42';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=42';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=42';
-import { reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=42';
-import { forgetReply, isAdvice, reply } from './tell.js?v=42';
-import { celebrateStep, openHelp, openTask, paintHomeWeek } from './lazy.js?v=42';
-import { aiState, smallerPiece } from './ai.js?v=42';
-import { finishTask } from './celebration.js?v=42';
-import { askFinished } from './finish.js?v=42';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=42';
-import { dueLine } from './reminders.js?v=42';
-import { sayDay, sayTime } from './when.js?v=42';
-import { dayKey, dayStart, daysAgo } from './days.js?v=42';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=42';
+import { $, announce, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=43';
+import { badge } from './icons.js?v=43';
+import { clockText } from './timer.js?v=43';
+import * as store from './store.js?v=43';
+import { restsUntilDue } from './core.js?v=43';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=43';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=43';
+import { minutesFor, reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=43';
+import { forgetReply, isAdvice, reply, say } from './tell.js?v=43';
+import { celebrateStep, openHelp, openStuck, openTask, paintHomeWeek, planStep, whenThen } from './lazy.js?v=43';
+import { aiState, smallerPiece } from './ai.js?v=43';
+import { finishTask } from './celebration.js?v=43';
+import { askFinished } from './finish.js?v=43';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=43';
+import { dueLine, sayDay, sayTime } from './when.js?v=43';
+import { dayKey, dayStart, daysAgo } from './days.js?v=43';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=43';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-// Tasks shown in the Today card: two on a phone like the iPhone 17e, three on a taller one.
+// A day is about three things, plus whatever has to happen today.
+const ENOUGH = 3;
+const tonight = () => dayStart() + 86_400_000;
+const mustToday = (task) => task.priority > 0 || Date.parse(task.deadline) < tonight() || Date.parse(task.remind_at) < tonight();
 
 export const atSmallest = (task) => Boolean(task.frozen_step) && task.frozen_step === frozenSteps(task.title, store.usualStep(task)).at(-1);
 
@@ -54,7 +56,6 @@ export async function makeSmaller(task) {
   announce(`Smaller step: ${asClause(next)}`);
 }
 
-const minutesFor = (task) => (task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES));
 export const startLabel = (task) => `Start ${minutesFor(task)}-minute timer`;
 
 // Nothing was done for three days or more, after something was.
@@ -72,6 +73,7 @@ function says(task) {
   if (store.waitsForLater(task)) return task.remind_at ? `Nothing until ${sayTime(task.remind_at)}.` : 'Nothing due today. Get ahead.';
   if (task.frozen_step) return atSmallest(task) ? 'Smallest move.' : 'Smaller.';
   if (away()) return 'Good to see you. Start with this one.';
+  if (store.finishedSince(dayStart()).length >= ENOUGH && !mustToday(task)) return 'That’s today. Stop, or pull one forward.';
   const done = doneByDay().get(dayKey(today()));
   if (done) return `Next. ${done} ${done === 1 ? 'step' : 'steps'} done.`;
   return ['Today’s one', dueWords(task)].filter(Boolean).join(', ');
@@ -112,6 +114,8 @@ function paintStep(task, line) {
   const known = position(task);
   const { done, total } = progressOf(task);
   $('card-count').textContent = known || (done ? `Step ${done + 1}` : '');
+  const guess = !task.frozen_step && store.openSubstep(task)?.minutes;
+  $('card-guess').textContent = guess ? `about ${guess} min` : '';
   const due = dueLine(task);
   $('card-due').textContent = line.startsWith('Today’s one') ? '' : due;       // once is enough
   $('card-open').hidden = $('card-about').hidden && !$('card-due').textContent;
@@ -122,7 +126,8 @@ function paintStep(task, line) {
   paintTimer(task);
   $('help-now').hidden = aiState() === 'none';
   $('later').hidden = store.openTasks().filter((other) => !restsUntilDue(other)).length < 2;
-  $('frozen').textContent = atSmallest(task) ? 'Back to the full step' : 'Make it smaller';
+  $('frozen').textContent = atSmallest(task) ? 'Still stuck?' : 'Make it smaller';
+  planStep(task);
 }
 
 // While a timer runs, its ring is on the button, with the time left. A tap brings it back.
@@ -156,10 +161,9 @@ function paintEmpty() {
 
 // ---------- Today ----------
 
-const forToday = (task) => {
-  const end = dayStart() + 86_400_000;
-  return !(Date.parse(task.remind_at) >= end) && !(task.repeat_rule && Date.parse(task.deadline) >= end);
-};
+const forToday = (task) => !(Date.parse(task.remind_at) >= tonight()) && !(task.repeat_rule && Date.parse(task.deadline) >= tonight())
+  // Due in weeks is not today's business, unless you picked it or started on it.
+  && (task.priority > 0 || task.substeps?.some((step) => step.done) || !(Date.parse(task.deadline) >= tonight() + 6 * 86_400_000));
 
 function clockToday(task) {
   const at = Date.parse(task.remind_at);
@@ -179,7 +183,9 @@ function paintToday() {
   const done = store.finishedSince(dayStart()).length;
   const head = el('div', 'tile-head');
   const title = el('h2', 'tile-title', 'Up today');
-  if (done) title.append(el('span', 'tile-side', `${done} of ${done + others.length + (current ? 1 : 0)} done`));
+  const rest = current ? [current, ...others] : others;
+  const goal = Math.min(done + rest.length, Math.max(ENOUGH, done + rest.filter(mustToday).length));
+  if (done) title.append(el('span', 'tile-side', `${done} of ${Math.max(goal, done)} done`));
   const all = el('button', 'small', 'See all');
   all.type = 'button';
   all.addEventListener('click', () => show('tasks'));
@@ -254,6 +260,7 @@ async function done() {
   if (!task || finding) return;
   forgetReply();
   stopTimerFor(task, 'progressed');
+  if (task.frozen_step) say('now', 'You’re in. Now this one.');
   const step = store.stepOf(task);
   // One move and nothing more: done is done.
   if (step === task.title && !task.substeps?.length && !task.frozen_step) { finishWithUndo(task, false); return; }
@@ -328,8 +335,13 @@ function later() {
   arrive();
   announce(`Now: ${store.currentTask().title}`);
   // An Undo for something deleted is not replaced: it is the one that matters.
-  if (!deletePending()) offerAbout(`Moved: ${task.title}`, undo);
+  if (deletePending()) return;
+  offerAbout(`Moved: ${task.title}`, undo);
+  putOff = task.id;
+  $('when-later').hidden = false;
 }
+
+let putOff = null;          // the task "When?" asks about
 
 function startWith(words) {
   const field = $('tell-now-text');
@@ -348,7 +360,14 @@ export function setUpNow() {
     if (timerView()) reopenTimer();
     else startFocus(store.currentTask());
   });
-  $('frozen').addEventListener('click', async () => { forgetReply(); await makeSmaller(store.currentTask()); render(); });
+  $('frozen').addEventListener('click', async () => {
+    const task = store.currentTask();
+    forgetReply();
+    if (atSmallest(task)) { openStuck(task); return; }
+    await makeSmaller(task);
+    render();
+  });
+  $('when-later').addEventListener('click', () => { const task = store.findTask(putOff); if (task) whenThen(task); });
   $('help-now').addEventListener('click', () => { forgetReply(); openHelp(store.currentTask(), 'now'); });
   $('later').addEventListener('click', later);
   $('home-week').addEventListener('click', () => show('week'));
