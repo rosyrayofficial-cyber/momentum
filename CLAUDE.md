@@ -44,7 +44,7 @@ Stop after each part of the add-on so the owner can try it on a phone.
   one nudge at 15:00 about a task untouched for 2 days (at most one a day, once per task). Task names
   show on the lock screen (can be switched off).
 - **Log, no sharing:** finished tasks are kept with time and steps; nothing to post or share.
-- **Talking:** hands-free, Home's dark orange at the top melting into light (was black until 2 January 2027); a button still ends a turn. Say your
+- **Talking:** hands-free, a light screen with a soft orange light (was black until 2 January 2027); a button still ends a turn. Say your
   tasks to it, or talk inside a help chat.
 - **Help me with this:** a chat that does the task with you. It asks one question first, on Home and
   the timer, type or talk, reads aloud only when you talked, sends straight away, one chat per task
@@ -79,9 +79,10 @@ Stop after each part of the add-on so the owner can try it on a phone.
   like Revolut. Looking things up,
   using a sub-agent and using free fonts are all welcome for design work.
 - **The look is chosen** (2 January 2027): `preview/looks/smooth/` (Onest). "It really looks
-  beautiful", keep it. Only the talking screen was too harsh (black, orange and white together). An
-  all-brown version fitted but "didn't feel right" (no light to read by), so it is now built like Home:
-  colour at the top melting into a light page. The real app hasn't got this look yet.
+  beautiful", keep it. The talking screen went from black to
+  all brown to half and half before the owner picked the light one ("the white one still looks the
+  best"). Talking and the timer are light and grow out of the button you tap; Home stays exactly as it
+  is. The real app hasn't got this look yet.
 - **From Tiimo** (2 January 2027, the owner liked both): each step shows Atlas's guess ("about 2
   min"); the timer fits the step and its ring stays on Home. No full day view. In the preview only.
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.

@@ -269,6 +269,54 @@ function taskSheet(task) {
 let shown = null;
 function openTask(task) { shown = task; taskSheet(task); openSheet('task'); }
 
+// ---- Full screens grow out of the button you tapped, and shrink back into it. ----
+const moves = new Map();                                 // screen -> what is moving on it
+const spot = (button) => {
+  const box = button?.getBoundingClientRect();
+  return box?.width ? [box.left + box.width / 2, box.top + box.height / 2, Math.min(box.width, box.height) / 2] : [innerWidth / 2, innerHeight - 70, 28];
+};
+const homeTimer = () => ($('s-home').classList.contains('on') ? $('focus').querySelector('span') : null);
+const tint = (color) => { document.querySelector('meta[name="theme-color"]').content = color; };
+
+function journey(screen, [x, y, r]) {
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const steps = [[screen, [{ clipPath: `circle(${r}px at ${x}px ${y}px)` }, { clipPath: `circle(${far}px at ${x}px ${y}px)` }], { duration: 680, easing: EASE }]];
+  for (const node of screen.children) {
+    if (node.matches('.glow, .ring')) {                  // the button itself becomes the light, or the big ring
+      const box = node.getBoundingClientRect();
+      steps.push([node, [{ transform: `translate(${x - box.left - box.width / 2}px, ${y - box.top - box.height / 2}px) scale(${(2 * r) / box.width})` }, { transform: 'none' }], { duration: 760, easing: EASE }]);
+    } else {
+      steps.push([node, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 440, delay: 200, easing: EASE, fill: 'backwards' }]);
+    }
+  }
+  return steps;
+}
+function settle(screen) {
+  moves.get(screen)?.forEach((move) => move.cancel());
+  moves.delete(screen);
+}
+function unfold(screen, from) {
+  settle(screen);
+  screen.hidden = false;
+  screen.style.pointerEvents = '';
+  tint('#fbe2d3');
+  if (!calm) moves.set(screen, journey(screen, from).map(([node, frames, how]) => node.animate(frames, how)));
+}
+async function fold(screen, to) {
+  if (screen.hidden) return;
+  settle(screen);
+  screen.style.pointerEvents = 'none';
+  tint($('s-home').classList.contains('on') ? '#1c0a05' : '#f2f2f5');
+  if (!calm) {
+    const back = journey(screen, to).map(([node, frames, how]) => node.animate([...frames].reverse(), { ...how, duration: node === screen ? 520 : 300, delay: 0, fill: 'forwards' }));
+    moves.set(screen, back);
+    const arrived = await Promise.all(back.map((move) => move.finished)).catch(() => null);
+    if (!arrived) return;                                // opened again on the way
+  }
+  screen.hidden = true;
+  settle(screen);
+}
+
 // ---- The timer. ----
 // It fits the step, and its ring stays on Home while it runs.
 let total = 300;
@@ -298,8 +346,9 @@ function run(on) {
     if ($('timer').hidden) toast('Time’s up. Done?');
   }, 250);
 }
-function startTimer() {
+function startTimer(button) {
   if (!current()) return;
+  const from = spot(homeTimer() ?? button);
   closeSheet();
   if (timing !== stepKey()) {
     timing = stepKey();
@@ -308,12 +357,14 @@ function startTimer() {
     run(true);
   }
   tickTimer();
-  $('timer').hidden = false;
+  $('pause').textContent = running ? 'Pause' : left ? 'Resume' : 'Again';
+  unfold($('timer'), from);
 }
 function endTimer() {
-  run(false);
+  clearInterval(running);                                 // leave the buttons as they are while it closes
+  running = null;
   timing = null;
-  $('timer').hidden = true;
+  fold($('timer'), spot(homeTimer()));
   tickTimer();
 }
 
@@ -392,25 +443,30 @@ let turn = 0;
 let got = false;
 let answering = false;
 
-const closeTalk = () => { turn += 1; $('talk').hidden = true; };
+let mic = null;                                          // the button it grew out of
+const closeTalk = () => { turn += 1; return fold($('talk'), spot(mic)); };
 
-async function talk() {
+async function talk(button) {
   const mine = ++turn;
+  mic = button;
   answering = asked && $('s-atlas').classList.contains('on');
   got = false;
   closeSheet();
-  $('talk').hidden = false;
   $('talk').classList.remove('got');
   $('heard').replaceChildren();
   $('said').textContent = 'Listening';
   $('talk-stop').textContent = 'Done talking';
-  await wait(800);
-  const words = (answering ? ANSWERS : SAID).split(' ');
-  for (let i = 0; i < words.length; i += 1) {
+  unfold($('talk'), spot(button));
+  await wait(950);
+  if (mine !== turn || got) return;
+  // Every word is in place from the start and only fades in, so nothing jumps.
+  const words = (answering ? ANSWERS : SAID).split(' ').map((word) => el('span', '', `${word} `));
+  $('said').replaceChildren(...words);
+  for (const word of words) {
     if (mine !== turn || got) return;
-    $('said').textContent = words.slice(0, i + 1).join(' ');
+    word.classList.add('on');
     if (!calm) $('glow').style.transform = `scale(${1 + Math.random() * 0.14})`;
-    await wait(180);
+    await wait(190);
   }
   await wait(900);
   if (mine === turn && !got) heard();
@@ -431,6 +487,7 @@ function heard() {
   }
   $('talk').classList.add('got');
   $('said').textContent = 'Got it. Two tasks.';
+  if (!calm) $('said').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE });
   $('heard').replaceChildren(...HEARD.map((task, i) => {
     const node = row({ ...task, id: `heard-${i}`, done: 0, hue: i + 2 }, false);
     node.querySelector('button').disabled = true;
@@ -441,9 +498,11 @@ function heard() {
 }
 
 async function addHeard() {
-  closeTalk();
+  if (got !== 'adding') got = 'adding'; else return;
   go('home');
-  await wait(260);
+  mic = document.querySelector('#s-home [data-talk]');
+  await closeTalk();
+  await wait(80);
   const added = HEARD.map((task) => {
     const id = tasks.length;
     tasks.push({ ...task, id, done: 0, hue: id });
@@ -510,7 +569,7 @@ for (const button of document.querySelectorAll('[data-sheet]')) {
   });
 }
 $('shade').addEventListener('click', closeSheet);
-for (const button of document.querySelectorAll('[data-talk]')) button.addEventListener('click', () => { soft(); talk(); });
+for (const button of document.querySelectorAll('[data-talk]')) button.addEventListener('click', () => { soft(); talk(button); });
 $('talk-close').addEventListener('click', closeTalk);
 $('talk-stop').addEventListener('click', () => { if (got) addHeard(); else heard(); });
 $('back').addEventListener('click', () => { soft(); go(came); });
@@ -527,10 +586,10 @@ $('later').addEventListener('click', async () => {
   busy = false;
 });
 $('focus').addEventListener('click', () => { soft(); startTimer(); });
-$('timer-close').addEventListener('click', () => { soft(); $('timer').hidden = true; });
+$('timer-close').addEventListener('click', () => { soft(); fold($('timer'), spot(homeTimer())); });
 $('timer-stop').addEventListener('click', () => { soft(); endTimer(); });
 $('pause').addEventListener('click', () => { soft(); if (left <= 0) { left = total; run(true); } else run(!running); tickTimer(); });
-$('timer-done').addEventListener('click', async () => { endTimer(); await wait(200); done(); });
+$('timer-done').addEventListener('click', async () => { endTimer(); await wait(460); done(); });
 $('smaller').addEventListener('click', async () => {
   soft();
   if (shown !== current()) { open = [shown.id, ...open.filter((id) => id !== shown.id)]; small = false; }
@@ -540,7 +599,7 @@ $('smaller').addEventListener('click', async () => {
   await swapHero();
   lists();
 });
-$('task-focus').addEventListener('click', () => { if (shown !== current()) small = false; open = [shown.id, ...open.filter((id) => id !== shown.id)]; paint(); lists(); startTimer(); });
+$('task-focus').addEventListener('click', () => { if (shown !== current()) small = false; open = [shown.id, ...open.filter((id) => id !== shown.id)]; paint(); lists(); startTimer($('task-focus')); });
 $('copy').addEventListener('click', () => { navigator.clipboard?.writeText(current().line).catch(() => {}); toast('Copied'); closeSheet(); });
 $('ask').addEventListener('click', () => { closeSheet(); go('atlas'); });
 
