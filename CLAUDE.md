@@ -97,6 +97,10 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - **Chinese** (2 January 2027, the owner asked): the app can be switched under You. The code stays in
   English; `js/zh.js` lays Chinese over the page. A new sentence on screen needs its Chinese there, and a
   new built-in step in `js/zh-steps.js` (a test checks the steps). Reminder messages are still English.
+- **"Hey Atlas"** (2 January 2027, the owner asked): a switch under You, off at first. While Atlas is
+  open on Home, Tasks or You, the browser's speech recognition waits for the two words, then the
+  talking screen opens listening. A closed app can't hear. Untested on a real iPhone, where it may only
+  work in Safari.
 - **From Tiimo** (2 January 2027, the owner liked both): each step shows Atlas's guess ("about 2
   min"); the timer fits the step and its ring stays on Home. No full day view. The ring on Home (with
   pause) is in the real app, and since release 43 so are the guesses and the timer that fits them.

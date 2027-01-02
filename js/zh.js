@@ -2,8 +2,8 @@
 // doing so as the page changes. A sentence it doesn't know stays as it was, so a person's own words and
 // what the AI writes (already in their language) are left alone.
 
-import { STEPS } from './zh-steps.js?v=48';
-import { useWords } from './words.js?v=48';
+import { STEPS } from './zh-steps.js?v=49';
+import { useWords } from './words.js?v=49';
 
 // English|Chinese, one sentence to a line.
 const WORDS = `
@@ -397,6 +397,10 @@ This won’t ring: notifications are off for Atlas. Switch them on in your phone
 Today.|今天。
 That one’s done.|那件已经做完了。
 Tell me what’s next.|告诉我接下来做什么。
+“Hey Atlas” opens talking|说“Hey Atlas”开始对话
+Say it while Atlas is open and he starts listening. Your phone’s speech service hears what’s said nearby.|打开 Atlas 时说一声，他就开始听。附近说的话会经过手机的语音服务。
+This browser can’t listen for “Hey Atlas”. It may work in Safari.|这个浏览器没法监听“Hey Atlas”。在 Safari 里也许可以。
+Atlas couldn’t listen here. Allow the microphone, or try it in Safari.|这里没法监听。请允许使用麦克风，或在 Safari 里试试。
 Good morning.|早上好。
 Good afternoon.|下午好。
 Good evening.|晚上好。

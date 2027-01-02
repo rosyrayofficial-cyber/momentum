@@ -1,15 +1,15 @@
 // "Your week": the steps done this week, what got finished, and one true thing about how you work.
 // Only good or neutral facts: nothing about what was missed, and no number that is zero.
 
-import { $, closeSheet, defineScreen, el, note, openSheet, refresh, parentOf, setParent, show } from './ui.js?v=48';
-import * as store from './store.js?v=48';
-import { mailtoFor } from './core.js?v=48';
-import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=48';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=48';
-import { offerReminders } from './reminders.js?v=48';
-import { pushState } from './push.js?v=48';
-import { sayTime } from './when.js?v=48';
-import { locale } from './words.js?v=48';
+import { $, closeSheet, defineScreen, el, note, openSheet, refresh, parentOf, setParent, show } from './ui.js?v=49';
+import * as store from './store.js?v=49';
+import { mailtoFor } from './core.js?v=49';
+import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=49';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=49';
+import { offerReminders } from './reminders.js?v=49';
+import { pushState } from './push.js?v=49';
+import { sayTime } from './when.js?v=49';
+import { locale } from './words.js?v=49';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LOGGED = 30;                       // finished tasks listed

@@ -4065,6 +4065,59 @@ test('Under You the app switches to Chinese and back; a task keeps its own name,
   return page;
 });
 
+// A stand-in for the phone's speech recognition: the test says what it hears, or refuses.
+const pretendEar = () => {
+  window.ears = [];
+  window.earRefuses = false;
+  window.SpeechRecognition = window.webkitSpeechRecognition = class {
+    start() { window.ears.push(this); this.on = true; if (window.earRefuses) setTimeout(() => this.onerror({ error: 'not-allowed' }), 0); }
+    abort() { this.on = false; }
+    hear(words) { this.onresult({ resultIndex: 0, results: [[{ transcript: words }]] }); }
+  };
+};
+const listening = (page) => page.evaluate(() => window.ears.filter((ear) => ear.on).length);
+
+test('“Hey Atlas”: off until switched on, opens the talking screen, and lets go of the microphone', async () => {
+  const page = await phone({ init: [pretendEar] });
+  await openScreen(page, 'settings');
+  assert.equal(await page.isChecked('#wake'), false);
+  assert.equal(await listening(page), 0, 'nothing listens until asked');
+  await page.locator('#wake-row').tap();
+  await until(async () => (await listening(page)) === 1);
+  await openScreen(page, 'now');
+  assert.equal(await listening(page), 1, 'it goes on listening on Home');
+  await page.evaluate(() => window.ears.at(-1).hear('we read an atlas'));
+  assert.equal(await page.isVisible('#screen-voice'), false);
+  await page.evaluate(() => window.ears.at(-1).hear('Hey, Atlas'));
+  await page.waitForSelector('#screen-voice:not([hidden])');
+  assert.equal(await listening(page), 0, 'the talking screen has the microphone to itself');
+  await page.tap('#voice-close');
+  await until(async () => (await listening(page)) === 1);
+  await openScreen(page, 'settings');
+  await page.evaluate(() => document.querySelectorAll('#screen-settings details').forEach((part) => { part.open = true; }));
+  await page.tap('#delete-open');
+  await until(async () => (await listening(page)) === 0);       // a question is up
+  await page.tap('#delete-no');
+  await until(async () => (await listening(page)) === 1);
+  await page.locator('#wake-row').tap();
+  await until(async () => (await listening(page)) === 0);
+  // Refused from the tap itself: the switch goes back and says why.
+  await page.evaluate(() => { window.earRefuses = true; });
+  await page.locator('#wake-row').tap();
+  await page.waitForFunction(() => !document.querySelector('#wake').checked);
+  assert.match(await text(page, '#wake-line'), /couldn’t listen here/);
+  assert.equal(await listening(page), 0);
+  return page;
+});
+
+test('A browser that can’t listen shows no “Hey Atlas” switch, and says so', async () => {
+  const page = await phone({ init: [() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; window.SpeechRecognition = window.webkitSpeechRecognition = undefined; }] });
+  await openScreen(page, 'settings');
+  assert.equal(await page.isVisible('#wake-row'), false);
+  assert.match(await text(page, '#wake-line'), /can’t listen/);
+  return page;
+});
+
 const visitor = (reply, sent = []) => phone({ first: true, init: pretendMic, server: async (route) => {
   sent.push(route.request().postDataJSON());
   const [status, body] = reply();

@@ -2,23 +2,23 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, calm, closeSheet, defineScreen, el, feel, icon, openSheetId, screenName, show } from './ui.js?v=48';
-import { badge } from './icons.js?v=48';
-import { clockText } from './timer.js?v=48';
-import * as store from './store.js?v=48';
-import { restsUntilDue } from './core.js?v=48';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=48';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=48';
-import { minutesFor, reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=48';
-import { forgetReply, isAdvice, reply, say } from './tell.js?v=48';
-import { celebrateStep, openHelp, openStuck, openTask, paintHomeWeek, planStep, whenThen } from './lazy.js?v=48';
-import { aiState, smallerPiece } from './ai.js?v=48';
-import { finishTask } from './celebration.js?v=48';
-import { askFinished } from './finish.js?v=48';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=48';
-import { dueLine, sayDay, sayTime } from './when.js?v=48';
-import { dayKey, dayStart, daysAgo } from './days.js?v=48';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=48';
+import { $, announce, calm, closeSheet, defineScreen, el, feel, icon, openSheetId, screenName, show } from './ui.js?v=49';
+import { badge } from './icons.js?v=49';
+import { clockText } from './timer.js?v=49';
+import * as store from './store.js?v=49';
+import { restsUntilDue } from './core.js?v=49';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=49';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=49';
+import { minutesFor, reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=49';
+import { forgetReply, isAdvice, reply, say } from './tell.js?v=49';
+import { celebrateStep, openHelp, openStuck, openTask, paintHomeWeek, planStep, whenThen } from './lazy.js?v=49';
+import { aiState, smallerPiece } from './ai.js?v=49';
+import { finishTask } from './celebration.js?v=49';
+import { askFinished } from './finish.js?v=49';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=49';
+import { dueLine, sayDay, sayTime } from './when.js?v=49';
+import { dayKey, dayStart, daysAgo } from './days.js?v=49';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=49';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // A day is about three things, plus whatever has to happen today.

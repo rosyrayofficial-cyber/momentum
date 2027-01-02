@@ -1,8 +1,8 @@
 // The moment a step is done: one clean ring spreads from the timer, and two words. It lasts a
 // second and a half and never blocks a tap.
 
-import { el } from './ui.js?v=48';
-import { play, pulse } from './lazy.js?v=48';
+import { el } from './ui.js?v=49';
+import { play, pulse } from './lazy.js?v=49';
 
 const LASTS = 1500;
 let showing = null;

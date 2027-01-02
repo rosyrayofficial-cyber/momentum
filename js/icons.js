@@ -1,7 +1,7 @@
 // The small picture beside a task. Atlas picks it when it writes your list; otherwise the words do.
 
-import { el, icon } from './ui.js?v=48';
-import { prefs } from './store.js?v=48';
+import { el, icon } from './ui.js?v=49';
+import { prefs } from './store.js?v=49';
 
 // Each picture and its colour ('' is green). The same names as ICONS in the AI service.
 const COLOURS = {

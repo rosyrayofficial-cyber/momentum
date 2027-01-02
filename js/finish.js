@@ -1,6 +1,6 @@
 // "That was the last step." One sheet, asked from Home and from the timer.
 
-import { $, openSheet } from './ui.js?v=48';
+import { $, openSheet } from './ui.js?v=49';
 
 let answer = () => {};
 

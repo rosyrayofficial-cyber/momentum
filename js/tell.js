@@ -1,16 +1,16 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=48';
-import * as store from './store.js?v=48';
-import { aiState, talk } from './ai.js?v=48';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=48';
-import { readTasks, sayDay, sayTime } from './when.js?v=48';
-import { restsUntilDue } from './core.js?v=48';
-import { pushState } from './push.js?v=48';
-import { offerReminders, openVoice } from './lazy.js?v=48';
-import { careBox, inCrisis } from './care.js?v=48';
-import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=48';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=49';
+import * as store from './store.js?v=49';
+import { aiState, talk } from './ai.js?v=49';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=49';
+import { readTasks, sayDay, sayTime } from './when.js?v=49';
+import { restsUntilDue } from './core.js?v=49';
+import { pushState } from './push.js?v=49';
+import { offerReminders, openVoice } from './lazy.js?v=49';
+import { careBox, inCrisis } from './care.js?v=49';
+import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=49';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -133,7 +133,7 @@ async function send(form, text) {
   let said = '';
   let undone = false;
   if (late) {
-    Promise.all([asked, import('./late.js?v=48')]).then(([answer, { upgrade }]) => {
+    Promise.all([asked, import('./late.js?v=49')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
       if (undone) return;                           // taken back: the late plan must not return any of it
       const next = upgrade(added, answer, text);
