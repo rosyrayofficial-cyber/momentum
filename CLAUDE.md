@@ -90,6 +90,9 @@ Stop after each part of the add-on so the owner can try it on a phone.
   is. In the real app since release 39 (2 January 2027); rules in `docs/DESIGN.md`. Later that day,
   with a list on it, Home felt too full: since release 46 it shows less at once (same look). Since
   release 46 too, the owner asked for the bottom bar to be only its pill, the screen behind it.
+- **Chinese** (2 January 2027, the owner asked): the app can be switched under You. The code stays in
+  English; `js/zh.js` lays Chinese over the page. A new sentence on screen needs its Chinese there, and a
+  new built-in step in `js/zh-steps.js` (a test checks the steps). Reminder messages are still English.
 - **From Tiimo** (2 January 2027, the owner liked both): each step shows Atlas's guess ("about 2
   min"); the timer fits the step and its ring stays on Home. No full day view. The ring on Home (with
   pause) is in the real app, and since release 43 so are the guesses and the timer that fits them.

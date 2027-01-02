@@ -3,7 +3,7 @@
 
 export const VERBS = 'answer|ask|book|bring|buy|call|cancel|change|check|clean|clear|cook|do|draft|empty|email|fill|find|finish|fix|fold|get|go|hand|hang|make|mail|message|order|organise|organize|pack|pay|phone|pick|plan|post|practise|practice|prepare|print|read|remind|renew|reply|return|review|revise|send|sort|start|study|submit|take|text|tidy|update|vacuum|wash|water|work|write';
 const BREAKS = new RegExp([
-  '[\\n;!?]+',
+  '[\\n;!?。；！？，]+',                                            // Chinese has its own marks
   '\\.(?:\\s+|$)',                                                     // not the dot in "sam@school.nl"
   '(?:,\\s*|\\s+)(?:and\\s+then|and\\s+also|then|also)\\s+',
   `(?:,\\s*(?:and\\s+)?|\\s+and\\s+)(?=(?:${VERBS})\\b)`,

@@ -3886,6 +3886,30 @@ test('The bar is only its pill: the screen runs behind it, and the end of each l
   return page;
 });
 
+test('Under You the app switches to Chinese and back; a task keeps its own name, and its first step is Chinese too', async () => {
+  const page = await phone();
+  await add(page, 'Email Sam');
+  await openScreen(page, 'settings');
+  await page.locator('label:has(input[name=lang][value=zh])').tap();
+  await page.waitForFunction(() => document.documentElement.lang === 'zh-Hans');
+  await openScreen(page, 'now');
+  assert.equal(await text(page, '#card-title'), 'Email Sam', 'their words are left alone');
+  assert.equal(await text(page, '#card-step'), '新建一封邮件。');
+  assert.equal(await text(page, '#done-home'), '完成');
+  assert.equal(await page.getAttribute('#tell-now-text', 'placeholder'), '告诉 Atlas…');
+  assert.deepEqual(await page.locator('#tabs button').allInnerTexts(), ['首页', '任务', '我的']);
+  await add(page, '买牛奶');
+  assert.equal(await text(page, '#today .more'), '今天还有 1 项');
+  await page.tap('#done-home');
+  await page.waitForSelector('#card-undo:not([hidden])');
+  await openScreen(page, 'tasks');
+  assert.equal(await text(page, '#screen-tasks h1'), '任务');
+  await openScreen(page, 'settings');
+  await page.locator('label:has(input[name=lang][value=en])').tap();
+  await page.waitForFunction(() => document.documentElement.lang === 'en' && document.querySelector('#tabs button')?.textContent.trim() === 'Home');
+  return page;
+});
+
 const visitor = (reply, sent = []) => phone({ first: true, init: pretendMic, server: async (route) => {
   sent.push(route.request().postDataJSON());
   const [status, body] = reply();

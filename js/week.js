@@ -1,14 +1,15 @@
 // "Your week": the steps done this week, what got finished, and one true thing about how you work.
 // Only good or neutral facts: nothing about what was missed, and no number that is zero.
 
-import { $, closeSheet, defineScreen, el, note, openSheet, refresh, parentOf, setParent, show } from './ui.js?v=46';
-import * as store from './store.js?v=46';
-import { mailtoFor } from './core.js?v=46';
-import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=46';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=46';
-import { offerReminders } from './reminders.js?v=46';
-import { pushState } from './push.js?v=46';
-import { sayTime } from './when.js?v=46';
+import { $, closeSheet, defineScreen, el, note, openSheet, refresh, parentOf, setParent, show } from './ui.js?v=47';
+import * as store from './store.js?v=47';
+import { mailtoFor } from './core.js?v=47';
+import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=47';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=47';
+import { offerReminders } from './reminders.js?v=47';
+import { pushState } from './push.js?v=47';
+import { sayTime } from './when.js?v=47';
+import { locale } from './words.js?v=47';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LOGGED = 30;                       // finished tasks listed
@@ -18,7 +19,7 @@ const make = (name, attributes, text) => {
   if (text) node.textContent = text;
   return node;
 };
-const weekday = (date, style) => date.toLocaleDateString('en-GB', { weekday: style });
+const weekday = (date, style) => date.toLocaleDateString(locale(), { weekday: style });
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
 // Monday to Sunday, the week a date is in, counted back by whole weeks.
@@ -83,7 +84,7 @@ export function paintWeekCard(where = 'you') {
 }
 
 function rangeText(days) {
-  const short = (date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  const short = (date) => date.toLocaleDateString(locale(), { day: 'numeric', month: 'long' });
   const [first] = days;
   const last = days.at(-1);
   return first.getMonth() === last.getMonth() ? `${first.getDate()}–${short(last)}` : `${short(first)} – ${short(last)}`;
@@ -180,7 +181,7 @@ function dayName(time) {
   const date = new Date(time);
   if (appDay(date.getTime()) === appDay()) return 'Today';
   if (appDay(date.getTime()) === dayKey(daysAgo(1, today()))) return 'Yesterday';
-  return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return date.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 function figures(task) {

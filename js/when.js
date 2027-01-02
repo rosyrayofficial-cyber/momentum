@@ -1,7 +1,8 @@
 // Reading a time out of plain words, English or Dutch: "call mum at 5", "in 20 minutes",
 // "herinner me morgen om 9 aan de was". All on the phone, so it works without the AI.
 
-import { splitTasks, VERBS } from './tasklist.js?v=46';
+import { splitTasks, VERBS } from './tasklist.js?v=47';
+import { locale } from './words.js?v=47';
 
 const DAYS = ['sunday|zondag', 'monday|maandag', 'tuesday|dinsdag', 'wednesday|woensdag', 'thursday|donderdag', 'friday|vrijdag', 'saturday|zaterdag'];
 const NUMBERS = { a: 1, an: 1, een: 1, one: 1, two: 2, twee: 2, three: 3, drie: 3, four: 4, vier: 4, five: 5, vijf: 5, ten: 10, tien: 10, fifteen: 15, vijftien: 15, twenty: 20, twintig: 20, thirty: 30, dertig: 30 };
@@ -304,13 +305,13 @@ export function sayDue(value, now = new Date()) {
   const days = Math.round((onDay(date, 0, 12) - onDay(now, 0, 12)) / 86_400_000);
   if (days === 0) return 'Due today';
   if (days === 1) return 'Due tomorrow';
-  if (days > 1 && days < 7) return `Due ${date.toLocaleDateString('en-GB', { weekday: 'short' })}`;
-  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (days > 1 && days < 7) return `Due ${date.toLocaleDateString(locale(), { weekday: 'short' })}`;
+  const day = date.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
   return days < 0 ? `Was due ${days === -1 ? 'yesterday' : day}` : `Due ${day}`;
 }
 
 export function sayRepeat(every, value) {
-  if (every === 'weekly' && value) return `Every ${new Date(value).toLocaleDateString('en-GB', { weekday: 'short' })}`;
+  if (every === 'weekly' && value) return `Every ${new Date(value).toLocaleDateString(locale(), { weekday: 'short' })}`;
   return { daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' }[every] ?? '';
 }
 
@@ -320,8 +321,8 @@ export function sayDay(value, now = new Date()) {
   const date = new Date(value);
   const days = Math.round((onDay(date, 0, 12) - onDay(now, 0, 12)) / 86_400_000);
   return days === 0 ? 'today' : days === 1 ? 'tomorrow'
-    : days > 1 && days < 7 ? date.toLocaleDateString('en-GB', { weekday: 'long' })
-      : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    : days > 1 && days < 7 ? date.toLocaleDateString(locale(), { weekday: 'long' })
+      : date.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
 
 export function sayTime(value, now = new Date()) {

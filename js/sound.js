@@ -1,7 +1,8 @@
 // Sound and vibration. Everything they signal is also shown on screen, so nothing is lost
 // without them. The short sounds are real instruments (tools/chimes.py); the music is tools/sounds.py.
 
-import { prefs } from './store.js?v=46';
+import { prefs } from './store.js?v=47';
+import { translated } from './words.js?v=47';
 
 export const soundSettings = () => ({
   // On unless someone had already switched the old start and end sounds off.
@@ -229,8 +230,8 @@ export function speak(text) {
   quiet();
   if (!globalThis.speechSynthesis) return Promise.resolve();
   const mine = saying;
-  const words = new SpeechSynthesisUtterance(text);
-  words.lang = 'en-GB';
+  const words = new SpeechSynthesisUtterance(translated(text));
+  words.lang = /\p{Script=Han}/u.test(words.text) ? 'zh-CN' : 'en-GB';
   words.rate = 0.92;
   return new Promise((resolve) => {
     spokenOut = resolve;

@@ -2,8 +2,8 @@
 // a timer of five minutes. It ends at 03:00, so late nights count. Two rest days a week are
 // forgiven, and nothing is ever said about a missed one.
 
-import * as store from './store.js?v=46';
-import { NIGHT, appDay, dayKey, daysAgo } from './days.js?v=46';
+import * as store from './store.js?v=47';
+import { NIGHT, appDay, dayKey, daysAgo } from './days.js?v=47';
 
 const RESTS = 2;                                  // a week, Monday to Sunday
 

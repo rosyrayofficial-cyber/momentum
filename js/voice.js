@@ -2,21 +2,21 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, icon, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=46';
-import { badge } from './icons.js?v=46';
-import * as store from './store.js?v=46';
-import { aiState, sayAloud, talk } from './ai.js?v=46';
-import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=46';
-import { startFocus } from './focus.js?v=46';
-import { openAccount } from './account.js?v=46';
-import { offerUndo } from './undo.js?v=46';
-import { sayTime } from './when.js?v=46';
-import { pushState } from './push.js?v=46';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=46';
-import { clearCare, inCrisis, showCare } from './care.js?v=46';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=46';
-import { base64, canRecord, listen } from './listen.js?v=46';
-import { allowSleep, keepAwake } from './wakelock.js?v=46';
+import { $, announce, defineScreen, el, icon, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=47';
+import { badge } from './icons.js?v=47';
+import * as store from './store.js?v=47';
+import { aiState, sayAloud, talk } from './ai.js?v=47';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=47';
+import { startFocus } from './focus.js?v=47';
+import { openAccount } from './account.js?v=47';
+import { offerUndo } from './undo.js?v=47';
+import { sayTime } from './when.js?v=47';
+import { pushState } from './push.js?v=47';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=47';
+import { clearCare, inCrisis, showCare } from './care.js?v=47';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=47';
+import { base64, canRecord, listen } from './listen.js?v=47';
+import { allowSleep, keepAwake } from './wakelock.js?v=47';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
@@ -100,6 +100,7 @@ function card({ task, again, shown }) {
   const due = dueLine(task);
   if (due) words.append(el('p', 'row-due', due));
   const step = store.stepOf(task);
+  item.dataset.words = [task.title, due, step, reminderLine(task)].join('\n');     // what it says, whatever the language
   if (again) words.append(el('p', 'row-step', 'Already on your list.'));
   else if (step !== task.title) words.append(el('p', 'row-step', `First: ${step}`));
   const reminder = reminderLine(task);
@@ -150,7 +151,7 @@ function redraw() {
   list.replaceChildren(...made.map((entry) => {
     const old = before.get(entry.task.id);
     const item = card(entry);
-    if (old?.textContent === item.textContent) {
+    if (old?.dataset.words === item.dataset.words) {
       old.className = 'task settled';
       return old;
     }

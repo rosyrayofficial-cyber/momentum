@@ -125,6 +125,15 @@ test('Copy: nothing calls the person a procrastinator', () => {
   assert.deepEqual(bad, []);
 });
 
+// The app can be switched to Chinese. A new built-in step needs its Chinese too.
+test('Every built-in step has its Chinese', () => {
+  const code = read('js/steps.js').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1').replace(/match: \/.*\/[a-z]*,/g, '');
+  const steps = new Set([...code.matchAll(/(['"])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((m) => m[2]).filter((text) => /^[A-Z].*[.?]$/.test(text)));
+  const known = new Set(read('js/zh-steps.js').split('\n').map((line) => line.split('|')[0]));
+  assert.ok(steps.size > 500, `${steps.size} steps found`);
+  assert.deepEqual([...steps].filter((step) => !known.has(step)), []);
+});
+
 // An iPhone keeps code files in memory by address. Without the release number it can put an old file
 // into a new page, which then shows nothing at all. tools/version.py writes the numbers.
 test('Every code and style file is asked for by release number', () => {
