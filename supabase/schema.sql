@@ -419,3 +419,29 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.claim_notices() from public, anon, authenticated;
 grant execute on function public.claim_notices() to service_role;
+
+-- One free try of the microphone on the first visit, before there is an account. Only the "shrink"
+-- function (service role) touches this. It holds a scrambled connection address and a time, never
+-- words, and is emptied after two days. At most 3 tries a day per connection and 200 a day in all.
+create table if not exists public.trial_mic (
+  id bigint generated always as identity primary key,
+  who text not null check (char_length(who) <= 64),
+  created_at timestamptz not null default now()
+);
+create index if not exists trial_mic_recent on public.trial_mic (created_at);
+alter table public.trial_mic enable row level security;
+revoke all on public.trial_mic from anon, authenticated;
+grant select, insert, delete on public.trial_mic to service_role;
+
+create or replace function public.trial_reserve(who_hash text) returns boolean
+language plpgsql security invoker set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('trial_mic'));
+  delete from public.trial_mic where created_at < now() - interval '2 days';
+  if (select count(*) from public.trial_mic where created_at > now() - interval '1 day') >= 200 then return false; end if;
+  if (select count(*) from public.trial_mic where who = who_hash and created_at > now() - interval '1 day') >= 3 then return false; end if;
+  insert into public.trial_mic (who) values (who_hash);
+  return true;
+end $$;
+revoke all on function public.trial_reserve(text) from public, anon, authenticated;
+grant execute on function public.trial_reserve(text) to service_role;

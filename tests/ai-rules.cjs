@@ -40,6 +40,12 @@ test('names nobody gave are not used in a greeting or a sign-off', () => {
   assert.equal(ai.guardNames('Hi there,\n\nHello.', 'x'), 'Hi there,\n\nHello.');
 });
 
+test('a task’s icon is kept only when it is one the app can draw', () => {
+  const told = (icon) => ai.validateTell(JSON.stringify({ care: false, ask: null, reply: '', tasks: [{ title: 'Do the dishes', steps: [], at: null, due: null, repeat: null, icon }] })).tasks[0];
+  assert.equal(told('dishes').icon, 'dishes');
+  assert.equal('icon' in told('unicorn'), false);
+});
+
 test('a task list keeps real steps, deadlines and repeats, and drops bad ones', () => {
   const answer = JSON.stringify({ care: false, ask: null, reply: 'Got 1!', tasks: [{ title: 'write the investor update.',
     steps: [{ text: 'Write last week’s biggest win', minutes: 5 }, { text: 'Open Notion.', minutes: 2 }, { text: 'Think about it.', minutes: 2 },

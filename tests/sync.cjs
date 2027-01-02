@@ -833,6 +833,32 @@ test('A running timer closes when its task is ticked off on the other phone', as
   assert.match(await a.locator('#card-note').innerText(), /other phone/);
 });
 
+test('The first visit’s free try: a short recording is written down without an account, and the cap holds', async () => {
+  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ role: 'service_role', exp: Math.floor(Date.now() / 1000) + 600 })}`;
+  const service = `${head}.${crypto.createHmac('sha256', SECRET).update(head).digest('base64url')}`;
+  Object.assign(ai.env, { AI_GATEWAY_API_KEY: 'test-gateway-key', SUPABASE_SERVICE_ROLE_KEY: service });
+  ai.heard = 'Send Sam the deck';
+  ai.calls.length = 0;
+  const attempt = async (from, body) => {
+    const response = await shrinkFunction.handle(new Request(`${origin}/api/functions/v1/shrink`, { method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': from }, body: JSON.stringify({ mode: 'try', audio: 'c291bmQ=', type: 'audio/mp4', ...body }) }));
+    return [response.status, await response.json()];
+  };
+  for (let i = 0; i < 3; i++) assert.deepEqual(await attempt('203.0.113.5'), [200, { text: 'Send Sam the deck' }]);
+  assert.deepEqual(await attempt('203.0.113.5'), [429, { error: 'no_tries_left' }]);
+  assert.equal((await attempt('203.0.113.9'))[0], 200, 'another connection has its own tries');
+  assert.equal((await attempt('203.0.113.9', { audio: 'a'.repeat(400_001) }))[0], 413);
+  assert.equal((await attempt('203.0.113.9', { type: 'text/plain' }))[0], 400);
+  assert.deepEqual([...new Set(ai.calls.map((call) => call.url.split('/').at(-1)))], ['transcription-model'], 'nothing but writing it down');
+  assert.equal(count(`public.trial_mic where who like '%203.0.113%'`), 0, 'no address is stored');
+  assert.throws(() => psql(`set role anon; select public.trial_reserve('x')`), /permission denied/);
+  assert.throws(() => psql('set role authenticated; select * from public.trial_mic'), /permission denied/);
+  psql(`insert into public.trial_mic (who) select 'x' || n from generate_series(1, 200) n`);
+  assert.equal((await attempt('198.51.100.1'))[0], 429, 'the ceiling for everyone together');
+  psql('delete from public.trial_mic');
+  delete ai.env.SUPABASE_SERVICE_ROLE_KEY;
+});
+
 test('Reminders: each person saves only their own phone, only at a real push service, and a due one goes out once', async () => {
   const [ann, bob] = ['rem-ann@test.dev', 'rem-bob@test.dev'].map((email) => psql(`insert into auth.users (email) values (${quote(email)}) returning id`));
   const as = (id, sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${id}"}'; ${sql}`);
