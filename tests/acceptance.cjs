@@ -36,7 +36,7 @@ function serve() {
 
 async function phone(options = {}) {
   // `server` answers for the account server and the AI. `on` is another browser to open the phone in.
-  const { clock = false, init, url = base, first = false, server, on = browser, ...rest } = options;
+  const { clock = false, init, url = base, first = false, offer = false, server, on = browser, ...rest } = options;
   const context = await on.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', ...rest });
   // No test ever reaches the real account server or AI. Set before the app loads, so that a
   // signed-in phone's first sync is caught too.
@@ -53,6 +53,8 @@ async function phone(options = {}) {
   if (clock) await page.clock.install({ time: new Date('2026-12-28T07:40:00') });
   // Most tests are about someone who has seen the first-visit screens already.
   if (!first) await page.addInitScript(() => localStorage.setItem('momentum.introDone', 'true'));
+  // …and who has been offered reminders, which happens once, after the first finished task.
+  if (!offer) await page.addInitScript(() => localStorage.setItem('momentum.reminderAsked', 'true'));
   for (const script of [init].flat().filter(Boolean)) await page.addInitScript(script);
   await page.goto(url);
   await page.waitForSelector('main:not([hidden])');
@@ -483,7 +485,7 @@ test('The steps reach a real end without any account; “finished” celebrates'
   await startTimer(page);
   await toLastStep(page);
   await page.tap('#finish-yes');
-  assert.equal(await text(page, '#celebrate-heading'), 'Done.');
+  assert.equal(await text(page, '#celebrate-heading'), 'That’s your day.');
   assert.equal(await text(page, '#celebrate-goal'), 'Go to the gym');
   assert.equal(await text(page, '#celebrate-continue'), 'Back to Home');
   await page.tap('#celebrate-continue');
@@ -2748,6 +2750,117 @@ test('A new version never reloads away words that are half typed', async () => {
 
 // ---------- Reminders ----------
 
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
+
+test('iPhone: finishing buttons carry the unseen switch that ticks, one tap still does one thing, and it can be turned off', async () => {
+  const page = await phone({ userAgent: IPHONE });
+  await add(page, 'Clean my room');
+  for (const button of ['#done-home', '#step-done', '#finish-yes']) assert.equal(await page.locator(`${button} .feel input[switch]`).count(), 1, button);
+  assert.match(await text(page, '#card-count'), /^Step 1 of /);
+  await page.tap('#done-home');
+  assert.match(await text(page, '#card-count'), /^Step 2 of /, 'one step for one tap');
+  assert.equal(await page.isChecked('#done-home .feel input'), true, 'the tap reached the switch');
+  await openScreen(page, 'tasks');
+  assert.equal(await page.locator('#open-list .tick .feel').count(), 1);
+  await openScreen(page, 'settings');
+  await page.tap('#more summary');
+  assert.equal(await page.isVisible('#vibrate-row'), true);
+  await page.tap('#vibrate');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#done-home .feel')).display), 'none');
+  return page;
+});
+
+test('Android: a step buzzes once, a finished task twice, and the switch stops it', async () => {
+  const page = await phone({
+    userAgent: ANDROID,
+    init: () => { window.buzzed = []; Object.defineProperty(navigator, 'vibrate', { value: (pattern) => { window.buzzed.push(pattern); return true; }, configurable: true }); },
+  });
+  await add(page, 'Clean my room');
+  await page.tap('#done-home');
+  await page.waitForTimeout(200);
+  assert.deepEqual(await page.evaluate(() => window.buzzed.splice(0)), [40]);
+  await openScreen(page, 'tasks');
+  await page.tap('#open-list .tick');
+  await page.waitForSelector('#celebrate[open]');
+  await page.waitForTimeout(200);
+  assert.deepEqual(await page.evaluate(() => window.buzzed.splice(0)), [[50, 70, 50, 70, 180]], 'the last thing of the day');
+  await page.tap('#celebrate-continue');
+  await add(page, 'Call mum');
+  await openScreen(page, 'tasks');
+  await page.tap('#open-list .tick');
+  await page.waitForTimeout(200);
+  assert.deepEqual(await page.evaluate(() => window.buzzed.splice(0)), [[50, 70, 110]]);
+  await page.tap('#celebrate-continue');
+  await openScreen(page, 'settings');
+  await page.tap('#more summary');
+  await page.tap('#vibrate');
+  await add(page, 'Water the plants');
+  await openScreen(page, 'tasks');
+  await page.evaluate(() => window.buzzed.splice(0));
+  await page.tap('#open-list .tick');
+  await page.waitForTimeout(200);
+  assert.deepEqual(await page.evaluate(() => window.buzzed), []);
+  return page;
+});
+
+test('The finish that closes the day gets its own words and sound, once, and Undo takes it back', async () => {
+  const page = await phone({ init: fakeAudio });
+  await add(page, 'Call mum');
+  const finish = async () => {
+    await openScreen(page, 'tasks');
+    await heard(page);
+    await page.tap('#open-list .tick');
+    await page.waitForSelector('#celebrate[open]');
+    return [await text(page, '#celebrate-heading'), await heard(page)];
+  };
+  assert.deepEqual(await finish(), ['That’s your day.', ['day_complete']]);
+  assert.equal(await page.isVisible('#celebrate-day'), true);
+  await page.tap('#celebrate-continue');
+  await page.tap('.undo button:not([data-extra]):visible');
+  assert.deepEqual(await finish(), ['That’s your day.', ['day_complete']], 'taken back, so it can still happen');
+  await page.tap('#celebrate-continue');
+  await add(page, 'Water the plants');
+  assert.deepEqual(await finish(), ['Done.', ['goal_complete']], 'once a day');
+  assert.equal(await page.isVisible('#celebrate-day'), false);
+  return page;
+});
+
+test('Reminders: after the first thing you finish, Atlas offers them, once', async () => {
+  const page = await phone({ offer: true });
+  for (const title of ['Call mum', 'Water the plants']) await add(page, title);
+  await openScreen(page, 'tasks');
+  await page.tap('#open-list .tick');
+  await page.tap('#celebrate-continue');
+  await page.waitForSelector('#sheet-reminders[open]');
+  await page.waitForTimeout(400);                 // a double tap on “Next one” must not answer it
+  await page.tap('#reminders-no');
+  await page.tap('#open-list .tick');
+  await page.tap('#celebrate-continue');
+  await page.waitForTimeout(500);
+  assert.equal(await page.isVisible('#sheet-reminders'), false);
+  return page;
+});
+
+test('An empty Home shows examples with their pictures, but never as more work after a finished day', async () => {
+  const page = await phone();
+  assert.equal(await page.locator('#starters button .badge').count(), 3);
+  await page.evaluate(() => {
+    const day = new Date(Date.now() - 86_400_000);
+    localStorage.setItem('momentum.days', JSON.stringify([`${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}`]));
+  });
+  await page.reload();
+  assert.equal(await text(page, '#empty-heading'), 'What needs doing?');
+  assert.equal(await page.isVisible('#starters'), true);
+  await add(page, 'Call mum');
+  await openScreen(page, 'tasks');
+  await page.tap('#open-list .tick');
+  await page.tap('#celebrate-continue');
+  await openScreen(page, 'now');
+  assert.equal(await text(page, '#empty-heading'), 'All done for today.');
+  assert.equal(await page.isVisible('#starters'), false);
+  return page;
+});
+
 // Stand-ins for the phone's permission question and its push service.
 const pretendPush = () => {
   window.Notification = {                 // like a real phone, it remembers the answer
@@ -3083,7 +3196,7 @@ test('Signed in with no plan: the stored steps are walked, and “finished?” i
   await page.waitForTimeout(400);
   await toLastStep(page);
   await page.tap('#finish-yes');
-  assert.equal(await text(page, '#celebrate-heading'), 'Done.');
+  assert.equal(await text(page, '#celebrate-heading'), 'That’s your day.');
   return page;
 });
 

@@ -1,19 +1,19 @@
 // Sound and vibration. Everything they signal is also shown on screen, so nothing is lost
-// without them. The sounds are the app's own, made by tools/sounds.py.
+// without them. The short sounds are real instruments (tools/chimes.py); the music is tools/sounds.py.
 
-import { prefs } from './store.js?v=43';
+import { prefs } from './store.js?v=44';
 
 export const soundSettings = () => ({
   // On unless someone had already switched the old start and end sounds off.
   effects: prefs.get('effects', !(prefs.get('startSound') === false && prefs.get('endSound') === false)),
   music: prefs.get('music', false),
   volume: prefs.get('volume', 0.6),
-  vibrate: prefs.get('vibrate', false),
+  vibrate: prefs.get('vibrate', true),
 });
 
 export const canVibrate = /Android/.test(navigator.userAgent) && 'vibrate' in navigator;
 
-const EFFECTS = ['task_complete', 'focus_start', 'focus_complete', 'milestone', 'goal_complete'];
+const EFFECTS = ['task_complete', 'focus_start', 'focus_complete', 'milestone', 'goal_complete', 'day_complete'];
 const LOOP = 32;                       // seconds: the length of the ambient loop inside its file
 
 let context = null;
@@ -116,8 +116,11 @@ export function setUpSound() {
   });
 }
 
-export function pulse() {
-  if (canVibrate && soundSettings().vibrate) navigator.vibrate(40);
+// Android. A step is one short buzz, a finished task two, the end of the day three. An iPhone has no
+// call for this: see feel() in ui.js.
+const BUZZ = { step: 40, task: [50, 70, 110], day: [50, 70, 50, 70, 180] };
+export function pulse(kind = 'step') {
+  if (canVibrate && soundSettings().vibrate) navigator.vibrate(BUZZ[kind]);
 }
 
 export function signalStart() {

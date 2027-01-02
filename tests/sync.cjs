@@ -514,7 +514,8 @@ test('AI: a task with no plan walks the stored steps; the AI is asked only at th
   assert.deepEqual(askedBy, walked.map((_, i) => (i === walked.length - 1 ? 1 : 0)), 'nothing asked for on the way');
   await a.tap('#finish-more');
   await a.waitForFunction(() => document.querySelector('#focus-step').textContent === 'Type one heading.');
-  assert.equal(ai.calls.length, 1);
+  // The app may already be asking for the step after the new one: anything later is about that.
+  assert.deepEqual(ai.calls.slice(1).filter((call) => !call.sent.messages[1].content.includes('- Type one heading.')), []);
   assert.equal(ai.calls[0].sent.messages[1].content, `Task: Write the report\nAlready done, in order:\n${walked.map((step) => `- ${step}`).join('\n')}`);
 });
 
@@ -1001,6 +1002,58 @@ test('Reminders: a Monday after three quiet days gets one message, in place of t
   } finally {
     psql(real);
     psql(`delete from auth.users where id = '${eve}'`);
+  }
+});
+
+
+test('Reminders: at six, one message about what is still open when nothing was done that day, and quiet after three with no answer', async () => {
+  const [fay] = ['rem-fay@test.dev'].map((email) => psql(`insert into auth.users (email) values (${quote(email)}) returning id`));
+  const as = (sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${fay}"}'; ${sql}`);
+  const server = (sql) => psql(`set role service_role; ${sql}`);
+  const claimed = () => server(`select string_agg(kind || ' ' || title || case when ref like '%|last' then ' (last)' else '' end, ', ')
+    from public.claim_notices() where user_id = '${fay}'`);
+  // The next evening: what was sent is a day older, and under another day's name.
+  const nextDay = () => psql(`update public.notices set sent_at = sent_at - interval '1 day', ref = ref || '-' || gen_random_uuid() where user_id = '${fay}'`);
+  const save = (nudge) => as(`select public.save_push('https://web.push.apple.com/fay', 'k', 'a', true, 'Europe/Amsterdam', null, ${nudge}, false, false)`);
+  const add = (title, ago) => psql(`insert into public.tasks (id, user_id, title, status, queue_at, created_at, updated_at)
+    values (gen_random_uuid(), '${fay}', '${title}', 'open', 1, now() - interval '${ago}', now() - interval '${ago}')`);
+  const real = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'schema.sql'), 'utf8')
+    .match(/create or replace function public\.claim_notices\(\)[\s\S]*?\n\$\$;/)[0];
+  // The test can't pick the hour: for its length, it is always six.
+  psql(real.replace('extract(hour from p.local) = 18', 'true'));
+  try {
+    save(true);
+    add('Just added', '1 hour');
+    assert.equal(claimed(), '', 'a task added a moment ago is left alone');
+    psql(`delete from public.tasks where user_id = '${fay}'`);
+    add('Pitch', '5 days');
+    assert.equal(claimed(), 'nudge Pitch');
+    assert.equal(claimed(), '', 'once a day');
+    nextDay();
+    assert.equal(claimed(), 'nudge Pitch', 'the second evening');
+    nextDay();
+    assert.equal(claimed(), 'nudge Pitch (last)', 'the third says it is the last');
+    nextDay();
+    assert.equal(claimed(), '', 'then quiet');
+    add('Call Sam', '5 hours');
+    assert.equal(claimed(), 'nudge Pitch', 'they are back');
+    nextDay();
+    psql(`update public.tasks set substeps = '[{"text":"Open it.","done":true}]', updated_at = now() where user_id = '${fay}' and title = 'Pitch'`);
+    assert.equal(claimed(), '', 'a step ticked today');
+    psql(`update public.tasks set updated_at = now() - interval '2 days' where user_id = '${fay}' and title = 'Pitch'`);
+    const task = psql(`select id from public.tasks where user_id = '${fay}' and title = 'Pitch'`);
+    psql(`insert into public.sessions (id, user_id, task_id, step, created_at, updated_at, started_at, planned_minutes, ended_at)
+      values (gen_random_uuid(), '${fay}', '${task}', 'Open it.', now(), now(), now(), 5, now())`);
+    assert.equal(claimed(), '', 'a timer started today');
+    psql(`delete from public.sessions where user_id = '${fay}'`);
+    psql(`update public.tasks set remind_at = now() + interval '1 hour' where user_id = '${fay}'`);
+    assert.equal(claimed(), '', 'what has its own reminder coming is not named');
+    psql(`update public.tasks set remind_at = null where user_id = '${fay}'`);
+    save(false);
+    assert.equal(claimed(), '', 'switched off');
+  } finally {
+    psql(real);
+    psql(`delete from auth.users where id = '${fay}'`);
   }
 });
 

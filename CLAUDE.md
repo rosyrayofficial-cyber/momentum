@@ -41,8 +41,10 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - **Icon:** Atlas's face, the glowing orange circle on black. No eyes, no mascot.
 - **Reminders:** at the times the person says ("call mum at 5") or picks with **Remind me** on a task;
   an optional morning message, off unless picked, offered with **Skip** when reminders are switched on;
-  one nudge at 15:00 about a task untouched for 2 days (at most one a day, once per task). Task names
-  show on the lock screen (can be switched off).
+  since release 44 (2 January 2027, the owner asked for "kind of like Duolingo" and left the how to
+  Claude) one message at 18:00 about a task still open when nothing was started, ticked or finished that
+  day, silent after three with no answer. It replaced the 15:00 nudge. Reminders are offered once,
+  after the first finished task. Task names show on the lock screen (can be switched off).
 - **Log, no sharing:** finished tasks are kept with time and steps; nothing to post or share.
 - **Talking:** hands-free, a light screen with a soft orange light (was black until 2 January 2027); a button still ends a turn. Say your
   tasks to it, or talk inside a help chat.

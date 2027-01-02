@@ -1,11 +1,10 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=43';
-import * as store from './store.js?v=43';
-import { durationText } from './days.js?v=43';
-import { dayStart } from './days.js?v=43';
-import { play } from './lazy.js?v=43';
-import { offerUndo } from './undo.js?v=43';
+import { $, openSheet, refresh } from './ui.js?v=44';
+import * as store from './store.js?v=44';
+import { appDay, dayStart, durationText } from './days.js?v=44';
+import { offerAfterFirst, play, pulse } from './lazy.js?v=44';
+import { offerUndo } from './undo.js?v=44';
 
 let also = [];              // more to take back if the finish on screen is undone
 export const alsoUndo = (back) => also.push(back);
@@ -18,7 +17,14 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
   store.updateTask(task, { status: 'done', frozen_step: null });
   const unrepeat = store.repeatTask(task);          // one that repeats comes back for next time
   refresh();                          // the screen underneath shows what's next
-  play('goal_complete');
+  // The one that closes the day gets a little more, once.
+  const last = store.prefs.get('dayDone') !== appDay() && store.dayIsDone();
+  if (last) store.prefs.set('dayDone', appDay());
+  play(last ? 'day_complete' : 'goal_complete');
+  pulse(last ? 'day' : 'task');
+  $('celebrate').classList.toggle('day', last);
+  $('celebrate-heading').textContent = last ? 'That’s your day.' : 'Done.';
+  $('celebrate-day').hidden = !last;
   also = [];
   $('celebrate').querySelector('.after')?.remove();      // offered after the last one
   $('celebrate-goal').textContent = task.title;
@@ -29,7 +35,7 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
   $('celebrate-steps-box').hidden = !steps;
   $('celebrate-steps').textContent = steps || '';
   $('celebrate-today').textContent = store.finishedSince(dayStart()).length;
-  $('celebrate-continue').textContent = store.currentTask() ? 'Next one' : 'Back to Home';
+  $('celebrate-continue').textContent = store.currentTask() && !last ? 'Next one' : 'Back to Home';
   openSheet('celebrate', {
     focus: $('celebrate-heading'),
     onDismiss: () => {
@@ -39,9 +45,11 @@ export function finishTask(task, { then = () => {}, undoAlso = () => {} } = {}) 
         more.forEach((back) => back());
         undoAlso();
         unrepeat();
+        if (last) store.prefs.set('dayDone', null);
         store.updateTask(task, before);
         refresh();
       }, () => store.pruneChats());          // the task stays done, so its chat goes
+      offerAfterFirst();
     },
   });
 }

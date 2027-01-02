@@ -17,7 +17,8 @@ A phone helper that gets things done with you. Tell it what needs doing, and it 
 
 **Reminders:** say "call mum at 5" (or "herinner me morgen om 9"), or tap a task and use **Remind me**.
 On an iPhone they need the Home Screen app, an account, and **Turn on reminders**. A morning message
-is optional. A task left untouched for two days gets one gentle nudge.
+is optional. At 18:00, if nothing was started, ticked or finished that day, one message names what is
+still open; after three with no answer it stays quiet until you're back.
 
 Talking, help with a task and the AI's lists need sign-in and a connection. Without them, type.
 

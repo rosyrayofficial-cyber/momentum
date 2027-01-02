@@ -1,10 +1,10 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=43';
-import { byNext, picked, previousOf, restsUntilDue, timeHasCome, waitsForLater } from './core.js?v=43';
-import { appDay, dayStart } from './days.js?v=43';
-import { nextTime } from './when.js?v=43';
+import * as db from './db.js?v=44';
+import { byNext, picked, previousOf, restsUntilDue, timeHasCome, waitsForLater } from './core.js?v=44';
+import { appDay, dayStart } from './days.js?v=44';
+import { nextTime } from './when.js?v=44';
 
 export { waitsForLater };
 
@@ -258,6 +258,21 @@ export function finishedSince(time) {
 export const minutesOn = (id) => tables.sessions.filter((session) => session.task_id === id)
   .reduce((sum, session) => sum + (session.actual_minutes ?? 0), 0);
 export const stepsTicked = (task) => (task.substeps ?? []).filter((step) => step.done).length;
+
+// ---------- Today ----------
+
+export const ENOUGH = 3;               // three things done is a good day
+const tonight = () => dayStart() + 86_400_000;
+export const mustToday = (task) => task.priority > 0 || Date.parse(task.deadline) < tonight() || Date.parse(task.remind_at) < tonight();
+export const forToday = (task) => !(Date.parse(task.remind_at) >= tonight()) && !(task.repeat_rule && Date.parse(task.deadline) >= tonight())
+  // Due in weeks is not today's business, unless you picked it or started on it.
+  && (task.priority > 0 || task.substeps?.some((step) => step.done) || !(Date.parse(task.deadline) >= tonight() + 6 * 86_400_000));
+
+// Nothing more has to happen today: nothing is left, or enough is done and the rest can wait.
+export function dayIsDone() {
+  const left = openTasks().filter(forToday);
+  return !left.length || (finishedSince(dayStart()).length >= ENOUGH && !left.some(mustToday));
+}
 
 // ---------- Sessions ----------
 

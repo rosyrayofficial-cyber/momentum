@@ -3,21 +3,21 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=43';
-import * as store from './store.js?v=43';
-import { mailtoFor } from './core.js?v=43';
-import { aiState, helpWith } from './ai.js?v=43';
-import { openAccount } from './account.js?v=43';
-import { careBox, inCrisis } from './care.js?v=43';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=43';
-import { base64, canRecord, listen } from './listen.js?v=43';
-import { alsoUndo, finishTask } from './celebration.js?v=43';
-import { keepTask } from './capture.js?v=43';
-import { pushState } from './push.js?v=43';
-import { sayTime } from './when.js?v=43';
-import { allowSleep, keepAwake } from './wakelock.js?v=43';
-import { askFirst } from './chain.js?v=43';
-import { reopenTimer, timerView } from './focus.js?v=43';
+import { $, announce, defineScreen, el, feel, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=44';
+import * as store from './store.js?v=44';
+import { mailtoFor } from './core.js?v=44';
+import { aiState, helpWith } from './ai.js?v=44';
+import { openAccount } from './account.js?v=44';
+import { careBox, inCrisis } from './care.js?v=44';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=44';
+import { base64, canRecord, listen } from './listen.js?v=44';
+import { alsoUndo, finishTask } from './celebration.js?v=44';
+import { keepTask } from './capture.js?v=44';
+import { pushState } from './push.js?v=44';
+import { sayTime } from './when.js?v=44';
+import { allowSleep, keepAwake } from './wakelock.js?v=44';
+import { askFirst } from './chain.js?v=44';
+import { reopenTimer, timerView } from './focus.js?v=44';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one
@@ -104,8 +104,8 @@ function draw(messages, pending) {
   if (box) {
     const task = store.findTask(taskId);
     const more = task && !askFirst(task);
-    if (more) box.append(tap('secondary', 'Done, next step', nextStep));
-    box.append(tap(more ? 'link' : 'secondary', 'Mark task done', markDone));
+    if (more) box.append(feel(tap('secondary', 'Done, next step', nextStep)));
+    box.append(feel(tap(more ? 'link' : 'secondary', 'Mark task done', markDone)));
   }
   if (pending) {
     const item = el('li', 'ai');

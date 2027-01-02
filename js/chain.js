@@ -1,10 +1,10 @@
 // The step chain: when one tiny step is done, the next one is already waiting.
 // Finished steps are kept on the task as ticked steps, so they sync like any other step.
 
-import * as store from './store.js?v=43';
-import { aiState, suggest } from './ai.js?v=43';
-import { chainFor } from './steps.js?v=43';
-import { previousOf } from './core.js?v=43';
+import * as store from './store.js?v=44';
+import { aiState, suggest } from './ai.js?v=44';
+import { chainFor } from './steps.js?v=44';
+import { previousOf } from './core.js?v=44';
 
 const KEEP = 20;                 // finished steps kept on a task
 const LONGEST_WAIT = 4000;

@@ -1,17 +1,17 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out. It can be paused,
 // or put away: it keeps running, with its ring on Home. Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, el, note, openSheetId, screenName, show, whenBackDuringFocus } from './ui.js?v=43';
-import { finishTask } from './celebration.js?v=43';
-import { badge } from './icons.js?v=43';
-import * as store from './store.js?v=43';
-import { SESSION_MINUTES, clockText, endTime, endsAt, leftText, minutesSpent, msLeft } from './timer.js?v=43';
-import { allowSleep, keepAwake } from './wakelock.js?v=43';
-import { celebrateStep, clearCelebration, openHelp, pulse, signalEnd, signalStart, unlockSound } from './lazy.js?v=43';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=43';
-import { dropUndo, offerUndo } from './undo.js?v=43';
-import { aiState } from './ai.js?v=43';
-import { askFinished } from './finish.js?v=43';
+import { $, announce, closeSheet, defineScreen, el, note, openSheetId, screenName, show, whenBackDuringFocus } from './ui.js?v=44';
+import { finishTask } from './celebration.js?v=44';
+import { badge } from './icons.js?v=44';
+import * as store from './store.js?v=44';
+import { SESSION_MINUTES, clockText, endTime, endsAt, leftText, minutesSpent, msLeft } from './timer.js?v=44';
+import { allowSleep, keepAwake } from './wakelock.js?v=44';
+import { celebrateStep, clearCelebration, openHelp, signalEnd, signalStart, unlockSound } from './lazy.js?v=44';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=44';
+import { dropUndo, offerUndo } from './undo.js?v=44';
+import { aiState } from './ai.js?v=44';
+import { askFinished } from './finish.js?v=44';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -160,7 +160,6 @@ function taskDone(lastStep = false) {
   if (!task) return;
   const outcome = mine.outcome;
   unlockSound();
-  pulse();
   closeSheet();
   end('finished');
   show('now');

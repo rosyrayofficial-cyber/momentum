@@ -1,18 +1,18 @@
 // Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
 // opens it, to change its name or day, pick it, set a time or delete it. Done shows what is finished.
 
-import { stopTimerFor } from './focus.js?v=43';
-import { $, announce, closeSheet, defineScreen, el, icon, needWords, openSheet, refresh, show } from './ui.js?v=43';
-import { badge } from './icons.js?v=43';
-import { finishedTasks, openFinished } from './week.js?v=43';
-import * as store from './store.js?v=43';
-import { finishTask } from './celebration.js?v=43';
-import { offerUndo } from './undo.js?v=43';
-import { isAdvice, reply } from './tell.js?v=43';
-import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=43';
-import { dayKey as dateValue } from './when.js?v=43';
-import { dayStart } from './days.js?v=43';
-import { shrink } from './steps.js?v=43';
+import { stopTimerFor } from './focus.js?v=44';
+import { $, announce, closeSheet, defineScreen, el, feel, icon, needWords, openSheet, refresh, show } from './ui.js?v=44';
+import { badge } from './icons.js?v=44';
+import { finishedTasks, openFinished } from './week.js?v=44';
+import * as store from './store.js?v=44';
+import { finishTask } from './celebration.js?v=44';
+import { offerUndo } from './undo.js?v=44';
+import { isAdvice, reply } from './tell.js?v=44';
+import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=44';
+import { dayKey as dateValue } from './when.js?v=44';
+import { dayStart } from './days.js?v=44';
+import { shrink } from './steps.js?v=44';
 
 const GROUPS = ['Today', 'Later', 'No date'];
 let opened = {};
@@ -54,6 +54,7 @@ function row(task, index, heading) {
   done.setAttribute('aria-label', `Mark done: ${task.title}`);
   done.append(el('i'));
   done.addEventListener('click', () => tick(task.id));
+  feel(done);
   const open = el('button', 'task-open');
   open.type = 'button';
   const words = el('span', 'words');

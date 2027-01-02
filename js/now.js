@@ -2,30 +2,26 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=43';
-import { badge } from './icons.js?v=43';
-import { clockText } from './timer.js?v=43';
-import * as store from './store.js?v=43';
-import { restsUntilDue } from './core.js?v=43';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=43';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=43';
-import { minutesFor, reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=43';
-import { forgetReply, isAdvice, reply, say } from './tell.js?v=43';
-import { celebrateStep, openHelp, openStuck, openTask, paintHomeWeek, planStep, whenThen } from './lazy.js?v=43';
-import { aiState, smallerPiece } from './ai.js?v=43';
-import { finishTask } from './celebration.js?v=43';
-import { askFinished } from './finish.js?v=43';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=43';
-import { dueLine, sayDay, sayTime } from './when.js?v=43';
-import { dayKey, dayStart, daysAgo } from './days.js?v=43';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=43';
+import { $, announce, closeSheet, defineScreen, el, feel, icon, openSheetId, screenName, show } from './ui.js?v=44';
+import { badge } from './icons.js?v=44';
+import { clockText } from './timer.js?v=44';
+import * as store from './store.js?v=44';
+import { restsUntilDue } from './core.js?v=44';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=44';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=44';
+import { minutesFor, reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=44';
+import { forgetReply, isAdvice, reply, say } from './tell.js?v=44';
+import { celebrateStep, openHelp, openStuck, openTask, paintHomeWeek, planStep, whenThen } from './lazy.js?v=44';
+import { aiState, smallerPiece } from './ai.js?v=44';
+import { finishTask } from './celebration.js?v=44';
+import { askFinished } from './finish.js?v=44';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=44';
+import { dueLine, sayDay, sayTime } from './when.js?v=44';
+import { dayKey, dayStart, daysAgo } from './days.js?v=44';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=44';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // A day is about three things, plus whatever has to happen today.
-const ENOUGH = 3;
-const tonight = () => dayStart() + 86_400_000;
-const mustToday = (task) => task.priority > 0 || Date.parse(task.deadline) < tonight() || Date.parse(task.remind_at) < tonight();
-
 export const atSmallest = (task) => Boolean(task.frozen_step) && task.frozen_step === frozenSteps(task.title, store.usualStep(task)).at(-1);
 
 const PATIENCE = 4_000;
@@ -73,7 +69,7 @@ function says(task) {
   if (store.waitsForLater(task)) return task.remind_at ? `Nothing until ${sayTime(task.remind_at)}.` : 'Nothing due today. Get ahead.';
   if (task.frozen_step) return atSmallest(task) ? 'Smallest move.' : 'Smaller.';
   if (away()) return 'Good to see you. Start with this one.';
-  if (store.finishedSince(dayStart()).length >= ENOUGH && !mustToday(task)) return 'That’s today. Stop, or pull one forward.';
+  if (store.finishedSince(dayStart()).length >= store.ENOUGH && !store.mustToday(task)) return 'That’s today. Stop, or pull one forward.';
   const done = doneByDay().get(dayKey(today()));
   if (done) return `Next. ${done} ${done === 1 ? 'step' : 'steps'} done.`;
   return ['Today’s one', dueWords(task)].filter(Boolean).join(', ');
@@ -156,14 +152,18 @@ function paintEmpty() {
   const words = next ? `Next: ${next.title}, ${sayDay(turn(next))}.`
     : cleared ? 'Pick tomorrow’s first thing above, or stop here.' : 'Tell me above. I’ll give you one next step.';
   $('empty-lead').textContent = words;
-  $('starters').hidden = !fresh || Boolean(next);
+  $('starters').hidden = cleared || Boolean(next);          // examples whenever there is nothing, never as more work
+  if (!$('starters').hidden) paintStarters();
+}
+
+// The examples get the same pictures real tasks do.
+function paintStarters() {
+  for (const chip of document.querySelectorAll('[data-starter]')) {
+    if (!chip.querySelector('.badge')) chip.prepend(badge({ title: chip.textContent }, true));
+  }
 }
 
 // ---------- Today ----------
-
-const forToday = (task) => !(Date.parse(task.remind_at) >= tonight()) && !(task.repeat_rule && Date.parse(task.deadline) >= tonight())
-  // Due in weeks is not today's business, unless you picked it or started on it.
-  && (task.priority > 0 || task.substeps?.some((step) => step.done) || !(Date.parse(task.deadline) >= tonight() + 6 * 86_400_000));
 
 function clockToday(task) {
   const at = Date.parse(task.remind_at);
@@ -173,7 +173,7 @@ function clockToday(task) {
 // Up today: what else is on, each ticked off or opened right here.
 function paintToday() {
   const current = store.currentTask();
-  const others = store.openTasks().filter((task) => forToday(task) && task.id !== current?.id);
+  const others = store.openTasks().filter((task) => store.forToday(task) && task.id !== current?.id);
   const card = $('today');
   card.hidden = !others.length;
   if (card.hidden) return;
@@ -184,7 +184,7 @@ function paintToday() {
   const head = el('div', 'tile-head');
   const title = el('h2', 'tile-title', 'Up today');
   const rest = current ? [current, ...others] : others;
-  const goal = Math.min(done + rest.length, Math.max(ENOUGH, done + rest.filter(mustToday).length));
+  const goal = Math.min(done + rest.length, Math.max(store.ENOUGH, done + rest.filter(store.mustToday).length));
   if (done) title.append(el('span', 'tile-side', `${done} of ${Math.max(goal, done)} done`));
   const all = el('button', 'small', 'See all');
   all.type = 'button';
@@ -215,7 +215,7 @@ function upRow(task) {
     finishTask(task, { undoAlso: stopTimerFor(task, 'finished') });
   });
   const item = el('li');
-  item.append(open, tick);
+  item.append(open, feel(tick));
   return item;
 }
 

@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-43';
+const VERSION = 'momentum-44';
 
 const FILES = [
   './',
@@ -13,6 +13,7 @@ const FILES = [
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
   'public/sounds/ambient.mp3',
+  'public/sounds/day_complete.mp3',
   'public/sounds/focus_complete.mp3',
   'public/sounds/focus_start.mp3',
   'public/sounds/goal_complete.mp3',

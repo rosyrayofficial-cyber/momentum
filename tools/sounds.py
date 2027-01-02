@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Makes the app's sounds: wind chimes, glass bells, a singing bowl, a soft flute and wind.
+"""Makes the quiet background loop (public/sounds/ambient.mp3): wind, chimes and a soft flute,
+synthesised here. The short sounds are real recordings: see tools/chimes.py.
 
-Everything is synthesised here, so the sounds are original and need no licence.
 Run: python3 tools/sounds.py   (needs numpy and ffmpeg)
 """
 import os
@@ -38,24 +38,6 @@ def chime(f, length, gain=1.0, bright=1.0):
             if f * ratio * detune < RATE / 2.3:
                 out += amp / 2 * np.sin(2 * np.pi * f * ratio * detune * t + rng.uniform(0, 6.3)) * np.exp(-t / (decay * length / 1.6))
     return gain * out * attack(t, .004)
-
-
-def bowl(f, length, gain=1.0):
-    """A singing bowl: warm, slow to swell, with a gentle wobble."""
-    t = seconds(length)
-    out = np.zeros_like(t)
-    for ratio, amp, wobble in [(1, 1, .9), (2.71, .42, 1.7), (5.15, .14, 2.6), (8.2, .04, 3.1)]:
-        out += amp * np.sin(2 * np.pi * f * ratio * t) * (1 + .12 * np.sin(2 * np.pi * wobble * t)) * np.exp(-t * (1.1 + ratio * .25) / length)
-    return gain * out * attack(t, .03) * np.clip((length - t) / (length * .25), 0, 1)
-
-
-def pad(f, length, gain=1.0, rise=1.2, fall=1.5):
-    t = seconds(length)
-    out = np.zeros_like(t)
-    for detune, amp in [(.997, .5), (1.003, .5), (2.0, .16), (3.0, .05)]:
-        out += amp * np.sin(2 * np.pi * f * detune * t + rng.uniform(0, 6.3))
-    shape = attack(t, rise) * np.clip((length - t) / fall, 0, 1)
-    return gain * out * shape
 
 
 def flute(f, length, gain=1.0, bend=0.0):
@@ -139,68 +121,6 @@ def save(name, track, kbps=96):
     print(f'{name}.mp3  {len(track) / RATE:.1f} s  {os.path.getsize(target) // 1024} KB')
 
 
-def task_complete():
-    track = np.zeros(int(1.5 * RATE))
-    place(track, chime(A5, 1.3, .8), 0)
-    place(track, chime(D6, 1.3, 1), .09)
-    place(track, chime(Fs6, .9, .35, .6), .2)
-    save('task_complete', finish(room(track, 1.1, .3), -7))
-
-
-def focus_start():
-    track = np.zeros(int(2.2 * RATE))
-    place(track, bowl(D4, 2.1, .8), 0)
-    place(track, chime(A5, 1.4, .5), .16)
-    place(track, chime(D6, 1.2, .3), .34)
-    save('focus_start', finish(room(track, 1.4, .32), -8, .5))
-
-
-def focus_complete():
-    track = np.zeros(int(3.6 * RATE))
-    for at, note, gain in [(0, D6, 1), (.32, B5, .85), (.64, A5, .8)]:
-        place(track, chime(note, 1.8, gain), at)
-    place(track, bowl(D5, 2.6, .55), .96)
-    place(track, chime(Fs6, 1.6, .25), 1.1)
-    save('focus_complete', finish(room(track, 1.8, .34), -6, .6))
-
-
-def milestone():
-    track = np.zeros(int(2.8 * RATE))
-    notes = [B5, D6, E6, A5, Fs6, D6, A6, E6, B6]
-    at = 0.0
-    for i, note in enumerate(notes):
-        place(track, chime(note, rng.uniform(1.1, 1.8), rng.uniform(.35, .75) * (.7 if i > 6 else 1)), at)
-        at += rng.uniform(.05, .14)
-    place(track, bowl(D5, 2.2, .3), .1)
-    save('milestone', finish(room(track, 1.6, .36), -8, .6))
-
-
-def goal_complete():
-    length = 8.0
-    track = np.zeros(int(length * RATE))
-    swell = wind(length, .34)
-    t = seconds(length)[:len(swell)]
-    place(track, swell * attack(t, 2.4) * np.clip((length - t) / 3, 0, 1), 0)
-    for note, gain in [(D3, .34), (A3, .26), (D4, .22), (Fs4, .18), (A4, .14)]:
-        place(track, pad(note, 7.4, gain, rise=2.4, fall=3.2), .3)
-    # Chimes climbing as the ribbon climbs.
-    for i, note in enumerate([D5, E5, Fs5, A5, B5, D6, E6, Fs6]):
-        place(track, chime(note, 1.6, .2 + i * .045), .45 + i * .24 - i * i * .004)
-    for at, note, long in [(1.05, A4, .7), (1.72, B4, .5), (2.18, D5, 2.3)]:
-        place(track, flute(note, long, .2, bend=.02), at)
-    # The arrival.
-    place(track, bowl(D4, 4.6, .6), 2.55)
-    for offset, note, gain in [(0, D6, .6), (.03, A5, .45), (.07, Fs6, .4), (.12, A6, .26)]:
-        place(track, chime(note, 3.2, gain), 2.55 + offset)
-    at = 3.2
-    for note in [B6, A6, Fs6, E6, D6, A6, Fs6, D6]:
-        place(track, chime(note, 1.6, rng.uniform(.1, .2), .6), at)
-        at += rng.uniform(.18, .36)
-    place(track, flute(A4, .8, .12), 4.6)
-    place(track, flute(D5, 1.9, .12, bend=.015), 5.35)
-    save('goal_complete', finish(room(track, 2.4, .42), -4, 1.4))
-
-
 def ambient():
     """One seamless 32-second loop, stored with a second of itself either side so a player
     can loop the middle without a click (MP3 pads its ends)."""
@@ -228,5 +148,4 @@ def ambient():
 
 
 if __name__ == '__main__':
-    for make in (task_complete, focus_start, focus_complete, milestone, goal_complete, ambient):
-        make()
+    ambient()

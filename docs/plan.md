@@ -253,3 +253,20 @@ All seven ideas were built; the small choices inside them are Claude's:
 | Old dates piled up after days away | A fresh start, once |
 | Help could only finish the whole task | "Done, next step" under a draft |
 
+## Release 44 (2 January 2027): sounds, buzz, reminders
+
+Asked: the psychologist's ideas where they help without scaring people away (release 43), a buzz and a
+nice real sound when something is finished, and reminders "kind of like Duolingo". "Please do implement
+that" after a voice call is read as the two ideas mentioned there: examples on an empty Home, and a
+small celebration after the day's last task. The small choices are Claude's:
+
+| Choice | Made |
+| --- | --- |
+| Which sound | Vibraphone, real recordings; three other sets to compare in `preview/sounds/` |
+| Buzz | On unless switched off; on an iPhone only the light tick under the finger |
+| The daily reminder | 18:00, only if nothing was done that day; replaces the 15:00 two-day nudge |
+| Not scaring people off | No streak threats; after three with no answer, quiet until they're back |
+| When reminders are offered | Once, after the first finished task |
+| "The day is done" | Nothing left for today, or three done and the rest can wait; once a day |
+| Examples on an empty Home | Whenever there is nothing, except after finishing things that day |
+

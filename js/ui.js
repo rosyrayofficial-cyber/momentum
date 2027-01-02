@@ -1,6 +1,6 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=43';
+import * as store from './store.js?v=44';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -23,6 +23,24 @@ export function icon(name) {
   svg.append(use);
   return svg;
 }
+
+// An iPhone gives a web page no buzz to call. The one way to a tick is a switch flipped by a real
+// finger, so the buttons that finish something carry an unseen one. Settings can switch it off.
+export function feel(button) {
+  if (!/iPhone|iPod/.test(navigator.userAgent)) return button;
+  const label = el('label', 'feel');
+  label.setAttribute('aria-hidden', 'true');
+  const box = el('input');
+  box.type = 'checkbox';
+  box.setAttribute('switch', '');
+  box.tabIndex = -1;
+  box.addEventListener('click', (event) => event.stopPropagation());      // the button has had the tap
+  label.append(box);
+  button.classList.add('can-feel');
+  button.append(label);
+  return button;
+}
+export const feelOn = (wanted) => document.documentElement.classList.toggle('no-feel', !wanted);
 
 // Read out by VoiceOver and TalkBack. While a sheet is open, only text inside it is
 // read, so a sheet brings its own region.
@@ -228,7 +246,7 @@ function capTextSize() {
 const ONCE = '#step-done, #done-for-now, #done-home, #later, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop, #help-turn';
 let lastTap = null;
 function ignoreSecondTap(event) {
-  if (!event.detail) return;            // keyboard and screen reader
+  if (!event.detail || event.target.matches('.feel input')) return;   // keyboard, screen reader, the tick's switch
   const near = lastTap && event.timeStamp - lastTap.at < 350 && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30;
   const button = event.target.closest('button');
   const moved = button && lastTap?.button && button !== lastTap.button;       // another button is there now
@@ -242,6 +260,8 @@ function ignoreSecondTap(event) {
 
 export function setUpUi() {
   document.addEventListener('click', ignoreSecondTap, true);
+  for (const id of ['done-home', 'step-done', 'finish-yes']) feel($(id));
+  feelOn(store.prefs.get('vibrate', true));
   document.querySelectorAll('dialog.sheet').forEach(setUpSheet);
   document.querySelectorAll('#tabs button[data-screen]').forEach((tab) => {
     tab.addEventListener('click', () => show(tab.dataset.screen));

@@ -1,13 +1,13 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=43';
-import * as store from './store.js?v=43';
-import { openAccount } from './lazy.js?v=43';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=43';
-import { dueLine, sayTime } from './when.js?v=43';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=44';
+import * as store from './store.js?v=44';
+import { openAccount } from './lazy.js?v=44';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=44';
+import { dueLine, sayTime } from './when.js?v=44';
 
 const WHY = {
-  off: 'I’ll message you at the times you set, even when Atlas is closed.',
+  off: 'I’ll message you at the times you set, and at 18:00 if you haven’t started on anything. Even when Atlas is closed.',
   signed_out: 'Sign in first. Reminders come from your account, so they reach you when Atlas is closed.',
   install: 'Add Atlas to your Home Screen first: tap Share, then Add to Home Screen. Open it there and sign in.',
   unsupported: 'This phone can’t get reminders from Atlas. Update its software, then try again.',
@@ -30,6 +30,13 @@ export function openReminders() {
 // A time was set on a phone that won't get a message for it.
 export function offerReminders() {
   if (!offered) openReminders();
+}
+
+// Asked once ever, after the first thing they finish: that is when it is worth something.
+export function offerAfterFirst() {
+  if (store.prefs.get('reminderAsked') || !['off', 'install', 'signed_out'].includes(pushState())) return;
+  store.prefs.set('reminderAsked', true);
+  openReminders();
 }
 
 // Shown under a task that has a time still to come.

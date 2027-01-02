@@ -1,14 +1,14 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=43';
-import * as store from './store.js?v=43';
-import { setUpNow } from './now.js?v=43';
-import { setUpFinish } from './finish.js?v=43';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=43';
-import { recoverTold, setUpTell } from './tell.js?v=43';
-import { setUpUndo } from './undo.js?v=43';
-import { refreshPush } from './push.js?v=43';
-import { freshStart } from './lazy.js?v=43';
+import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=44';
+import * as store from './store.js?v=44';
+import { setUpNow } from './now.js?v=44';
+import { setUpFinish } from './finish.js?v=44';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=44';
+import { recoverTold, setUpTell } from './tell.js?v=44';
+import { setUpUndo } from './undo.js?v=44';
+import { refreshPush } from './push.js?v=44';
+import { freshStart } from './lazy.js?v=44';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -65,7 +65,7 @@ const timing = pickUp();
 if (timing) { /* back on the clock */ }
 else if (loaded && introDue()) {
   // Fetched only for someone new. If it can't be, Home works without it.
-  await import('./intro.js?v=43').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
+  await import('./intro.js?v=44').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
     () => show('now', { moveFocus: false }));
 } else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
@@ -100,7 +100,7 @@ document.addEventListener('visibilitychange', () => {
 
 // Syncing starts once the screen is up: whatever was saved before then goes with the first round.
 let warned = false;
-import('./sync.js?v=43').then(({ startSync }) => startSync({
+import('./sync.js?v=44').then(({ startSync }) => startSync({
   changed: () => { refresh(); openWanted(); },
   state(state, waiting) {
     if (screenName() === 'settings') refresh();

@@ -101,7 +101,21 @@ lazy, late or behind. Plain words, no exclamation marks.
   slides in. It never blocks a tap, and Undo is offered.
 - **A task finished:** a full screen with a black card: the task, time, steps and done today, one
   button. Undo afterwards.
+- **The finish that closes the day** (nothing left for today, or three done and the rest can wait):
+  "That’s your day.", a warm light that blooms once, a longer chord. Once a day.
 
 ## Sound
 
-Original sounds made by [`tools/sounds.py`](../tools/sounds.py). Sound effects start on, music off.
+Sound effects start on, music off. The short sounds are real instruments, not synthesised: notes from
+the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0), put together by
+[`tools/chimes.py`](../tools/chimes.py). The app uses the vibraphone set; [`preview/sounds/`](../preview/sounds/index.html)
+plays it beside a glockenspiel set, a marimba set and a ready-made set from
+[SoundKit](https://github.com/soundza/soundkit) (CC0). The quiet music is still made by
+[`tools/sounds.py`](../tools/sounds.py).
+
+## Buzz
+
+On unless switched off ("Buzz when I finish"). Android: one short buzz for a step, two for a task,
+three for the one that closes the day. An iPhone gives a web page no way to do that: the buttons that
+finish something carry an unseen switch, whose own tick is felt under the finger. It is one light
+tick, and a later iOS could take it away. It has not been checked on a real phone.

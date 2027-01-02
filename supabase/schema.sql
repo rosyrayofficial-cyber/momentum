@@ -325,8 +325,8 @@ revoke all on public.notices from anon, authenticated;
 grant select, delete on public.notices to service_role;                -- to let a failed send try again
 
 -- What is due this minute, claimed so that it is sent once. A reminder at its time (dropped when
--- more than an hour late), one message each morning, and, at three in the afternoon, a nudge about
--- a task left untouched for two days: once per task, and at most one a day. A task that repeats is
+-- more than an hour late), one message each morning, and, at six in the evening, one about a task
+-- still open when nothing has been started, ticked or finished that day. A task that repeats is
 -- reminded each time it comes round, whether or not the last one was ticked. A timer that ran out
 -- while the app was closed gets one message, and a Monday after three days with nothing added,
 -- started or finished gets one to begin again, in place of that morning's message.
@@ -343,6 +343,15 @@ language sql security definer set search_path = '' as $$
       and not exists (select 1 from public.sessions x where x.user_id = p.user_id and x.started_at > now() - interval '3 days')
       and not exists (select 1 from public.tasks t where t.user_id = p.user_id
         and (t.created_at > now() - interval '3 days' or (t.status <> 'open' and t.updated_at > now() - interval '3 days')))
+  ), moved as (         -- the last time they started, ticked or finished anything, and when their day began
+    select p.user_id,
+      (date_trunc('day', p.local - interval '3 hours') + interval '3 hours') at time zone p.tz as day_began,
+      greatest(
+        (select max(x.started_at) from public.sessions x where x.user_id = p.user_id),
+        (select max(t.updated_at) from public.tasks t where t.user_id = p.user_id
+          and (t.status <> 'open' or jsonb_path_exists(t.substeps, '$[*] ? (@.done == true)')))) as done_at,
+      (select max(t.created_at) from public.tasks t where t.user_id = p.user_id) as added_at
+    from phone p
   ), turns as (         -- each time a reminder comes: once, or today's and yesterday's turn of a repeat
     select t.user_id, t.id, t.title, t.next_step, t.remind_at as at
     from open t where t.repeat_rule is null and t.remind_at is not null
@@ -398,15 +407,30 @@ language sql security definer set search_path = '' as $$
     where p.timer and x.started_at + make_interval(mins => x.planned_minutes)
       between now() - interval '10 minutes' and now() - interval '15 seconds'
     union all
-    select p.user_id, 'nudge', f.id::text, f.id, f.title, f.next_step
-    from phone p cross join lateral (
-      select * from open t where t.user_id = p.user_id and t.remind_at is null and t.repeat_rule is null
-        and t.updated_at < now() - interval '2 days'
-        and not exists (select 1 from public.sessions x where x.task_id = t.id and x.started_at > now() - interval '2 days')
-        and not exists (select 1 from public.notices n where n.user_id = p.user_id and n.kind = 'nudge' and n.ref = t.id::text)
-      order by t.priority desc nulls last, t.created_at limit 1) f
-    where p.nudge and extract(hour from p.local) = 15
+    -- Six in the evening and nothing done yet: one message, naming what Home would show first. After
+    -- three with nothing added, started or finished in between, the third says it is the last, and it
+    -- stays quiet until they are back. A task added in the last three hours is left alone.
+    select p.user_id, 'nudge', p.local::date::text || case when u.unanswered = 2 then '|last' else '' end,
+      f.id, f.title, f.next_step
+    from phone p
+    join moved m on m.user_id = p.user_id
+    cross join lateral (
+      select count(*) as unanswered from public.notices n where n.user_id = p.user_id and n.kind = 'nudge'
+        and n.sent_at > coalesce(greatest(m.done_at, m.added_at), '-infinity')) u
+    cross join lateral (
+      select * from open t where t.user_id = p.user_id and t.created_at < now() - interval '3 hours'
+        and (t.remind_at is null or (t.repeat_rule is null and t.remind_at < now()))
+        and (t.repeat_rule is null or t.deadline is null or (t.deadline at time zone p.tz)::date <= p.local::date)
+      order by t.priority desc nulls last,
+        case when (t.deadline at time zone p.tz)::date <= p.local::date + 1 then t.deadline end nulls last,
+        jsonb_path_exists(t.substeps, '$[*] ? (@.done == true)') desc nulls last,
+        case when (t.deadline at time zone p.tz)::date <= p.local::date + 14 then t.deadline end nulls last,
+        t.created_at limit 1) f
+    where p.nudge and extract(hour from p.local) = 18
+      and u.unanswered < 3
+      and coalesce(m.done_at, '-infinity') < m.day_began
       and not exists (select 1 from public.notices n where n.user_id = p.user_id and n.kind = 'nudge' and n.sent_at > now() - interval '20 hours')
+      and not exists (select 1 from public.notices n where n.user_id = p.user_id and n.kind = 'monday' and n.ref = p.local::date::text)
   ), claimed as (
     insert into public.notices (user_id, kind, ref)
     select d.user_id, d.kind, d.ref from due d

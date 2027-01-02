@@ -1,18 +1,18 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, note, openSheet, setParent, show } from './ui.js?v=43';
-import * as store from './store.js?v=43';
-import * as cloud from './cloud.js?v=43';
-import { dropUndo } from './undo.js?v=43';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=43';
-import { syncStatus } from './core.js?v=43';
-import { forgetTyped, renderAccount } from './account.js?v=43';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=43';
-import { showInstall } from './install.js?v=43';
-import { renderReminders } from './reminders.js?v=43';
-import { turnOff } from './push.js?v=43';
-import { VERSION } from './version.js?v=43';
-import { paintWeekCard } from './week.js?v=43';
+import { $, calm, closeSheet, defineScreen, el, feelOn, note, openSheet, setParent, show } from './ui.js?v=44';
+import * as store from './store.js?v=44';
+import * as cloud from './cloud.js?v=44';
+import { dropUndo } from './undo.js?v=44';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=44';
+import { syncStatus } from './core.js?v=44';
+import { forgetTyped, renderAccount } from './account.js?v=44';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=44';
+import { showInstall } from './install.js?v=44';
+import { renderReminders } from './reminders.js?v=44';
+import { turnOff } from './push.js?v=44';
+import { VERSION } from './version.js?v=44';
+import { paintWeekCard } from './week.js?v=44';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
 const ON_AT_FIRST = { spoken: true, calm: false, streak: true };
@@ -34,7 +34,7 @@ function render() {
   const sound = soundSettings();
   for (const id of SOUND_SWITCHES) $(id).checked = sound[id];
   $('volume').value = Math.round(sound.volume * 100);
-  $('vibrate-row').hidden = !canVibrate;
+  $('vibrate-row').hidden = !canVibrate && !/iPhone|iPod/.test(navigator.userAgent);
   for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, ON_AT_FIRST[input.dataset.pref]);
   applyMotion();
   $('version').textContent = `Version ${VERSION}`;
@@ -107,13 +107,14 @@ function setUpOptions() {
     $(key).addEventListener('change', (event) => {
       store.prefs.set(key, event.target.checked);
       if (key === 'music') updateMusic();
+      if (key === 'vibrate') feelOn(event.target.checked);
       if (!event.target.checked) return;
       // Turning one on plays it once, so you know what you chose.
       if (key === 'effects') {
         unlockSound();
         play('task_complete');
       }
-      if (key === 'vibrate') pulse();
+      if (key === 'vibrate') pulse('task');
     });
   }
   $('volume').addEventListener('change', (event) => {

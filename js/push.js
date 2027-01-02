@@ -1,9 +1,9 @@
 // Reminders on this phone: asking for permission, and telling the server where to send them.
 // Each message is encrypted for this phone, so Apple and Google deliver it without reading it.
 
-import * as cloud from './cloud.js?v=43';
-import * as store from './store.js?v=43';
-import { VAPID_PUBLIC_KEY } from './config.js?v=43';
+import * as cloud from './cloud.js?v=44';
+import * as store from './store.js?v=44';
+import { VAPID_PUBLIC_KEY } from './config.js?v=44';
 
 const isIphone = /iPhone|iPad/.test(navigator.userAgent);
 const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -15,8 +15,8 @@ export const settings = () => store.prefs.get('reminders');
 // 'on', 'off' (can be switched on), or why it can't be.
 export function pushState() {
   if (!cloud.isSetUp) return 'none';
-  if (!cloud.account()) return 'signed_out';
   if (isIphone && !installed()) return 'install';         // an iPhone only allows it from the Home Screen
+  if (!cloud.account()) return 'signed_out';
   if (!supported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   return settings() && Notification.permission === 'granted' ? 'on' : 'off';

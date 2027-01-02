@@ -4,12 +4,19 @@ None of these have been run on a real phone. The browser tests cover most of the
 iOS behaves. Tick what works and write down what doesn't.
 
 **First, get the new version:** open the app, wait about ten seconds, switch to another app and back.
-**Profile → Your data** should say **Version 43** at the bottom. The home-screen icon stays the old
+**Profile → Your data** should say **Version 44** at the bottom. The home-screen icon stays the old
 one. Removing and adding the app again shows the new icon, but it deletes the tasks saved on the
 phone, so sign in or export first.
 
 ## New in this version
 
+- [ ] **Sounds.** Finish a step, then a task, then the last one. Silent switch off. Three different sounds.
+- [ ] **Tick.** With a finger on Done: do you feel it? Try the tick circles too. Then switch "Buzz when
+      I finish" off (You, More): no tick.
+- [ ] **That's your day.** Finish the last thing: new words and a warm light, once.
+- [ ] **Turning reminders on.** Open Atlas from the Home Screen, sign in, finish a task, allow them.
+- [ ] **A reminder arrives.** Give a task a time two minutes ahead, then lock the phone.
+- [ ] **18:00.** On a day with nothing started, one message names what is still open.
 - [ ] **Timer fits the step.** Home says "about … min"; Start uses that time; Done gives a full ring.
 - [ ] **Not now, then When?** Pick a time; Atlas says when it comes back.
 - [ ] **Still stuck?** Tap Make it smaller until it says so. Try "Don't want to".
