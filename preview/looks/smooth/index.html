@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1c0a05">
 <title>Atlas</title>
-<link rel="stylesheet" href="smooth.css?v=6">
-<script type="module" src="smooth.js?v=3"></script>
+<link rel="stylesheet" href="smooth.css?v=7">
+<script type="module" src="smooth.js?v=4"></script>
 </head>
 <body>
 <svg hidden>
@@ -21,6 +21,7 @@
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.100M4.500 12h.100M4.500 17.500h.100"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0M12 17.5v3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.500 6 6 6-6 6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
@@ -51,7 +52,7 @@
       <div class="actions" id="actions">
         <button type="button" class="act main" id="done"><span><svg><use href="#i-check"/></svg></span>Done</button>
         <button type="button" class="act" data-sheet="help"><span><svg><use href="#i-pen"/></svg></span>Help me</button>
-        <button type="button" class="act" id="focus"><span><svg><use href="#i-timer"/></svg></span>5 min</button>
+        <button type="button" class="act" id="focus"><span><svg><use href="#i-timer"/></svg><svg class="mini" viewBox="0 0 60 60" aria-hidden="true"><circle id="mini" cx="30" cy="30" r="28"/></svg></span><em id="focus-label">5 min</em></button>
         <button type="button" class="act" id="later"><span><svg><use href="#i-later"/></svg></span>Later</button>
       </div>
       <div class="panel">
@@ -125,7 +126,8 @@
 </div>
 
 <div class="timer" id="timer" role="dialog" aria-label="Focus timer" hidden>
-  <button type="button" class="glass round close" id="timer-close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  <button type="button" class="glass round close" id="timer-close" aria-label="Keep it running and go back"><svg><use href="#i-down"/></svg></button>
+  <button type="button" class="glass stop" id="timer-stop">Stop</button>
   <p id="timer-step"></p>
   <div class="ring">
     <svg viewBox="0 0 260 260" aria-hidden="true"><circle cx="130" cy="130" r="118"/><circle id="arc" cx="130" cy="130" r="118"/></svg>
@@ -140,7 +142,7 @@
   <p class="said" id="said" aria-live="polite"></p>
   <ul class="rows heard" id="heard"></ul>
   <div class="talk-foot">
-    <button type="button" class="glass" id="talk-stop">Done talking</button>
+    <button type="button" class="soft" id="talk-stop">Done talking</button>
     <p>Preview: it plays an example. Your microphone stays off.</p>
   </div>
 </div>

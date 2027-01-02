@@ -50,8 +50,12 @@ h1#step { font-size: clamp(28px, 8.4vw, 36px); line-height: 1.12; font-weight: 6
 
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); margin: 22px 0 20px; }
 .act { background: none; border: 0; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; font-weight: 550; }
-.act span { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: #ffffff24; border: 1px solid #ffffff47; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.act span { position: relative; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: #ffffff24; border: 1px solid #ffffff47; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .act svg { width: 24px; height: 24px; }
+.act em { font-style: normal; font-variant-numeric: tabular-nums; }
+.act .mini { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); transform: rotate(-90deg); stroke: #fff; stroke-width: 3.6; stroke-dasharray: 175.9; opacity: 0; }
+.act.timing .mini { opacity: 1; }
+.stop { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 12px); height: 40px; padding: 0 18px; border-radius: 20px; font-weight: 600; }
 .act.main span { background: #fff; color: var(--accent); border-color: #fff; box-shadow: 0 8px 24px #3a0f0266; }
 .act.main svg { stroke-width: 2.8; width: 27px; height: 27px; }
 .ripple { position: fixed; border-radius: 50%; border: 2px solid #fff; pointer-events: none; z-index: 5; }
@@ -160,7 +164,7 @@ h1#step { font-size: clamp(28px, 8.4vw, 36px); line-height: 1.12; font-weight: 6
 .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .sheet input { width: 100%; margin: 14px 0 12px; padding: 15px 16px; font-size: 17px; font-weight: 500; background: #fff; border: 1px solid #d6d4dc; border-radius: 18px; outline: none; -webkit-user-select: text; user-select: text; }
 .sheet input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #e4570f26; }
-.solid, .soft, .white, .timer .pair .glass, .talk-foot .glass { border-radius: 99px; padding: 15px 16px; font-weight: 600; font-size: 16px; }
+.solid, .soft, .white, .timer .pair .glass { border-radius: 99px; padding: 15px 16px; font-weight: 600; font-size: 16px; }
 .solid { width: 100%; background: var(--accent); color: #fff; border: 1px solid var(--accent); }
 .soft { width: 100%; background: #fff; border: 1px solid #d6d4dc; }
 .pair { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; margin-top: 16px; }
@@ -169,6 +173,8 @@ h1#step { font-size: clamp(28px, 8.4vw, 36px); line-height: 1.12; font-weight: 6
 .steps button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
 .steps i { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1.8px solid #c9c7d0; display: grid; place-items: center; }
 .steps i svg { width: 15px; height: 15px; stroke-width: 3; opacity: 0; }
+.steps span { flex: 1; }
+.steps em { font-style: normal; font-size: 13px; font-weight: 450; color: var(--muted); white-space: nowrap; }
 .steps .was { color: var(--muted); }
 .steps .was i { background: var(--ink); border-color: var(--ink); color: #fff; }
 .steps .was i svg { opacity: 1; }
@@ -188,27 +194,29 @@ blockquote { font-size: 24px; line-height: 1.3; font-weight: 550; letter-spacing
 .timer .pair { width: 100%; max-width: 360px; }
 .white { background: #fff; border: 1px solid #fff; color: #1c0a05; }
 
-/* Talking: the same warm dusk as Home. No black and no stark white, so nothing jumps out. */
-.talk { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; color: #fff1e8; background: radial-gradient(120% 55% at 50% 24%, #97401c 0, #97401c00 100%), linear-gradient(180deg, #2a130c 0, #3d190e 55%, #5a2412 100%); padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 16px); animation: fade .35s; overflow: hidden; }
+/* Talking: built like Home. Dark orange at the top, melting into a clear light page.
+   When Atlas has understood, the light rises to make room for what it heard. */
+.talk { position: fixed; inset: 0; isolation: isolate; display: flex; flex-direction: column; align-items: center; background: #f4f3f6; color: var(--ink); padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 16px); animation: fade .35s; overflow: hidden; }
+.talk::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 100%; background: radial-gradient(90% 24% at 85% 4%, #d2581c 0, #d2581c00 100%), linear-gradient(180deg, #1c0a05 0, #5a1c09 16%, #a23a0e 29%, #d8692c 38%, #f0b48e 47%, #f4f3f6 60%); transition: transform .6s var(--ease); }
+.talk.got::before { transform: translateY(-22%); }
 @keyframes fade { from { opacity: 0; } }
-.glow { position: relative; width: min(230px, 58vw, 30dvh); aspect-ratio: 1; flex: none; margin-top: 11dvh; transition: transform .22s var(--ease), width .5s var(--ease), margin .5s var(--ease); }
-.glow::before { content: ''; position: absolute; inset: -60%; background: radial-gradient(closest-side, #ff9c6055 40%, #ff9c6022 62%, #ff9c6000); }
-.glow i { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(closest-side, #ffdcc2 0, #ffb887 34%, #f6945a 62%, #e9783cd9 80%, #e9783c00); animation: breathe 2.6s ease-in-out infinite alternate; }
+.glow { position: relative; width: min(220px, 56vw, 28dvh); aspect-ratio: 1; flex: none; margin-top: 8dvh; transition: transform .22s var(--ease), width .5s var(--ease), margin .5s var(--ease); }
+.glow::before { content: ''; position: absolute; inset: -45%; background: radial-gradient(closest-side, #ffd0ad66 46%, #ffd0ad00); }
+.glow i { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(closest-side, #fff6ee 0, #ffd9bd 30%, #ffac77 60%, #f7883fe6 80%, #f7883f00); animation: breathe 2.6s ease-in-out infinite alternate; }
 @keyframes breathe { to { transform: scale(1.08); } }
-.said { margin-top: 44px; min-height: 3.9em; font-size: 25px; line-height: 1.3; font-weight: 500; text-align: center; max-width: 13em; text-wrap: balance; transition: margin .5s var(--ease), min-height .5s var(--ease); }
+.said { margin-top: 13dvh; min-height: 3.9em; font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; text-align: center; max-width: 13em; text-wrap: balance; transition: margin .5s var(--ease), min-height .5s var(--ease); }
 .heard { width: 100%; max-width: 360px; }
 .heard li { animation: arrive .5s var(--ease) both; }
 .heard li + li { animation-delay: .12s; }
-.heard .row { background: #ffffff14; border-color: #ffffff26; cursor: default; }
-.heard .row-text span { color: #fff1e8a6; }
-.heard .badge { background: #ffffff1a; color: #ffcfae; }
+.heard .row { cursor: default; box-shadow: 0 8px 22px #2a0e0414; }
+.heard .badge { background: #ffece0; color: #c64706; }
 .heard .gauge { display: none; }
-.talk.got .glow { width: min(124px, 18dvh); margin-top: 4dvh; }
-.talk.got .said { margin-top: 22px; min-height: 2.2em; }
+.talk.got .glow { width: min(112px, 16dvh); margin-top: 2dvh; }
+.talk.got .said { margin-top: 44px; min-height: 2.2em; }
 .talk-foot { width: 100%; max-width: 360px; margin-top: auto; text-align: center; }
 .talk-foot button { width: 100%; }
-.talk-foot p { margin-top: 10px; font-size: 12px; color: #fff1e87a; }
-.talk.got .talk-foot .glass { background: #ffdfca; border-color: #ffdfca; color: #43190a; }
+.talk-foot p { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.talk.got .talk-foot .soft { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); transform: translate(-50%, 16px); background: var(--ink); color: #fff; border-radius: 99px; padding: 11px 18px; font-size: 14px; font-weight: 550; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .25s, transform .4s var(--ease); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }

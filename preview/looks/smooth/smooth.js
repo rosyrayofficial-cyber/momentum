@@ -3,7 +3,8 @@ import { TASKS, $, wait, clock, calm, unlock, tone } from '../common.js?v=2';
 
 const EASE = 'cubic-bezier(.32,.72,0,1)';
 const ICONS = ['mail', 'web', 'mail', 'phone'];
-const tasks = TASKS.map((task, i) => ({ id: i, name: task.name, due: task.due, line: task.line, steps: task.steps, done: 0, icon: ICONS[i], hue: i }));
+const MINUTES = [[5, 3, 2, 2, 1], [5, 10, 10, 5], [2, 3, 1], [2, 5]];   // Atlas's guess for each step
+const tasks = TASKS.map((task, i) => ({ id: i, name: task.name, due: task.due, line: task.line, steps: task.steps, mins: MINUTES[i], done: 0, icon: ICONS[i], hue: i }));
 let open = tasks.map((task) => task.id);               // what's left, next one first
 const finished = [];
 let small = false;
@@ -12,6 +13,8 @@ let stepsWeek = 14;
 
 const byId = (id) => tasks.find((task) => task.id === id);
 const current = () => byId(open[0]);
+const minutes = (task = current()) => (!task ? 5 : small && task === current() ? 1 : task.mins[task.done] ?? 5);
+const stepKey = () => (current() ? `${current().id}:${current().done}` : null);
 
 // Soft sounds, nothing mechanical.
 const chime = () => { tone(660, { length: 0.18, gain: 0.07 }); tone(990, { length: 0.3, gain: 0.06, delay: 0.07 }); };
@@ -103,11 +106,14 @@ function paint() {
     $('bars').replaceChildren();
     $('pill').hidden = true;
     $('actions').hidden = true;
+    endTimer();
     return;
   }
   $('actions').hidden = false;
   $('pill').hidden = false;
-  $('count').textContent = `Step ${task.done + 1} of ${task.steps.length}`;
+  $('count').textContent = `Step ${task.done + 1} of ${task.steps.length}, about ${minutes(task)} min`;
+  if (timing && timing !== stepKey()) endTimer();        // a timer belongs to one step
+  else tickTimer();
   $('step').textContent = task.steps[task.done][small ? 1 : 0];
   $('name').textContent = task.due ? `${task.name}, ${task.due.toLowerCase()}` : task.name;
   const bars = $('bars');
@@ -144,6 +150,7 @@ async function done() {
   if (!task || busy) return;
   busy = true;
   ripple();
+  if (timing) endTimer();
   task.done += 1;
   small = false;
   stepsWeek += 1;
@@ -235,14 +242,16 @@ for (const node of document.querySelectorAll('.sheet')) {
 
 function taskSheet(task) {
   $('task-name').textContent = task.name;
-  $('task-due').textContent = [task.due, `Step ${Math.min(task.done + 1, task.steps.length)} of ${task.steps.length}`].filter(Boolean).join('. ');
+  $('task-due').textContent = [task.due, 'Times are Atlas’s guess'].filter(Boolean).join('. ');
+  $('task-focus').textContent = `Focus ${minutes(task)} min`;
   $('task-steps').replaceChildren(...task.steps.map(([words, tiny], i) => {
     const item = el('li');
     const button = el('button', i < task.done ? 'was' : i === task.done ? 'now' : '');
     button.type = 'button';
     const dot = el('i');
     dot.append(icon('check'));
-    button.append(dot, el('span', '', i === task.done && small && task === current() ? tiny : words));
+    const now = i === task.done && small && task === current();
+    button.append(dot, el('span', '', now ? tiny : words), el('em', '', `${now ? 1 : task.mins[i] ?? 5} min`));
     button.addEventListener('click', async () => {
       if (i !== task.done || busy) return;
       if (task !== current()) { open = [task.id, ...open.filter((id) => id !== task.id)]; small = false; }
@@ -261,27 +270,52 @@ let shown = null;
 function openTask(task) { shown = task; taskSheet(task); openSheet('task'); }
 
 // ---- The timer. ----
+// It fits the step, and its ring stays on Home while it runs.
+let total = 300;
 let left = 300;
 let running = null;
+let timing = null;                                       // the step being timed
 function tickTimer() {
   $('left').textContent = clock(left);
-  $('arc').style.strokeDashoffset = 741.4 * (1 - left / 300);
+  $('arc').style.strokeDashoffset = 741.4 * (1 - left / total);
+  $('mini').style.strokeDashoffset = 175.9 * (1 - left / total);
+  $('focus').classList.toggle('timing', timing !== null);
+  $('focus-label').textContent = timing === null ? `${minutes()} min` : left ? clock(left) : 'Time';
 }
 function run(on) {
   clearInterval(running);
-  running = on ? setInterval(() => { left -= 1; tickTimer(); if (left <= 0) { run(false); bloom(); $('pause').textContent = 'Again'; } }, 1000) : null;
+  running = null;
   $('pause').textContent = on ? 'Pause' : 'Resume';
+  if (!on) return;
+  const ends = Date.now() + left * 1000;                 // still right after the phone has slept
+  running = setInterval(() => {
+    left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
+    tickTimer();
+    if (left) return;
+    run(false);
+    $('pause').textContent = 'Again';
+    bloom();
+    if ($('timer').hidden) toast('Time’s up. Done?');
+  }, 250);
 }
 function startTimer() {
   if (!current()) return;
   closeSheet();
-  left = 300;
-  $('timer-step').textContent = current().steps[current().done][small ? 1 : 0];
+  if (timing !== stepKey()) {
+    timing = stepKey();
+    total = left = minutes() * 60;
+    $('timer-step').textContent = current().steps[current().done][small ? 1 : 0];
+    run(true);
+  }
   tickTimer();
   $('timer').hidden = false;
-  run(true);
 }
-function endTimer() { run(false); $('timer').hidden = true; }
+function endTimer() {
+  run(false);
+  timing = null;
+  $('timer').hidden = true;
+  tickTimer();
+}
 
 // ---- The chat: a scripted example. ----
 const scrollChat = () => { $('messages').scrollTop = $('messages').scrollHeight; };
@@ -351,8 +385,8 @@ $('words').addEventListener('input', grow);
 const SAID = 'Email the landlord today, and book the flight for Friday.';
 const ANSWERS = 'We shipped the first version. Next, 100 students using it. I need intros to two universities.';
 const HEARD = [
-  { name: 'Email the landlord', due: 'Due today', icon: 'mail', line: 'Hi, I have a quick question.', steps: [['Open a new email.', 'Open your mail.'], ['Write one line. Fix it later.', 'Write “Hi”.']] },
-  { name: 'Book the flight', due: 'Due Friday', icon: 'web', line: 'I need a flight on Friday.', steps: [['Search the flight.', 'Open a flight site.'], ['Pay and save the ticket.', 'Pick a time.']] },
+  { name: 'Email the landlord', due: 'Due today', mins: [1, 3], icon: 'mail', line: 'Hi, I have a quick question.', steps: [['Open a new email.', 'Open your mail.'], ['Write one line. Fix it later.', 'Write “Hi”.']] },
+  { name: 'Book the flight', due: 'Due Friday', mins: [5, 3], icon: 'web', line: 'I need a flight on Friday.', steps: [['Search the flight.', 'Open a flight site.'], ['Pay and save the ticket.', 'Pick a time.']] },
 ];
 let turn = 0;
 let got = false;
@@ -485,6 +519,7 @@ $('later').addEventListener('click', async () => {
   if (busy || open.length < 2) { if (open.length < 2) toast('That’s the last one'); return; }
   busy = true;
   soft();
+  if (timing) endTimer();
   const task = current();
   await swapHero(() => { open.push(open.shift()); small = false; });
   lists();
@@ -492,13 +527,15 @@ $('later').addEventListener('click', async () => {
   busy = false;
 });
 $('focus').addEventListener('click', () => { soft(); startTimer(); });
-$('timer-close').addEventListener('click', endTimer);
-$('pause').addEventListener('click', () => { soft(); if (left <= 0) { left = 300; tickTimer(); run(true); } else run(!running); });
+$('timer-close').addEventListener('click', () => { soft(); $('timer').hidden = true; });
+$('timer-stop').addEventListener('click', () => { soft(); endTimer(); });
+$('pause').addEventListener('click', () => { soft(); if (left <= 0) { left = total; run(true); } else run(!running); tickTimer(); });
 $('timer-done').addEventListener('click', async () => { endTimer(); await wait(200); done(); });
 $('smaller').addEventListener('click', async () => {
   soft();
   if (shown !== current()) { open = [shown.id, ...open.filter((id) => id !== shown.id)]; small = false; }
   small = !small;
+  endTimer();
   closeSheet();
   await swapHero();
   lists();
@@ -532,7 +569,7 @@ $('add-form').addEventListener('submit', async (event) => {
   if (!name || busy) return;
   busy = true;
   const example = name === 'Reply to the investor';
-  const task = { id: tasks.length, name, due: when === 'now' ? 'Due today' : '', line: 'Thanks, I’ll come back to you today.', done: 0, icon: 'mail', hue: tasks.length, steps: example ? [['Open the investor’s email.', 'Find the email.'], ['Write two lines back.', 'Write “Thanks”.']] : [['Open what you need for it.', 'Open one thing.'], ['Finish it.', 'Do two minutes of it.']] };
+  const task = { id: tasks.length, name, due: when === 'now' ? 'Due today' : '', line: 'Thanks, I’ll come back to you today.', done: 0, icon: 'mail', hue: tasks.length, mins: example ? [1, 3] : [2, 5], steps: example ? [['Open the investor’s email.', 'Find the email.'], ['Write two lines back.', 'Write “Thanks”.']] : [['Open what you need for it.', 'Open one thing.'], ['Finish it.', 'Do two minutes of it.']] };
   tasks.push(task);
   $('title').value = '';
   closeSheet();
