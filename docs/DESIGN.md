@@ -111,7 +111,8 @@ the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0)
 [`tools/chimes.py`](../tools/chimes.py). The app uses the vibraphone set, which the owner found too
 happy and flowery. [`preview/sounds/`](../preview/sounds/index.html) plays it beside three calmer sets
 to choose from: the same instrument hushed, KDE's Ocean sounds (CC BY-SA 4.0) and Android's own
-(Apache 2.0). One sound per moment in the app; no sound picker. If B or C is chosen, the app needs the
+(Apache 2.0). Asked for next: rising sounds, for a small lift on finishing. The same page now leads
+with 30 numbered ones from Kenney and SoundKit (CC0). One sound per moment in the app; no sound picker. If B or C is chosen, the app needs the
 credit too. The quiet music is still made by [`tools/sounds.py`](../tools/sounds.py).
 
 ## Buzz

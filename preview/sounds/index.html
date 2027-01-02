@@ -11,12 +11,18 @@
 @font-face { font-family: "Onest"; src: url("../../fonts/onest.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 * { box-sizing: border-box; margin: 0; }
 body { font-family: "Onest"; background: var(--paper); color: var(--ink); padding: var(--s6) var(--s4) var(--s8); line-height: var(--leading-body); }
-main { max-width: 26rem; margin: 0 auto; display: grid; gap: var(--s4); }
+main, #rising, #sets { display: grid; gap: var(--s4); }
+main { max-width: 26rem; margin: 0 auto; }
+#sets { margin-top: var(--s4); }
 h1 { font-size: var(--type-28); line-height: var(--leading-heading); }
 h2 { font-size: var(--type-16); }
 p { color: var(--ink-soft); }
 section { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--s4); display: grid; gap: var(--s3); }
 .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.list button { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); text-align: left; line-height: 1.2; }
+.list b { min-width: 1.5em; font-size: var(--type-16); }
+summary { border: 1px solid var(--outline); border-radius: var(--radius-pill); padding: var(--s3) var(--s4); background: var(--card); font-weight: var(--medium); cursor: pointer; }
 button { font: inherit; font-size: var(--type-14); font-weight: var(--medium); min-height: var(--tap-large); border: 1px solid var(--outline); border-radius: var(--radius-pill); background: var(--card); color: var(--ink); position: relative; }
 button:active, button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--white); }
 label { position: absolute; inset: 0; }
@@ -27,16 +33,21 @@ a { color: inherit; }
 </head>
 <body>
 <main>
-  <h1>Pick the sound</h1>
-  <p>Tap to listen, with your phone’s sound on. A, B and C are new: shorter and plainer. The app only ever plays one sound for each moment. This page is just for choosing.</p>
-  <div id="sets"></div>
+  <h1>Pick a sound</h1>
+  <p>Every one here goes up in pitch. Tap to listen, with your phone’s sound on, and tell me the number you like.</p>
+  <div id="rising"></div>
   <section>
     <h2>Buzz test</h2>
     <p>Tap it a few times. Do you feel a tick?</p>
     <button id="tick" type="button">Tap me<label aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label></button>
   </section>
-  <p class="credits">A and today’s sounds: <a href="https://github.com/sgossner/VCSL">VCSL</a> recordings (CC0). B: <a href="https://github.com/KDE/ocean-sound-theme">Ocean sound theme</a> by Guilherme Marçal Silva (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). C: <a href="https://github.com/aosp-mirror/platform_frameworks_base">Android</a>, The Android Open Source Project (<a href="LICENSE-android.txt">Apache 2.0</a>). B and C: silence trimmed, loudness changed, made mono.</p>
+  <details>
+    <summary>Earlier sounds</summary>
+    <div id="sets"></div>
+  </details>
+  <p class="credits">1 to 30: <a href="https://kenney.nl">Kenney</a> and <a href="https://github.com/soundza/soundkit">SoundKit</a> (CC0), trimmed and level-matched, some played lower. Earlier A and today’s: <a href="https://github.com/sgossner/VCSL">VCSL</a> recordings (CC0). B: <a href="https://github.com/KDE/ocean-sound-theme">Ocean sound theme</a> by Guilherme Marçal Silva (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). C: <a href="https://github.com/aosp-mirror/platform_frameworks_base">Android</a>, The Android Open Source Project (<a href="LICENSE-android.txt">Apache 2.0</a>). B and C: silence trimmed, loudness changed, made mono.</p>
 </main>
+<script src="up.js"></script>
 <script>
 const SETS = [
   ['calm-', 'A. The first one, calmed down'],
@@ -45,27 +56,41 @@ const SETS = [
   ['../../public/sounds/', 'In the app today'],
 ];
 const MOMENTS = { task_complete: 'A step', goal_complete: 'A task', day_complete: 'Your day' };
-let playing = null;
+let playing = null, last = null;
+function make(tag, words, type) {
+  const element = document.createElement(tag);
+  if (words) element.textContent = words;
+  if (type) element.className = type;
+  return element;
+}
+function sound(button, file) {
+  button.type = 'button';
+  button.addEventListener('click', () => {
+    playing?.pause();
+    playing = new Audio(file);
+    playing.play();
+    last?.setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
+    last = button;
+  });
+  return button;
+}
+function card(into, title, type, buttons) {
+  const section = make('section');
+  const row = make('div', '', type);
+  row.append(...buttons);
+  section.append(make('h2', title), row);
+  document.getElementById(into).append(section);
+}
+for (const [title, sounds] of RISING) {
+  card('rising', title, 'list', sounds.map(([number, words]) => {
+    const button = sound(make('button'), `up-${String(number).padStart(2, '0')}.mp3`);
+    button.append(make('b', number), make('span', words));
+    return button;
+  }));
+}
 for (const [start, name] of SETS) {
-  const card = document.createElement('section');
-  card.style.marginBottom = 'var(--s4)';
-  const head = document.createElement('h2');
-  head.textContent = name;
-  const row = document.createElement('div');
-  row.className = 'row';
-  for (const [moment, words] of Object.entries(MOMENTS)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = words;
-    button.addEventListener('click', () => {
-      playing?.pause();
-      playing = new Audio(`${start}${moment}.mp3`);
-      playing.play();
-    });
-    row.append(button);
-  }
-  card.append(head, row);
-  document.getElementById('sets').append(card);
+  card('sets', name, 'row', Object.entries(MOMENTS).map(([moment, words]) => sound(make('button', words), `${start}${moment}.mp3`)));
 }
 document.querySelector('#tick input').addEventListener('click', (event) => event.stopPropagation());
 </script>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the app's short sounds from real recordings, so nothing in them is synthesised.
+"""Builds the app's short sounds from real recordings, and the sounds to choose from.
 
 Instrument notes: Versilian Community Sample Library (VCSL), CC0, pinned to one commit.
 To compare: KDE's Ocean sound theme (Guilherme Marçal Silva, CC BY-SA 4.0) and Android's own
@@ -7,8 +7,12 @@ sounds (The Android Open Source Project, Apache 2.0).
 Each sound is one or a few recordings, trimmed, placed in time, faded and level-matched.
 
 Run: python3 tools/chimes.py   (needs ffmpeg; downloads the recordings the first time)
-The set named in APP goes into public/sounds/; the calmer choices go into preview/sounds/.
+The set named in APP goes into public/sounds/; the choices to listen to go into preview/sounds/.
 """
+import array
+import base64
+import json
+import math
 import os
 import re
 import subprocess
@@ -54,6 +58,56 @@ WHOLE = {
     'android': {'task_complete': (ANDROID + 'Gallium.ogg', -9), 'goal_complete': (ANDROID + 'Zirconium.ogg', -8),
                 'day_complete': (ANDROID + 'Argon.ogg', -6)},
 }
+# Rising sounds, asked for as "ascending pitch sweeps": a big list to choose from (preview/sounds/).
+# All downloaded ready-made and marked CC0: Kenney's game sound packs and SoundKit by Soundza (only
+# the ones it marks as not AI-made). The order is the order on the page; the number is what to say.
+KENNEY = ('https://raw.githubusercontent.com/Calinou/kenney-interface-sounds/4596a49eaf5a533948d49a47467f606bcdea70ff/'
+          'addons/kenney_interface_sounds/')
+DIGITAL = ('https://raw.githubusercontent.com/Boyquotes/kenney-digital-audio-for-godot/185a77e7c675341ad8d0805b3bbe4f20427c2481/'
+           'addons/kenney%20digital%20audio/')
+SOUNDKIT = ('https://raw.githubusercontent.com/soundza/soundkit/c9ec55f61fcbc784f1f0d1390c7a6f79b0e68cd4/'
+            'registry/soundza/sounds/')
+LOWER = 'lower'        # an octave down, at half speed: these were thin and very high
+RISING = [
+    ('Start here', [
+        (DIGITAL + 'phaser_up_7.ogg', 'Whoop, then holds'),
+        (KENNEY + 'confirmation_001.wav', 'Five quick steps up'),
+        (KENNEY + 'maximize_009.wav', 'Soft short slide'),
+    ]),
+    ('One smooth slide up', [
+        (DIGITAL + 'high_up.ogg', 'Slide with a tail'),
+        (DIGITAL + 'pep_sound_3.ogg', 'Low, cheeky slide'),
+        (DIGITAL + 'pep_sound_5.ogg', 'Bendy slide'),
+        (DIGITAL + 'phaser_up_4.ogg', 'Low, thick whoop'),
+        (DIGITAL + 'phaser_up_3.ogg', 'Low, longer whoop'),
+        (KENNEY + 'maximize_008.wav', 'Very low and quiet'),
+        (KENNEY + 'maximize_007.wav', 'Tiny slide'),
+        (KENNEY + 'maximize_006.wav', 'Bubbling upward'),
+        (KENNEY + 'maximize_001.wav', 'Clean double slide', LOWER),
+        (KENNEY + 'maximize_005.wav', 'Clean slow slide', LOWER),
+        (KENNEY + 'maximize_002.wav', 'Two swoops', LOWER),
+        (KENNEY + 'maximize_004.wav', 'Three swoops', LOWER),
+        (SOUNDKIT + 'fast-ascend-riser.ts', 'Sharp rise'),
+    ]),
+    ('A few fast steps up', [
+        (KENNEY + 'confirmation_004.wav', 'Six steps'),
+        (KENNEY + 'confirmation_002.wav', 'Steps and an echo'),
+        (KENNEY + 'confirmation_003.wav', 'Four high steps'),
+        (SOUNDKIT + 'success-beep.ts', 'Digital success'),
+        (DIGITAL + 'power_up_8.ogg', 'Game power-up'),
+        (DIGITAL + 'power_up_9.ogg', 'Game power-up, two notes'),
+        (DIGITAL + 'power_up_7.ogg', 'Game power-up, three notes'),
+    ]),
+    ('Big wins, for the end of your day', [
+        (SOUNDKIT + 'power-up-apply-chime.ts', 'Power-up chime'),
+        (SOUNDKIT + 'achievement-sparkle.ts', 'Sparkle'),
+        (SOUNDKIT + 'sci-fi-success-chime.ts', 'Space success'),
+        (SOUNDKIT + 'ascending-space-sweep.ts', 'Long space sweep'),
+        (SOUNDKIT + 'uplifting-success-stinger.ts', 'Uplifting finish'),
+        (SOUNDKIT + 'level-complete-stinger.ts', 'Level complete'),
+        (SOUNDKIT + 'level-up-success-fanfare.ts', 'Level up fanfare'),
+    ]),
+]
 # The recording starts with a moment of quiet: cut it, so the sound answers the tap at once.
 TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB,asetpts=N/SR/TB'
 
@@ -95,6 +149,44 @@ def play(instrument, notes, length, mixed, dies=None):
     ffmpeg(*inputs, '-filter_complex', ';'.join(chains), '-map', '[out]', mixed)
 
 
+def even(source, target, extra=''):
+    """A downloaded sound, cut to its start and end, at about the same loudness as the others."""
+    with tempfile.TemporaryDirectory() as work:
+        cut, heard = os.path.join(work, 'cut.wav'), os.path.join(work, 'heard.raw')
+        quiet = 'silenceremove=start_periods=1:start_threshold=-48dB'
+        ffmpeg('-i', source, '-af', f'aformat=channel_layouts=mono,aresample=44100{extra},{quiet},areverse,{quiet},'
+               'afade=t=in:d=0.02,areverse', cut)
+        # Loudness by the loudest twentieth of a second, without the lows that a phone can't play.
+        ffmpeg('-i', cut, '-af', 'highpass=f=250', '-f', 's16le', '-ac', '1', heard)
+        samples = array.array('h', open(heard, 'rb').read())
+        loudest = max(math.sqrt(sum(s * s for s in samples[i:i + 2205]) / 2205) for i in range(0, len(samples), 1102))
+        peak = float(re.search(r'max_volume: (-?[\d.]+) dB', ffmpeg('-i', cut, '-af', 'volumedetect', '-f', 'null', '-')).group(1))
+        gain = min(-14 - 20 * math.log10(loudest / 32768), -3 - peak)
+        level(cut, target, peak + gain)
+
+
+def rising(preview):
+    """The numbered list of rising sounds, and the file the page reads it from."""
+    groups, number = [], 0
+    with tempfile.TemporaryDirectory() as work:
+        for title, sounds in RISING:
+            listed = []
+            for url, words, *how in sounds:
+                number += 1
+                path = fetch(url, 'rising-' + os.path.basename(url))
+                if path.endswith('.ts'):                      # SoundKit keeps the mp3 inside a code file
+                    text = open(path).read()
+                    assert 'ai: false' in text, f'{url} is not marked as made by a person'
+                    path = os.path.join(work, f'{number}.mp3')
+                    with open(path, 'wb') as out:
+                        out.write(base64.b64decode(re.search(r'src: "data:audio/mpeg;base64,([^"]+)"', text).group(1)))
+                even(path, os.path.join(preview, f'up-{number:02}.mp3'), ',asetrate=22050,aresample=44100' if LOWER in how else '')
+                listed.append([number, words])
+            groups.append([title, listed])
+    with open(os.path.join(preview, 'up.js'), 'w') as out:
+        out.write('// Written by tools/chimes.py.\nconst RISING = ' + json.dumps(groups) + ';\n')
+
+
 def main():
     preview = os.path.join(ROOT, 'preview', 'sounds')
     with tempfile.TemporaryDirectory() as work:
@@ -112,6 +204,7 @@ def main():
                 ffmpeg('-i', fetch(url, f'{made_by}-{os.path.basename(url)}'),
                        '-af', TRIM.replace('-45dB', '-55dB') + ',pan=mono|c0=0.5*c0+0.5*c1', trimmed)
                 level(trimmed, os.path.join(preview, f'{made_by}-{name}.mp3'), peak)
+    rising(preview)
 
 
 if __name__ == '__main__':
