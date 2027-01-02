@@ -1,15 +1,15 @@
 // Keeps a copy of the app on the phone, so it opens with no signal.
 // IMPORTANT: raise VERSION every time any file below changes, or phones keep the old copy.
 
-const VERSION = 'momentum-38';
+const VERSION = 'momentum-39';
 
 const FILES = [
   './',
   'manifest.webmanifest',
   'css/tokens.css',
   'css/app.css',
-  'fonts/schibsted.woff2',
-  'fonts/schibsted-ext.woff2',
+  'fonts/onest.woff2',
+  'fonts/onest-ext.woff2',
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
   'public/sounds/ambient.mp3',
@@ -35,6 +35,7 @@ const FILES = [
   'js/streak.js',
   'js/db.js',
   'js/focus.js',
+  'js/grow.js',
   'js/install.js',
   'js/intro.js',
   'js/now.js',

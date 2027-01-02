@@ -137,4 +137,4 @@ Plain HTML, CSS and JavaScript. No build step.
 | `sw.js` | Makes the app open with no signal |
 | `tests/` | `npm test`, `npm run test:sync`, `npm run test:safari`, `npm run test:ai`, `npm run test:live` |
 
-Font: Schibsted Grotesk, under the SIL Open Font License (see `fonts/`).
+Font: Onest, under the SIL Open Font License (see `fonts/`).

@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import { openAccount } from './account.js?v=38';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=38';
-import { sayDue, sayRepeat, sayTime } from './when.js?v=38';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=39';
+import * as store from './store.js?v=39';
+import { openAccount } from './account.js?v=39';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=39';
+import { sayDue, sayRepeat, sayTime } from './when.js?v=39';
 
 const WHY = {
   off: 'I’ll message you at the times you set, even when Atlas is closed.',
@@ -43,7 +43,7 @@ export const remindersMissing = (tasks) => !['on', 'none'].includes(pushState())
 
 // "Due Fri" and "Every Mon", for the cards. '' when there is neither.
 export const dueLine = (task) => [task.deadline && sayDue(task.deadline), task.repeat_rule && sayRepeat(task.repeat_rule, task.remind_at ?? task.deadline)]
-  .filter(Boolean).join(' · ');
+  .filter(Boolean).join(', ');
 
 // ---------- Setting a time by hand ----------
 

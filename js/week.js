@@ -1,14 +1,14 @@
 // "Your week": the steps done this week, what got finished, and one true thing about how you work.
 // Only good or neutral facts: nothing about what was missed, and no number that is zero.
 
-import { $, closeSheet, defineScreen, el, note, openSheet, refresh, show } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import { mailtoFor } from './core.js?v=38';
-import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=38';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=38';
-import { offerReminders } from './reminders.js?v=38';
-import { pushState } from './push.js?v=38';
-import { sayTime } from './when.js?v=38';
+import { $, closeSheet, defineScreen, el, note, openSheet, refresh, parentOf, setParent, show } from './ui.js?v=39';
+import * as store from './store.js?v=39';
+import { mailtoFor } from './core.js?v=39';
+import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=39';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=39';
+import { offerReminders } from './reminders.js?v=39';
+import { pushState } from './push.js?v=39';
+import { sayTime } from './when.js?v=39';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LOGGED = 30;                       // finished tasks listed
@@ -28,18 +28,58 @@ const weekOf = (back = 0) => {
 };
 const sum = (counts, days) => days.reduce((all, date) => all + (counts.get(dayKey(date)) ?? 0), 0);
 
-// One bar a day.
+// A smooth line through the days so far, with a soft fill under it and a dot on the last one.
+// Days still to come are left open, so the line never dives to nothing.
+function line(values, x, y, floor, fade) {
+  const points = values.map((value, i) => [x(i), y(value)]);
+  const path = points.reduce((so, [px, py], i) => {
+    if (!i) return `M${px},${py}`;
+    const [fromX, fromY] = points[i - 1];
+    const middle = (fromX + px) / 2;
+    return `${so} C${middle},${fromY} ${middle},${py} ${px},${py}`;
+  }, '');
+  const defs = make('defs', {});
+  const gradient = make('linearGradient', { id: fade, x1: 0, y1: 0, x2: 0, y2: 1 });
+  gradient.append(make('stop', { offset: 0, 'stop-opacity': 0.28 }), make('stop', { offset: 1, 'stop-opacity': 0 }));
+  defs.append(gradient);
+  const [lastX, lastY] = points.at(-1);
+  return [defs,
+    make('path', { d: `${path} L${lastX},${floor} L${points[0][0]},${floor} Z`, fill: `url(#${fade})` }),
+    make('path', { d: path, class: 'line' })];
+}
+
+const soFar = (days) => days.findIndex((date) => dayKey(date) === dayKey(today())) + 1 || days.length;
+
 function chart(svg, days, values) {
   const top = Math.max(4, ...values);
-  const nodes = days.flatMap((date, i) => {
-    const tall = Math.round(78 * values[i] / top);
-    const x = 8 + i * 40;
-    const bar = make('rect', { x, y: 98 - Math.max(tall, 3), width: 24, height: Math.max(tall, 3), rx: Math.min(4, Math.max(tall, 3) / 2), class: tall ? '' : 'none' });
-    const label = make('text', { x: x + 12, y: 114 }, weekday(date, 'narrow'));
-    return tall ? [bar, label, make('text', { x: x + 12, y: 92 - tall }, String(values[i]))] : [bar, label];
-  });
+  const x = (i) => 20 + i * 40;
+  const y = (value) => 96 - Math.round(76 * value / top);
+  const shown = values.slice(0, soFar(days));
+  const nodes = line(shown, x, y, 98, 'week-fade');
+  nodes.push(...days.map((date, i) => make('text', { x: x(i), y: 114 }, weekday(date, 'narrow'))));
+  nodes.push(...shown.flatMap((value, i) => (value ? [make('text', { x: x(i), y: y(value) - 9 }, String(value))] : [])));
+  nodes.push(make('circle', { cx: x(shown.length - 1), cy: y(shown.at(-1)), r: 4.5, class: 'dot' }));
   svg.replaceChildren(...nodes);
   svg.setAttribute('aria-label', `Steps done each day this week: ${days.map((date, i) => `${weekday(date, 'long')} ${values[i]}`).join(', ')}.`);
+}
+
+// The week at a glance: at the top of You, and on Home once there is a step to show.
+export function paintWeekCard(where = 'you') {
+  const days = weekOf();
+  const counts = doneByDay();
+  const values = days.map((date) => counts.get(dayKey(date)) ?? 0);
+  const steps = sum(counts, days);
+  if (where === 'home') $('home-week').hidden = !steps;
+  $(`${where}-week-number`).textContent = steps || 'Your week';
+  $(`${where}-week-words`).textContent = !steps ? 'The steps you do show up here.' : `${steps === 1 ? 'step' : 'steps'} done this week`;
+  const top = Math.max(4, ...values);
+  const shown = values.slice(0, soFar(days));
+  // From nothing at the week's start to today, across the whole width: a line even on Monday.
+  const points = [0, ...shown];
+  const x = (i) => 4 + Math.round(i * 104 / (points.length - 1));
+  const y = (value) => 43 - Math.round(36 * value / top);
+  const dot = make('circle', { cx: x(points.length - 1), cy: y(points.at(-1)), r: 3.5, class: 'dot' });
+  $(`${where}-spark`).replaceChildren(...(steps ? [...line(points, x, y, 48, `${where}-fade`), dot] : []));
 }
 
 function rangeText(days) {
@@ -87,7 +127,7 @@ export function renderWeek() {
     finished && plural(finished, 'task finished', 'tasks finished'),
     steps > 0 && timed,
     before && steps > before && `${plural(steps - before, 'more step', 'more steps')} than last week`,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
   $('chart').toggleAttribute('hidden', !steps);
   if (steps) chart($('chart'), days, values);
   $('week-empty').hidden = steps > 0;
@@ -95,7 +135,7 @@ export function renderWeek() {
   const { count } = streak(all);
   const best = Math.max(count, store.prefs.get('best', 0));
   $('week-total').textContent = store.prefs.get('streak', true) && all.size > 1
-    ? `${all.size} days with progress${best > 1 ? ` · best run ${best} days` : ''}` : '';
+    ? `${all.size} days with progress${best > 1 ? `, best run ${best} days` : ''}` : '';
   $('yesterday').hidden = !canRepair(all);
   const fact = noticed();
   $('noticed').hidden = !fact;
@@ -146,14 +186,16 @@ function dayName(time) {
 function figures(task) {
   const minutes = store.minutesOn(task.id);
   const steps = store.stepsTicked(task);
-  return [minutes && durationText(minutes), steps && plural(steps, 'step'), store.draftOf(task.id) && 'draft kept'].filter(Boolean).join(' · ');
+  return [minutes && durationText(minutes), steps && plural(steps, 'step'), store.draftOf(task.id) && 'draft kept'].filter(Boolean).join(', ');
 }
 
 // Everything finished, newest first. A tap shows it, with what was written for it.
+export const finishedTasks = () => store.finishedSince(0)
+  .sort((a, b) => Date.parse(b.field_times.status) - Date.parse(a.field_times.status))
+  .slice(0, LOGGED);
+
 function renderLog() {
-  const finished = store.finishedSince(0)
-    .sort((a, b) => Date.parse(b.field_times.status) - Date.parse(a.field_times.status))
-    .slice(0, LOGGED);
+  const finished = finishedTasks();
   $('log').hidden = !finished.length;
   $('log-list').replaceChildren(...finished.map((task) => {
     const item = el('li');
@@ -170,12 +212,12 @@ function renderLog() {
 
 let shown = null;               // the finished task in the sheet
 
-function openFinished(id) {
+export function openFinished(id) {
   const task = store.findTask(id);
   if (!task) return;
   shown = id;
   $('finished-heading').textContent = task.title;
-  $('finished-when').textContent = [`Finished ${dayName(task.field_times.status).toLowerCase()}`, figures(task)].filter(Boolean).join(' · ');
+  $('finished-when').textContent = [`Finished ${dayName(task.field_times.status).toLowerCase()}`, figures(task)].filter(Boolean).join(', ');
   const draft = store.draftOf(id);
   $('finished-draft').hidden = !draft;
   $('finished-text').textContent = draft;
@@ -212,7 +254,11 @@ function reopen() {
 
 export function setUpWeek() {
   defineScreen('week', renderWeek);
-  $('week-back').addEventListener('click', () => show('now'));
+  $('week-back').addEventListener('click', () => {
+    const back = parentOf('week');            // You, if it was opened from there
+    setParent('week', 'now');
+    show(back);
+  });
   $('yesterday').addEventListener('click', repair);
   $('monday-first').addEventListener('click', pickMonday);
   $('finished-copy').addEventListener('click', copyDraft);

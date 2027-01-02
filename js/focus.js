@@ -1,18 +1,16 @@
-// The timer: one step, a ring that empties as the time passes, and plain ways out.
-// Nothing is asked when you stop.
+// The timer: one step, a ring that empties as the time passes, and plain ways out. It can be paused,
+// or put away: it keeps running, with its ring on Home. Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, note, openSheetId, show, whenBackDuringFocus } from './ui.js?v=38';
-import { celebrateStep, clearCelebration } from './completion.js?v=38';
-import { finishTask } from './celebration.js?v=38';
-import * as store from './store.js?v=38';
-import { SESSION_MINUTES, endTime, endsAt, fractionLeft, leftText, minutesSpent, msLeft } from './timer.js?v=38';
-import { allowSleep, keepAwake } from './wakelock.js?v=38';
-import { pulse, signalEnd, signalStart, unlockSound } from './lazy.js?v=38';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=38';
-import { dropUndo, offerUndo } from './undo.js?v=38';
-import { openHelp } from './lazy.js?v=38';
-import { aiState } from './ai.js?v=38';
-import { askFinished } from './finish.js?v=38';
+import { $, announce, closeSheet, defineScreen, el, note, openSheetId, screenName, show, whenBackDuringFocus } from './ui.js?v=39';
+import { finishTask } from './celebration.js?v=39';
+import * as store from './store.js?v=39';
+import { SESSION_MINUTES, clockText, endTime, endsAt, leftText, minutesSpent, msLeft } from './timer.js?v=39';
+import { allowSleep, keepAwake } from './wakelock.js?v=39';
+import { celebrateStep, clearCelebration, openHelp, pulse, signalEnd, signalStart, unlockSound } from './lazy.js?v=39';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=39';
+import { dropUndo, offerUndo } from './undo.js?v=39';
+import { aiState } from './ai.js?v=39';
+import { askFinished } from './finish.js?v=39';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -21,37 +19,83 @@ let session = null;
 let ticking = null;
 let timeUp = false;
 let finding = false;
+let onChange = () => {};              // Home redraws its ring
+
+// ---------- Paused ----------
+
+// Kept on the phone: a paused timer stays paused if the app is closed.
+const held = () => {
+  const paused = store.prefs.get('paused');
+  return session && paused?.id === session.id ? paused : null;
+};
+const leftNow = () => held()?.left ?? msLeft(session);
+
+function pause() {
+  if (msLeft(session) <= 0) return;
+  store.prefs.set('paused', { id: session.id, left: msLeft(session) });
+  store.updateSession(session, { seen_end: true });        // no message about a timer that stands still
+  allowSleep();
+}
+
+// Time spent paused never counts: the start moves forward by as long as it stood still.
+function carryOn() {
+  const paused = held();
+  if (!paused) return;
+  const used = session.planned_minutes * 60_000 - paused.left;
+  store.updateSession(session, { started_at: new Date(Date.now() - used).toISOString(), seen_end: false });
+  store.prefs.set('paused', null);
+}
+
+// ---------- What Home shows ----------
+
+export function timerView() {
+  if (!session) return null;
+  const left = leftNow();
+  return { left, paused: Boolean(held()), fraction: Math.min(1, left / (session.planned_minutes * 60_000)) };
+}
+export const whenTimerChanges = (callback) => { onChange = callback; };
+export const reopenTimer = () => { if (session) resumeFocus(session); };
 
 export function startFocus(task, minutes = task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES)) {
+  // Already on this step: back to it, not a new one.
+  if (session?.task_id === task.id && session.step === store.stepOf(task)) {
+    resumeFocus(session);
+    return;
+  }
   signalStart();          // first, while we're still inside the tap that allows sound
   dropUndo();
+  clearCelebration();     // a ring left from Home would lie over the timer
+  if (session) finish();
   resumeFocus(store.startSession(task, minutes));
   announce(`Timer started. ${minutes} minutes.`);
 }
 
 // Also used when the app is reopened while a timer is still running.
 export function resumeFocus(running) {
+  if (session !== running) timeUp = false;
   session = running;
-  timeUp = false;
   note('focus-note', '');
   show('focus');
   keepAwake();
   const task = store.findTask(running.task_id);
   if (task) prepare(task);
   clearInterval(ticking);
-  ticking = setInterval(tick, 1000);
+  ticking = setInterval(tick, 500);
+  render();
   tick();
 }
 
 // A timer left running and forgotten is closed quietly, with no guess at the time spent.
 export function closeForgotten(running) {
+  if (store.prefs.get('paused')?.id === running.id) return false;       // paused, not forgotten
   if (Date.now() - endsAt(running) < LONG_GONE) return false;
   store.updateSession(running, { ended_at: new Date(endsAt(running)).toISOString() });
   return true;
 }
 
 // Saves how it went and stops the clock.
-function end(outcome = session.outcome) {
+function finish(outcome = session.outcome) {
+  carryOn();
   const mine = session;
   const stopped = endTime(mine);
   store.updateSession(mine, {
@@ -62,6 +106,17 @@ function end(outcome = session.outcome) {
   session = null;
   clearInterval(ticking);
   allowSleep();
+  onChange();
+  return mine;
+}
+
+// Done, Not now or a smaller step on Home: the timer for that task has had its turn.
+export function stopTimerFor(task, outcome) {
+  if (session && task && session.task_id === task.id) finish(outcome);
+}
+
+function end(outcome = session.outcome) {
+  const mine = finish(outcome);
   dropUndo();
   clearCelebration();
   const task = store.findTask(mine.task_id);
@@ -155,6 +210,7 @@ async function advance(mine, task, asked = false) {
   const undo = next.apply();
   store.updateSession(mine, { step: store.stepOf(task), outcome: 'progressed' });      // real work, however it ends
   render();
+  if (screenName() !== 'focus') return;               // put away meanwhile
   const heading = $('focus-step');
   heading.classList.remove('rise');
   void heading.offsetWidth;                            // starts the slide again
@@ -170,22 +226,29 @@ async function advance(mine, task, asked = false) {
   prepare(task);
 }
 
+// The time on the ring, and the same in words for a screen reader.
+function paintDial(left) {
+  const words = $('focus-words');
+  const text = leftText(left);
+  if (words.textContent !== text) words.textContent = text;
+  const line = $('focus-left');
+  const shown = left > 0 ? clockText(left) : text;
+  if (line.textContent !== shown) line.replaceChildren(el('span', left > 0 ? 'dial-number' : 'dial-words', shown));
+}
+
 // Redraws from the clock. Missing a thousand ticks makes no difference.
 function tick() {
   if (!session) return;
-  const left = msLeft(session);
-  $('ring-left').style.strokeDashoffset = (1 - fractionLeft(session)).toFixed(4);
+  const task = store.findTask(session.task_id);
+  // Finished or deleted while it was put away.
+  if (screenName() !== 'focus' && (!task || task.status === 'done')) { finish(); return; }
+  const left = leftNow();
+  $('ring-left').style.strokeDashoffset = (1 - Math.min(1, left / (session.planned_minutes * 60_000))).toFixed(4);
   $('ring-left').style.opacity = left > 0 ? 1 : 0;
-  const text = leftText(left);
-  const line = $('focus-left');
-  if (line.textContent !== text) {
-    // "12 minutes left": the number stands large above its words.
-    const [, number, words] = text.match(/^(\d+)( .*)$/) ?? [null, '', text];
-    const big = document.createElement('span');
-    big.className = 'dial-number';
-    big.textContent = number;
-    line.replaceChildren(big, words);
-  }
+  paintDial(left);
+  $('pause-timer').textContent = held() ? 'Resume' : 'Pause';
+  $('pause-timer').hidden = left <= 0;
+  onChange();
 
   if (left > 0) return;
   // Seen here, so no message about it. Left unsaid, the server sends one.
@@ -196,7 +259,8 @@ function tick() {
   allowSleep();
   // No chime for a timer that ran out long ago.
   if (Date.now() - endsAt(session) < 5 * 60_000) signalEnd();
-  render();
+  if (screenName() === 'focus') render();
+  else note('card-note', 'Time’s up. Done?');
 }
 
 function keepGoing() {
@@ -208,12 +272,25 @@ function keepGoing() {
     seen_end: false,
   });
   unlockSound();
+  timeUp = false;
   resumeFocus(session);
+}
+
+// Put away: it keeps running, and its ring on Home brings it back.
+function minimise() {
+  allowSleep();
+  show('now');
 }
 
 export function setUpFocus() {
   defineScreen('focus', render);
-  whenBackDuringFocus(stop);
+  whenBackDuringFocus(minimise);
+  $('timer-min').addEventListener('click', minimise);
+  $('pause-timer').addEventListener('click', () => {
+    if (!session) return;
+    if (held()) { carryOn(); keepAwake(); } else pause();
+    tick();
+  });
   $('step-done').addEventListener('click', stepDone);
   $('help-focus').addEventListener('click', () => openHelp(store.findTask(session?.task_id), 'focus', () => {
     if (!session) return false;              // the timer is over: the chat marks it done itself
@@ -227,7 +304,7 @@ export function setUpFocus() {
   // Coming back from the lock screen, a call or another app.
   const wake = () => {
     if (document.visibilityState !== 'visible' || !session) return;
-    if (msLeft(session) > 0) keepAwake();
+    if (screenName() === 'focus' && !held() && msLeft(session) > 0) keepAwake();
     tick();
   };
   document.addEventListener('visibilitychange', wake);

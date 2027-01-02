@@ -4,38 +4,65 @@
 :root {
   color-scheme: light;      /* one look, on every phone */
 
-  /* Daylight: near-black and one dark orange (the owner's choice, 29 December 2026), laid out like
-     Revolut: a light grey page, white cards, thin grey outlines (31 December 2026). Orange marks
-     the one thing to do next. */
-  --paper: #F3F3F5;
+  /* The owner's choice, 2 January 2027: smooth, like Revolut. A deep orange sky behind the next
+     step on Home, light grey and white everywhere else. */
+  --paper: #F2F2F5;
   --card: #FFFFFF;
-  --line: #E4E4E9;          /* dividers and the edges of things that can't be tapped */
-  --outline: #8A8A93;       /* the edge of anything you can tap */
-  --rest: #FDEDE5;          /* a forgiven day in the week's row of dots */
+  --line: #E4E3E8;          /* dividers and the edges of things that can't be tapped */
+  --outline: #C4C2CC;       /* the edge of anything you can tap */
+  --rest: #FDE7DA;          /* a forgiven day in the week's row of dots */
   --white: #FFFFFF;
-  --black: #121212;
-  --grey: #5C5C63;
+  --black: #16141A;
+  --grey: #65626D;
   --ink: var(--black);
   --ink-soft: var(--grey);
-  --accent: #C2410C;
+  --accent: #C2410C;        /* orange words and buttons: dark enough to read */
   --accent-pressed: #9A3308;
-  --faint: #E4E4E9;         /* progress not reached yet */
-  --pressed: #ECECEF;
-  --scrim: #12121280;
-  --shadow: 0 12px 32px #12121224;
+  --flame: #E4570F;         /* rings, dots and icons, never small words */
+  --accent-wash: #E4570F26;
+  --faint: #ECEAEF;         /* progress not reached yet */
+  --pressed: #E9E8ED;
+  --scrim: #14060266;
+  --bar: #FFFFFFD9;         /* the floating bottom bar */
+  --shadow: 0 12px 34px #1C0A0524;
+  --lift: 0 10px 30px #2A0E0414;
+  --disc: 0 24px 60px #8F2F0B1F;
 
-  /* Talking happens on black, around an orange cloud. */
-  --night: #101012;
-  --night-soft: #A9A9B1;
-  --night-card: #1C1C20;
-  --night-line: #34343A;
-  --sky: linear-gradient(160deg, #FFA25E, #E85D14 55%, #8A2A00);
-  --cloud: radial-gradient(circle at 30% 26%, #FFF3E8 0 8%, #FFF3E800 40%),
-    radial-gradient(circle at 72% 72%, #FFB27A 0 10%, #FFB27A00 48%),
-    radial-gradient(circle at 42% 66%, #FFD9BD 0 5%, #FFD9BD00 32%);
-  --glow: 0 0 72px #E85D1466;
-  --orb: min(58vw, 224px, 32vh);
-  --orb-small: 72px;
+  /* Home. */
+  --ember: #1C0A05;
+  --sky: linear-gradient(180deg, #1C0A05 0, #4A1608 26%, #8F2F0B 50%, #CF5A1D 70%, #ECAB84 85%, #F2F2F500 100%);
+  --sky-warm: radial-gradient(closest-side, #FF7A2E, #FF7A2E00);
+  --sky-deep: radial-gradient(closest-side, #8C1408, #8C140800);
+  --on-sky: #FFFFFF;
+  --on-sky-soft: #FFFFFFCC;
+  --glass: #FFFFFF1F;
+  --glass-edge: #FFFFFF57;
+  --bar-empty: #FFFFFF40;
+
+  /* Talking and the timer: light and calm, with a soft orange light. */
+  --talk: #F4F3F6;
+  --dawn: radial-gradient(closest-side, #FFD6BC 0, #FFD6BCB3 45%, #FFD6BC00);
+  --orb-fill: radial-gradient(closest-side, #FFDCC2 0, #FFB887 34%, #F6945A 62%, #E9783CD9 80%, #E9783C00);
+  --halo: radial-gradient(closest-side, #FF9C6059 40%, #FF9C6000);
+  --face: linear-gradient(160deg, #FF8A3D, #D94A06);
+  --orb: min(58vw, 224px, 30vh);
+  --orb-small: 104px;
+
+  /* The black card for a finished task. */
+  --night: #16141A;
+  --night-soft: #B4B2BC;
+  --night-card: #23212A;
+  --night-line: #3A3742;
+
+  /* The round badges beside a task. */
+  --warm: #B84305;
+  --warm-wash: #FFECE0;
+  --blue: #1D5FD1;
+  --blue-wash: #E3EEFE;
+  --green: #0F7A4A;
+  --green-wash: #E0F4E9;
+  --rose: #BB2A5C;
+  --rose-wash: #FDE7EE;
 
   /* Spacing */
   --s1: 4px;
@@ -54,26 +81,29 @@
   --type-34: 2.125rem;
   --type-40: min(2.5rem, 11vw);
   --type-48: min(3rem, 13vw);
+  --type-dial: min(4.25rem, 17vw);
   --type-tab: min(.75rem, 15px);
 
   /* One font, everywhere. */
-  --font: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  --font: "Onest", system-ui, -apple-system, sans-serif;
 
-  --regular: 400;
-  --medium: 500;
-  --bold: 650;
-  --heavy: 850;
-  --leading-body: 1.45;
-  --leading-heading: 1.12;
+  --regular: 450;
+  --medium: 550;
+  --bold: 600;
+  --heavy: 700;
+  --leading-body: 1.4;
+  --leading-heading: 1.14;
   --leading-tight: 1.02;
+  --track: -.022em;         /* big words sit a little closer */
 
-  --strip: linear-gradient(var(--accent), var(--accent));   /* the flat orange edge on the finished card */
-  --radius: 12px;
-  --radius-card: 20px;
+  --strip: linear-gradient(var(--flame), var(--flame));   /* the flat orange edge on the finished card */
+  --radius: 18px;
+  --radius-card: 26px;
   --radius-pill: 999px;
-  --edge: 1.5px;            /* the outline of anything you can tap */
+  --edge: 1px;              /* the outline of anything you can tap */
   --hair: 1px;
   --tap: 48px;
   --tap-large: 56px;
-  --dial: min(62vw, 236px, 29vh);
+  --dial: min(70vw, 272px, 36vh);
+  --ease: cubic-bezier(.32, .72, 0, 1);
 }

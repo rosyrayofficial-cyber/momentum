@@ -1,6 +1,6 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=38';
+import * as store from './store.js?v=39';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -11,6 +11,30 @@ export function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text) node.textContent = text;
+  return node;
+}
+
+export function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#${name}`);
+  svg.append(use);
+  return svg;
+}
+
+// The round badge beside a task: an envelope, a phone, a globe, or else a pen.
+const KINDS = [
+  [/\b(e-?mails?|mail|reply|inbox|message|send)\b/i, 'i-mail', 'warm'],
+  [/\b(call|phone|ring|bel)\b/i, 'i-phone', 'rose'],
+  [/\b(site|website|page|web|online|book|search|landing|app)\b/i, 'i-web', 'blue'],
+];
+export function badge(title) {
+  const [, name, colour] = KINDS.find(([words]) => words.test(title)) ?? [null, 'i-pen', ''];
+  const node = el('span', colour ? `badge ${colour}` : 'badge');
+  node.setAttribute('aria-hidden', 'true');
+  node.append(icon(name));
   return node;
 }
 
@@ -47,10 +71,12 @@ let currentScreen = null;
 // Screens without their own tab light up the tab they came from.
 const PARENT = { voice: 'now', help: 'now', week: 'now' };
 export const setParent = (name, parent) => { PARENT[name] = parent; };
+export const parentOf = (name) => PARENT[name];
 const NO_TABS = ['focus', 'voice', 'intro', 'help', 'week'];
-// Light grey everywhere, black while talking; the phone's own bars match. The talking screens choose for themselves.
-const TONES = { now: 'paper', focus: 'paper', tasks: 'paper', settings: 'paper', week: 'paper' };
-const COLOURS = { paper: '#F3F3F5', night: '#101012' };
+// The strip under the clock matches the top of each screen: the dark sky on Home, the soft light on
+// the talking screen and the timer, light grey everywhere else. Help and talking choose for themselves.
+const TONES = { now: 'ember', focus: 'talk', tasks: 'paper', settings: 'paper', week: 'paper' };
+const COLOURS = { paper: '#F2F2F5', ember: '#1C0A05', talk: '#F4F3F6' };
 
 export function setTone(tone) {
   document.documentElement.dataset.tone = tone;
@@ -63,13 +89,21 @@ export const whenLeft = (name, callback) => { leaving[name] = callback; };
 export function defineScreen(name, render) { screens[name] = render; }
 export const screenName = () => currentScreen;
 
+// grow.js, once it has arrived: the talking screen and the timer grow out of their buttons.
+let mover = null;
+export const useMover = (value) => { mover = value; };
+
 export function show(name, { moveFocus = true } = {}) {
+  mover?.settle();                          // anything still moving finishes first
+  const previous = currentScreen;
   const moved = currentScreen !== name;
+  // A screen that grows or folds keeps the other one in view while it does.
+  const moving = moved && !calm() ? mover?.plan(previous, name) : null;
   // Later screens fade in. The first one is simply there, so it shows sooner.
   if (moved && currentScreen) document.documentElement.classList.add('moved');
   if (moved) leaving[currentScreen]?.();
   currentScreen = name;
-  for (const key of Object.keys(screens)) $(`screen-${key}`).hidden = key !== name;
+  for (const key of Object.keys(screens)) $(`screen-${key}`).hidden = key !== name && !(moving && key === previous);
   $('tabs').hidden = NO_TABS.includes(name);
   if (TONES[name]) setTone(TONES[name]);
   for (const tab of document.querySelectorAll('#tabs button')) {
@@ -79,6 +113,7 @@ export function show(name, { moveFocus = true } = {}) {
   screens[name]();
   // A new screen starts at its top.
   if (moved) for (const part of [$(`screen-${name}`), $(`screen-${name}`).querySelector('.scroll')]) if (part) part.scrollTop = 0;
+  if (moving) mover.move(moving, previous, name, !NO_TABS.includes(name));
   if (moveFocus) [...$(`screen-${name}`).querySelectorAll('h1[tabindex]')].find((title) => !title.closest('[hidden]'))?.focus({ preventScroll: true });
   guardBack();
 }

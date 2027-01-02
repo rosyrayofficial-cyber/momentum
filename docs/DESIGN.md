@@ -1,28 +1,48 @@
 # Design rules
 
-The look is **Daylight** (29 December 2026): near-black and dark orange, for ambitious people who
-want to get things done. Since 31 December 2026 it is laid out the way Revolut does it: a light grey
-page, white cards, thin grey outlines, round buttons, one very large thing at the top.
+The look is **Smooth** (2 January 2027, `preview/looks/smooth/`): calm and fluid the way Revolut is,
+in white, near-black and dark orange. A dark orange sky on Home, white cards and round buttons; the
+talking screen and the timer are light and grow out of the button you tap. Home stays as it is in the
+preview.
 
 ## In use
 
 - Colours live in [`css/tokens.css`](../css/tokens.css). Nothing else defines one.
-- Light grey page, white cards and sheets. Black only while talking and on the finished-task card.
-- **Dark orange is for the thing to do next.** On Home that is the round **Done** button and the
-  microphone. Everything else you can tap has a thin grey outline (#8A8A93). Cards you can't tap
-  have a lighter hairline. The bottom bar is the one exception, as in the approved mockup.
-- **Home**, top to bottom: Atlas and Your week; a short black line; one card for the next step (the
-  biggest words on the screen, the task and step number, one piece of bar per step with Make it
-  smaller beside it, and four round actions: Done, Help me, 5 min, Not now); Today (two rows, three
-  on tall phones); days in a row; Tell Atlas. **All of it fits an iPhone 17e without scrolling** (a test checks this); the Undo bar
-  takes the place of the days-in-a-row card while it shows.
-- No doodles, drawings, mascots, adverts or badges.
-- **One font everywhere:** Schibsted Grotesk. Headlines and numbers are extra heavy.
-- Spacing: 4, 8, 12, 16, 24, 32, 48 pixels. Corners: 20 on cards, fully round on buttons.
+- One look. No dark theme: the finished-task card is the only black block. The talking screen was
+  black until 2 January 2027 and is light now.
+- **Dark orange is for the thing to do next.** Everything you can tap has a visible outline. The
+  bottom bar floats as a rounded pill.
+- **Home**, top to bottom: Your week, Tell Atlas and the microphone; a short line from Atlas; the
+  step number and the next step in large words, with one piece of bar per step; the task (opens it)
+  and Make it smaller; four round actions: Done, Help me, 5 min, Not now; Up today (up to three
+  other tasks, each with its time or steps left and a circle to tick it off); steps done this week
+  (from the first step on); days in a row (from two days). On an iPhone 17e everything down to Up
+  today shows without scrolling (a test checks this); the rest scrolls into view.
+- **Tasks:** a To do / Done switch, one outlined card per task with its round badge. The task pop-up
+  has no Save button: changes are kept when it closes.
+- **You:** the week at the top (opens Your week), then the settings.
+- The badge beside a task is an envelope, a phone or a globe when the words say so, otherwise a pen.
+- No doodles, drawings, mascots, adverts or rewards badges.
+- **One font everywhere:** Onest. Headlines sit a little closer together; never spread-out capitals.
+- Values (spacing, corners, type) come from the token file; `tests/design.cjs` fails otherwise.
 - Bottom bar: **Home, Tasks, You**. It hides on the timer, in a help chat, while talking, on Your
   week and on the first visit.
-- A finished task is kept under Your week with its time, steps and last draft. Nothing is posted
-  or shared.
+- A finished task is kept under Your week and under Tasks, Done, with its time, steps and last draft.
+  Nothing is posted or shared.
+
+## The timer
+
+- The ring empties, the time shows as minutes and seconds, and it is read out in words.
+- The arrow at the top puts it away and **it keeps running**: its ring and time stay on the button on
+  Home, and a tap brings it back. **Stop** ends it. **Pause** holds the time, also if the app closes.
+- The phone's Back does the same as the arrow. Done, Not now and Make it smaller end it for that
+  step.
+
+## Movement
+
+- The talking screen and the timer open as a circle from the button that was tapped, the light or the
+  ring flies out of it, and they fold back the same way (about half a second).
+- Nothing moves when the phone asks for less motion.
 
 ## Days in a row
 
@@ -56,5 +76,3 @@ lazy, late or behind. Plain words, no exclamation marks.
 ## Sound
 
 Original sounds made by [`tools/sounds.py`](../tools/sounds.py). Sound effects start on, music off.
-- **Tasks:** one outlined card per task, its tick circle inside. The task pop-up has no Save
-  button: changes are kept when it closes.

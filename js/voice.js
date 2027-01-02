@@ -2,19 +2,19 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import { aiState, sayAloud, talk } from './ai.js?v=38';
-import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=38';
-import { startFocus } from './focus.js?v=38';
-import { openAccount } from './account.js?v=38';
-import { sayTime } from './when.js?v=38';
-import { pushState } from './push.js?v=38';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=38';
-import { clearCare, inCrisis, showCare } from './care.js?v=38';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=38';
-import { base64, canRecord, listen } from './listen.js?v=38';
-import { allowSleep, keepAwake } from './wakelock.js?v=38';
+import { $, announce, badge, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=39';
+import * as store from './store.js?v=39';
+import { aiState, sayAloud, talk } from './ai.js?v=39';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=39';
+import { startFocus } from './focus.js?v=39';
+import { openAccount } from './account.js?v=39';
+import { sayTime } from './when.js?v=39';
+import { pushState } from './push.js?v=39';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=39';
+import { clearCare, inCrisis, showCare } from './care.js?v=39';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=39';
+import { base64, canRecord, listen } from './listen.js?v=39';
+import { allowSleep, keepAwake } from './wakelock.js?v=39';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
@@ -42,16 +42,16 @@ function paint() {
   const screen = $('screen-voice');
   const list = mode === 'list';
   const big = mode === 'talk';
-  // Black with the circle while talking. A typed list on a phone that can't talk stays white.
-  const dark = big || (list && canTalk());
+  // The light is there while talking. A typed list on a phone that can't talk does without it.
+  const lit = big || (list && canTalk());
   screen.dataset.mode = mode;
-  setTone(dark ? 'night' : 'paper');
+  setTone('talk');
   // A locked phone would cut the talk off.
   if (state === 'rest') allowSleep('talk');
   else keepAwake('talk');
 
   const circle = $('voice-orb');
-  circle.hidden = !dark;
+  circle.hidden = !lit;
   circle.classList.toggle('small', list);
   circle.dataset.state = state;
   level(0);
@@ -96,7 +96,7 @@ function card({ task, again }) {
   else if (step !== task.title) words.append(el('p', 'row-step', `First: ${step}`));
   const reminder = reminderLine(task);
   if (reminder) words.append(el('p', 'row-step', reminder));
-  item.append(words);
+  item.append(badge(task.title), words);
   if (again) return item;
   const remove = el('button', '', 'Remove');
   remove.type = 'button';

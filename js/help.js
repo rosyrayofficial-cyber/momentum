@@ -3,19 +3,19 @@
 // Under a draft: copy it, open it in the email app, or mark the task done.
 // Each task keeps its chat on this phone until the task is done or deleted.
 
-import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import { mailtoFor } from './core.js?v=38';
-import { aiState, helpWith } from './ai.js?v=38';
-import { openAccount } from './account.js?v=38';
-import { careBox, inCrisis } from './care.js?v=38';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=38';
-import { base64, canRecord, listen } from './listen.js?v=38';
-import { alsoUndo, finishTask } from './celebration.js?v=38';
-import { keepTask } from './capture.js?v=38';
-import { pushState } from './push.js?v=38';
-import { sayTime } from './when.js?v=38';
-import { allowSleep, keepAwake } from './wakelock.js?v=38';
+import { $, announce, defineScreen, el, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=39';
+import * as store from './store.js?v=39';
+import { mailtoFor } from './core.js?v=39';
+import { aiState, helpWith } from './ai.js?v=39';
+import { openAccount } from './account.js?v=39';
+import { careBox, inCrisis } from './care.js?v=39';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=39';
+import { base64, canRecord, listen } from './listen.js?v=39';
+import { alsoUndo, finishTask } from './celebration.js?v=39';
+import { keepTask } from './capture.js?v=39';
+import { pushState } from './push.js?v=39';
+import { sayTime } from './when.js?v=39';
+import { allowSleep, keepAwake } from './wakelock.js?v=39';
 
 const KEPT = 30;                  // messages kept for each task
 const SENT = 12;                  // messages of the chat that go along with a new one
@@ -123,7 +123,7 @@ function paint() {
   const newest = [...messages].reverse().find((message) => message.from === 'ai');
 
   $('screen-help').dataset.view = talking ? 'talk' : 'chat';
-  setTone(talking ? 'night' : 'paper');
+  setTone(talking ? 'talk' : 'paper');
   // While an answer is on its way, a new turn would go nowhere.
   const now = talking && pending ? 'thinking' : state;
   if (talking && now !== 'rest') keepAwake('talk');

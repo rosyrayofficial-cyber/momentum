@@ -1,17 +1,17 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import { aiState, talk } from './ai.js?v=38';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=38';
-import { readTasks, sayDay, sayTime } from './when.js?v=38';
-import { restsUntilDue } from './core.js?v=38';
-import { pushState } from './push.js?v=38';
-import { offerReminders } from './reminders.js?v=38';
-import { openVoice } from './lazy.js?v=38';
-import { careBox, inCrisis } from './care.js?v=38';
-import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=38';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=39';
+import * as store from './store.js?v=39';
+import { aiState, talk } from './ai.js?v=39';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=39';
+import { readTasks, sayDay, sayTime } from './when.js?v=39';
+import { restsUntilDue } from './core.js?v=39';
+import { pushState } from './push.js?v=39';
+import { offerReminders } from './reminders.js?v=39';
+import { openVoice } from './lazy.js?v=39';
+import { careBox, inCrisis } from './care.js?v=39';
+import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=39';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -39,7 +39,7 @@ function planArrived(where) {
 // The circle listens while the field is empty, and sends once there are words.
 function paint(form) {
   const words = Boolean(form.querySelector('input').value.trim());
-  form.querySelector('use').setAttribute('href', words ? '#i-send' : '#i-mic');
+  form.querySelector('button use').setAttribute('href', words ? '#i-send' : '#i-mic');
   form.querySelector('button').setAttribute('aria-label', words ? 'Send' : 'Talk to Atlas');
 }
 
@@ -133,7 +133,7 @@ async function send(form, text) {
   let said = '';
   let undone = false;
   if (late) {
-    Promise.all([asked, import('./late.js?v=38')]).then(([answer, { upgrade }]) => {
+    Promise.all([asked, import('./late.js?v=39')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
       if (undone) return;                           // taken back: the late plan must not return any of it
       const next = upgrade(added, answer, text);

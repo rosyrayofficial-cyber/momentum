@@ -1,11 +1,11 @@
 // The account part of the You tab, and its two sheets.
 
-import { $, closeSheet, note, openSheet, refresh, show } from './ui.js?v=38';
-import * as cloud from './cloud.js?v=38';
-import * as store from './store.js?v=38';
-import { signIn, signOut, syncNow, syncState } from './sync.js?v=38';
-import { dropUndo } from './undo.js?v=38';
-import { turnOff } from './push.js?v=38';
+import { $, closeSheet, note, openSheet, refresh, show } from './ui.js?v=39';
+import * as cloud from './cloud.js?v=39';
+import * as store from './store.js?v=39';
+import { signIn, signOut, syncNow, syncState } from './sync.js?v=39';
+import { dropUndo } from './undo.js?v=39';
+import { turnOff } from './push.js?v=39';
 
 const MESSAGES = {
   invalid_credentials: "That email and password don’t match.",

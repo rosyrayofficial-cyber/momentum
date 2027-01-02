@@ -1,19 +1,21 @@
 // Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
-// opens it, to change its name or day, pick it, set a time or delete it.
+// opens it, to change its name or day, pick it, set a time or delete it. Done shows what is finished.
 
-import { $, announce, closeSheet, defineScreen, el, needWords, openSheet, refresh, show } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import { finishTask } from './celebration.js?v=38';
-import { offerUndo } from './undo.js?v=38';
-import { isAdvice, reply } from './tell.js?v=38';
-import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=38';
-import { dayKey as dateValue } from './when.js?v=38';
-import { dayStart } from './days.js?v=38';
-import { shrink } from './steps.js?v=38';
+import { $, announce, badge, closeSheet, defineScreen, el, icon, needWords, openSheet, refresh, show } from './ui.js?v=39';
+import { finishedTasks, openFinished } from './week.js?v=39';
+import * as store from './store.js?v=39';
+import { finishTask } from './celebration.js?v=39';
+import { offerUndo } from './undo.js?v=39';
+import { isAdvice, reply } from './tell.js?v=39';
+import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=39';
+import { dayKey as dateValue } from './when.js?v=39';
+import { dayStart } from './days.js?v=39';
+import { shrink } from './steps.js?v=39';
 
 const GROUPS = ['Today', 'Later', 'No date'];
 let opened = {};
 let editing = null;              // the task in the sheet
+let filter = 'open';             // or 'done'
 
 function groupOf(task, index) {
   const end = dayStart() + 86_400_000;
@@ -53,20 +55,46 @@ function row(task, index, heading) {
   const open = el('button', 'task-open');
   open.type = 'button';
   const words = el('span', 'words');
-  if (index === 0) words.append(el('span', 'badge', 'On Home'));
+  if (index === 0) words.append(el('span', 'tag', 'On Home'));
   words.append(el('span', 'row-title', task.title));
   const step = store.stepOf(task);
   if (step !== task.title) words.append(el('span', 'row-step', `Next: ${step}`));
-  const times = [dueLine(task), reminderTime(task)].filter(Boolean).join(' · ');
+  const times = [dueLine(task), reminderTime(task)].filter(Boolean).join(', ');
   if (times) words.append(el('span', 'row-due', times));
-  open.append(words);
+  open.append(words, badge(task.title));
   open.addEventListener('click', () => openTask(task.id));
   line.append(done, open);
   item.append(line);
   return item;
 }
 
+// One finished task: a tap shows it, with what was written for it.
+function doneRow(task) {
+  const item = el('li', 'task');
+  const open = el('button', 'task-open');
+  open.type = 'button';
+  const words = el('span', 'words');
+  words.append(el('span', 'row-title', task.title));
+  const mark = el('span', 'done-mark');
+  mark.append(icon('i-check'));
+  open.append(badge(task.title), words, mark);
+  open.addEventListener('click', () => openFinished(task.id));
+  item.append(open);
+  return item;
+}
+
 function render() {
+  const done = filter === 'done';
+  $('task-filter').classList.toggle('second', done);
+  for (const button of $('task-filter').querySelectorAll('button')) {
+    const picked = button.dataset.list === filter;
+    button.setAttribute('aria-pressed', String(picked));
+    button.setAttribute('aria-selected', String(picked));
+  }
+  const finished = done ? finishedTasks() : [];
+  $('done-list').replaceChildren(...finished.map(doneRow));
+  $('done-list').hidden = !finished.length;
+  $('done-empty').hidden = !done || finished.length > 0;
   // Tasks set aside in an earlier version come after the open ones.
   const all = [...store.openTasks(), ...store.parkedTasks()].map((task, index) => ({ task, index, group: groupOf(task, index) }));
   all.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
@@ -76,16 +104,16 @@ function render() {
   // keeps its place.
   const same = rows.length === list.children.length && rows.every((each, i) => each.isEqualNode(list.children[i]));
   if (!same) list.replaceChildren(...rows);
-  list.hidden = !rows.length;
-  $('tasks-off').hidden = !remindersMissing(all.map(({ task }) => task));     // said once, not on every task
-  $('open-empty').hidden = rows.length > 0;
+  list.hidden = done || !rows.length;
+  $('tasks-off').hidden = done || !remindersMissing(all.map(({ task }) => task));     // said once, not on every task
+  $('open-empty').hidden = done || rows.length > 0;
   $('tasks-note').textContent = reply('tasks');
   $('tasks-note').classList.toggle('advice', isAdvice(reply('tasks')));
 }
 
 // ---------- One task ----------
 
-function openTask(id) {
+export function openTask(id) {
   const task = store.findTask(id);
   if (!task) return;
   editing = id;
@@ -158,6 +186,9 @@ function remove() {
 }
 
 export function setUpTasks() {
+  for (const button of $('task-filter').querySelectorAll('button')) {
+    button.addEventListener('click', () => { filter = button.dataset.list; render(); });
+  }
   $('tasks-remind').addEventListener('click', openReminders);
   defineScreen('tasks', render);
   $('task-form').addEventListener('submit', save);

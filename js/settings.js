@@ -1,18 +1,19 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, note, openSheet, show } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import * as cloud from './cloud.js?v=38';
-import { dropUndo } from './undo.js?v=38';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=38';
-import { syncStatus } from './core.js?v=38';
-import { forgetTyped, renderAccount } from './account.js?v=38';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=38';
-import { showInstall } from './install.js?v=38';
-import { renderReminders } from './reminders.js?v=38';
-import { turnOff } from './push.js?v=38';
-import { VERSION } from './version.js?v=38';
-import { SESSION_MINUTES } from './timer.js?v=38';
+import { $, calm, closeSheet, defineScreen, el, note, openSheet, setParent, show } from './ui.js?v=39';
+import * as store from './store.js?v=39';
+import * as cloud from './cloud.js?v=39';
+import { dropUndo } from './undo.js?v=39';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=39';
+import { syncStatus } from './core.js?v=39';
+import { forgetTyped, renderAccount } from './account.js?v=39';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=39';
+import { showInstall } from './install.js?v=39';
+import { renderReminders } from './reminders.js?v=39';
+import { turnOff } from './push.js?v=39';
+import { VERSION } from './version.js?v=39';
+import { SESSION_MINUTES } from './timer.js?v=39';
+import { paintWeekCard } from './week.js?v=39';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
 const ON_AT_FIRST = { spoken: true, calm: false, streak: true };
@@ -24,6 +25,7 @@ export const applyMotion = () => document.documentElement.classList.toggle('calm
 const hasAccountElsewhere = () => !cloud.account() && Boolean(store.prefs.get('hadAccount') || store.prefs.get('owner'));
 
 function render() {
+  paintWeekCard();
   showInstall();
   renderAccount();
   renderReminders();
@@ -132,6 +134,7 @@ function setUpOptions() {
 export function setUpSettings() {
   setUpOptions();
   defineScreen('settings', render);
+  $('you-week').addEventListener('click', () => { setParent('week', 'settings'); show('week'); });
   $('export').addEventListener('click', exportData);
   $('over-open').addEventListener('click', () => openSheet('sheet-over'));
   $('over-no').addEventListener('click', closeSheet);

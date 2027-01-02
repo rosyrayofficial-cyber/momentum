@@ -1,18 +1,17 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=38';
-import * as store from './store.js?v=38';
-import { setUpNow } from './now.js?v=38';
-import { setUpFinish } from './finish.js?v=38';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=38';
-import { recoverTold, setUpTell } from './tell.js?v=38';
-import { setUpInstall } from './install.js?v=38';
-import { startSync } from './sync.js?v=38';
-import { setUpUndo } from './undo.js?v=38';
-import { introDue, setUpIntro, showIntro } from './intro.js?v=38';
-import { setUpReminders } from './reminders.js?v=38';
-import { refreshPush } from './push.js?v=38';
-import { setUpAccount } from './account.js?v=38';
+import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=39';
+import * as store from './store.js?v=39';
+import { setUpNow } from './now.js?v=39';
+import { setUpFinish } from './finish.js?v=39';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=39';
+import { recoverTold, setUpTell } from './tell.js?v=39';
+import { setUpInstall } from './install.js?v=39';
+import { startSync } from './sync.js?v=39';
+import { setUpUndo } from './undo.js?v=39';
+import { setUpReminders } from './reminders.js?v=39';
+import { refreshPush } from './push.js?v=39';
+import { setUpAccount } from './account.js?v=39';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -24,7 +23,6 @@ setUpFinish();
 setUpFocus();
 setUpTell();
 setUpAccount();
-setUpIntro();
 setUpReminders();
 setUpUndo();
 
@@ -48,6 +46,10 @@ function tidy() {
   recoverTold();
 }
 
+// The first visit, for someone new (or after "Start over"). Never over tasks or an account.
+const introDue = () => !store.prefs.get('introDone') && (store.prefs.get('showIntro', false)
+  || (!store.hasData() && !store.prefs.get('hadAccount') && !store.prefs.get('owner')));
+
 const loading = store.load();
 const tooSlow = Symbol();
 let loaded = false;
@@ -67,8 +69,11 @@ try {
 const timing = pickUp();
 // The first visit only. Never if storage didn't answer: there may be tasks we can't see yet.
 if (timing) { /* back on the clock */ }
-else if (loaded && introDue()) showIntro();
-else show('now', { moveFocus: false });
+else if (loaded && introDue()) {
+  // Fetched only for someone new. If it can't be, Home works without it.
+  await import('./intro.js?v=39').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
+    () => show('now', { moveFocus: false }));
+} else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
 
 // A tapped reminder opens its task. It may still be on its way from the account.

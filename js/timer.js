@@ -11,6 +11,12 @@ export const fractionLeft = (session, now) => Math.min(1, msLeft(session, now) /
 export const endTime = (session, now = Date.now()) => Math.min(now, endsAt(session));
 export const minutesSpent = (session, end) => Math.max(0, (end - Date.parse(session.started_at)) / 60_000);
 
+// "4:58", on the ring.
+export function clockText(ms) {
+  const seconds = Math.ceil(Math.max(0, ms) / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 export function leftText(ms) {
   if (ms <= 0) return "Time’s up";
   const minutes = Math.ceil(ms / 60_000);

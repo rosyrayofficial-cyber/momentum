@@ -2,28 +2,26 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, closeSheet, defineScreen, el, openSheetId, screenName, show } from './ui.js?v=38';
-import { SESSION_MINUTES } from './timer.js?v=38';
-import * as store from './store.js?v=38';
-import { restsUntilDue } from './core.js?v=38';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=38';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=38';
-import { startFocus } from './focus.js?v=38';
-import { forgetReply, isAdvice, reply } from './tell.js?v=38';
-import { openHelp } from './lazy.js?v=38';
-import { aiState, smallerPiece } from './ai.js?v=38';
-import { finishTask } from './celebration.js?v=38';
-import { askFinished } from './finish.js?v=38';
-import { celebrateStep } from './completion.js?v=38';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=38';
-import { dueLine } from './reminders.js?v=38';
-import { sayDay, sayTime } from './when.js?v=38';
-import { dayKey, dayStart, daysAgo } from './days.js?v=38';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=38';
+import { $, announce, badge, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=39';
+import { SESSION_MINUTES, clockText } from './timer.js?v=39';
+import * as store from './store.js?v=39';
+import { restsUntilDue } from './core.js?v=39';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=39';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=39';
+import { reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=39';
+import { forgetReply, isAdvice, reply } from './tell.js?v=39';
+import { celebrateStep, openHelp, openTask, paintHomeWeek } from './lazy.js?v=39';
+import { aiState, smallerPiece } from './ai.js?v=39';
+import { finishTask } from './celebration.js?v=39';
+import { askFinished } from './finish.js?v=39';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=39';
+import { dueLine } from './reminders.js?v=39';
+import { sayDay, sayTime } from './when.js?v=39';
+import { dayKey, dayStart, daysAgo } from './days.js?v=39';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=39';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // Tasks shown in the Today card: two on a phone like the iPhone 17e, three on a taller one.
-const rowsThatFit = () => (window.innerHeight > 880 ? 3 : 2);
 
 export const atSmallest = (task) => Boolean(task.frozen_step) && task.frozen_step === frozenSteps(task.title, store.usualStep(task)).at(-1);
 
@@ -34,6 +32,7 @@ let shrinking = false;
 // the AI gives a smaller piece of the real work; after that, and without it, the phone does.
 export async function makeSmaller(task) {
   if (shrinking) return;
+  stopTimerFor(task);
   if (atSmallest(task)) {
     store.updateTask(task, { frozen_step: null });
     announce(`Back to: ${asClause(store.stepOf(task))}`);
@@ -73,11 +72,11 @@ function says(task) {
   if (task.frozen_step) return atSmallest(task) ? 'Smallest move.' : 'Smaller.';
   if (away()) return 'Good to see you. Start with this one.';
   const done = doneByDay().get(dayKey(today()));
-  if (done) return `Next · ${done} ${done === 1 ? 'step' : 'steps'} done`;
-  return ['Today’s one', dueWords(task)].filter(Boolean).join(' · ');
+  if (done) return `Next. ${done} ${done === 1 ? 'step' : 'steps'} done.`;
+  return ['Today’s one', dueWords(task)].filter(Boolean).join(', ');
 }
 
-const dueWords = (task) => dueLine(task).replace(/(^|· )(Due|Every|Was)/g, (all, dot, word) => dot + word.toLowerCase());
+const dueWords = (task) => dueLine(task).replace(/(^|, )(Due|Every|Was)/g, (all, comma, word) => comma + word.toLowerCase());
 
 let stepUndo = null;       // { offer, task }: an Undo about the task on Home
 
@@ -98,6 +97,7 @@ function render() {
   if (task) paintStep(task, line);
   else paintEmpty();
   paintToday();
+  paintHomeWeek();
   paintStreak();
 }
 
@@ -107,21 +107,35 @@ function paintStep(task, line) {
   $('card-step').classList.toggle('long', step.length > 40);
   $('card-title').textContent = task.title;
   $('card-about').hidden = step === task.title;       // no need to say the same thing twice
-  // "step 2 of 6" when the whole road is known, otherwise only once a step is behind you.
+  // "Step 2 of 6" when the whole road is known, otherwise only once a step is behind you.
   const known = position(task);
   const { done, total } = progressOf(task);
-  const count = known || (done ? `Step ${done + 1}` : '');
-  $('card-count').textContent = step === task.title ? count : count.toLowerCase();
+  $('card-count').textContent = known || (done ? `Step ${done + 1}` : '');
   const due = dueLine(task);
   $('card-due').textContent = line.startsWith('Today’s one') ? '' : due;       // once is enough
+  $('card-open').hidden = $('card-about').hidden && !$('card-due').textContent;
   $('card-bar').hidden = !known;
   // One piece per step: filled when done, outlined for this one.
   if (known) $('card-bar').replaceChildren(...Array.from({ length: total }, (_, i) => el('i', i < done ? 'on' : i === done ? 'now' : '')));
-  $('start-label').textContent = `${minutesFor(task)} min`;
-  $('start').setAttribute('aria-label', startLabel(task));
+  paintTimer(task);
   $('help-now').hidden = aiState() === 'none';
   $('later').hidden = store.openTasks().filter((other) => !restsUntilDue(other)).length < 2;
   $('frozen').textContent = atSmallest(task) ? 'Back to the full step' : 'Make it smaller';
+}
+
+// While a timer runs, its ring is on the button, with the time left. A tap brings it back.
+function paintTimer(task) {
+  const view = timerView();
+  $('start').classList.toggle('timing', Boolean(view));
+  if (!view) {
+    $('start-label').textContent = `${minutesFor(task)} min`;
+    $('start').setAttribute('aria-label', startLabel(task));
+    return;
+  }
+  $('mini').style.strokeDashoffset = (1 - view.fraction).toFixed(4);
+  const label = view.left > 0 ? clockText(view.left) : 'Time';
+  if ($('start-label').textContent !== label) $('start-label').textContent = label;
+  $('start').setAttribute('aria-label', view.left > 0 ? `Back to the timer, ${label} left${view.paused ? ', paused' : ''}` : 'Back to the timer. Time’s up.');
 }
 
 function paintEmpty() {
@@ -133,7 +147,7 @@ function paintEmpty() {
   const [next] = store.openTasks().filter((task) => restsUntilDue(task)).sort((a, b) => turn(a) - turn(b));
   if (next && !cleared) $('empty-heading').textContent = 'Nothing due today.';
   const words = next ? `Next: ${next.title}, ${sayDay(turn(next))}.`
-    : cleared ? 'Pick tomorrow’s first thing below, or stop here.' : 'Tell me below. I’ll give you one next step.';
+    : cleared ? 'Pick tomorrow’s first thing above, or stop here.' : 'Tell me above. I’ll give you one next step.';
   $('empty-lead').textContent = words;
   $('starters').hidden = !fresh || Boolean(next);
 }
@@ -150,38 +164,52 @@ function clockToday(task) {
   return at > Date.now() ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 }
 
-const icon = (name) => {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  use.setAttribute('href', `#${name}`);
-  svg.append(use);
-  return svg;
-};
-
+// Up today: what else is on, each ticked off or opened right here.
 function paintToday() {
-  const open = store.openTasks().filter(forToday);
-  const done = store.finishedSince(dayStart()).length;
+  const current = store.currentTask();
+  const others = store.openTasks().filter((task) => forToday(task) && task.id !== current?.id);
   const card = $('today');
-  card.hidden = !open.length || open.length + done < 2;
+  card.hidden = !others.length;
   if (card.hidden) return;
-  const head = el('span', 'tile-head');
-  const side = el('span', 'tile-side', done ? `${done} of ${open.length + done} done` : `${open.length} tasks`);
-  side.append(icon('i-next'));
-  head.append(el('span', 'tile-title', 'Today'), side);
-  const shown = rowsThatFit();
-  // After the one on Home, what has a time still to come today goes first, so it is never out of sight.
+  // What has a time still to come today goes first, so it is never out of sight.
   const due = (task) => (clockToday(task) ? Date.parse(task.remind_at) : Infinity);
-  const [first, ...rest] = open;
-  const order = first ? [first, ...rest.sort((a, b) => due(a) - due(b) || 0)] : [];
-  const rows = order.slice(0, shown).map((task, i) => {
-    const row = el('span', i ? 'today-row' : 'today-row on');
-    row.append(el('span', 'radio'), el('span', 'name', task.title), el('span', 'when', i ? clockToday(task) || (i === 1 ? 'next' : '') : 'now'));
-    return row;
+  others.sort((a, b) => due(a) - due(b) || 0);
+  const done = store.finishedSince(dayStart()).length;
+  const head = el('div', 'tile-head');
+  const title = el('h2', 'tile-title', 'Up today');
+  if (done) title.append(el('span', 'tile-side', `${done} of ${done + others.length + (current ? 1 : 0)} done`));
+  const all = el('button', 'small', 'See all');
+  all.type = 'button';
+  all.addEventListener('click', () => show('tasks'));
+  head.append(title, all);
+  const list = el('ul', 'up-next');
+  list.append(...others.slice(0, 3).map(upRow));
+  card.replaceChildren(head, list);
+}
+
+function upRow(task) {
+  const open = el('button', 'up-open');
+  open.type = 'button';
+  const words = el('span', 'words');
+  words.append(el('span', 'row-title', task.title));
+  const { done, total } = progressOf(task);
+  const sub = [clockToday(task), dueLine(task), position(task) && `${total - done} ${total - done === 1 ? 'step' : 'steps'} left`]
+    .filter(Boolean).join(', ').replace(/, (Due|Every|Was)/g, (all, word) => `, ${word.toLowerCase()}`);
+  if (sub) words.append(el('span', 'sub', sub));
+  open.append(badge(task.title), words);
+  open.addEventListener('click', () => openTask(task.id));
+  const tick = el('button', 'tick');
+  tick.type = 'button';
+  tick.setAttribute('aria-label', `Mark done: ${task.title}`);
+  tick.append(el('i'));
+  tick.addEventListener('click', () => {
+    forgetReply();
+    stopTimerFor(task, 'finished');
+    finishTask(task);
   });
-  if (open.length > shown) rows.push(el('span', 'tile-more', `+${open.length - shown} more`));
-  card.replaceChildren(head, ...rows);
+  const item = el('li');
+  item.append(open, tick);
+  return item;
 }
 
 // ---------- Days in a row ----------
@@ -224,6 +252,7 @@ async function done() {
   const task = store.currentTask();
   if (!task || finding) return;
   forgetReply();
+  stopTimerFor(task, 'progressed');
   const step = store.stepOf(task);
   // One move and nothing more: done is done.
   if (step === task.title && !task.substeps?.length && !task.frozen_step) { finishWithUndo(task, false); return; }
@@ -292,6 +321,7 @@ function later() {
   const task = store.currentTask();
   if (!task) return;
   forgetReply();
+  stopTimerFor(task);
   const undo = store.notNow(task);
   render();
   arrive();
@@ -308,12 +338,19 @@ function startWith(words) {
 
 export function setUpNow() {
   defineScreen('now', render);
+  whenTimerChanges(() => { const task = store.currentTask(); if (task && screenName() === 'now') paintTimer(task); });
+  $('card-open').addEventListener('click', () => openTask(store.currentTask().id));
   $('done-home').addEventListener('click', done);
-  $('start').addEventListener('click', () => { forgetReply(); startFocus(store.currentTask()); });
+  $('start').addEventListener('click', () => {
+    forgetReply();
+    // A timer is running, maybe on an earlier step: the ring always goes back to it.
+    if (timerView()) reopenTimer();
+    else startFocus(store.currentTask());
+  });
   $('frozen').addEventListener('click', async () => { forgetReply(); await makeSmaller(store.currentTask()); render(); });
   $('help-now').addEventListener('click', () => { forgetReply(); openHelp(store.currentTask(), 'now'); });
   $('later').addEventListener('click', later);
-  $('today').addEventListener('click', () => show('tasks'));
+  $('home-week').addEventListener('click', () => show('week'));
   $('streak').addEventListener('click', () => show('week'));
   $('open-week').addEventListener('click', () => show('week'));
   for (const chip of document.querySelectorAll('[data-starter]')) chip.addEventListener('click', () => startWith(chip.textContent));

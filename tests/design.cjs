@@ -64,13 +64,14 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
     .replace(/\b(calc|max|min)\b|[()+,\s-]|\b(auto|0|0px)\b/g, '') === '';
   const rules = {
     'margin|padding|gap|row-gap|column-gap|margin-\\w+|padding-[\\w-]+': spacing,
-    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|40|48|tab)\)|max\(var\(--type-16\), 16px\)|12px)$/.test(v),        // 12px: chart labels, drawn in the chart's own units
+    'font-size': (v) => /^(var\(--type-(14|16|20|28|34|40|48|dial|tab)\)|max\(var\(--type-16\), 16px\)|12px)$/.test(v),        // 12px: chart labels, drawn in the chart's own units
     'font-weight': (v) => /^var\(--(regular|medium|bold|heavy)\)$/.test(v),
     'line-height': (v) => /^var\(--leading-(body|heading|tight)\)$/.test(v),
-    'font-family': (v) => v === 'var(--font)' || v === '"Schibsted Grotesk"',      // one font, everywhere
+    'font-family': (v) => v === 'var(--font)' || v === '"Onest"',      // one font, everywhere
     'border-radius': (v) => v.split(/\s+/).every((part) => /^(0|50%|var\(--radius(-card|-pill)?\))$/.test(part)),
-    'box-shadow': (v) => v === 'var(--shadow)' || v === 'var(--glow)' || v === 'none',
-    'text-transform|letter-spacing': () => false,
+    'box-shadow': (v) => /^(var\(--(shadow|lift|disc)\)|none)$/.test(v),
+    'text-transform': () => false,
+    'letter-spacing': (v) => v === 'var(--track)' || v === '0',      // big words sit closer; never spread-out labels
   };
   const css = bare(read('css/app.css')).replace(/@font-face\s*\{[^}]*\}/g, '');
   for (const [, property, raw] of css.matchAll(/([\w-]+)\s*:\s*([^;{}]+?)\s*(?=[;}])/g)) {
@@ -94,7 +95,7 @@ test('The colours copied outside the token file match it', () => {
   assert.ok(read('index.html').includes(`<meta name="theme-color" content="${day}">`), day);
   const manifest = JSON.parse(read('manifest.webmanifest'));
   assert.deepEqual([manifest.theme_color, manifest.background_color], [day, day]);
-  for (const tone of ['paper', 'night']) assert.ok(read('js/ui.js').includes(`${tone}: '${colour(`--${tone}`)}'`), tone);
+  for (const tone of ['paper', 'ember', 'talk']) assert.ok(read('js/ui.js').includes(`${tone}: '${colour(`--${tone}`)}'`), tone);
 });
 
 // Words a person can see: text and labels in the page, and sentences in the scripts.

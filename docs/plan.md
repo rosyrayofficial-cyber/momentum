@@ -212,3 +212,14 @@ The review is a list of 58 problems (`docs/review-fixes.md` tracks each one).
 | Big drafts | Ask up to three things in one short message, then write |
 | Price (nothing is charged yet) | €7.99 a month or €59 a year |
 | Privacy | "I only look at your tasks if you ask me to fix a problem." The owner has to keep that |
+
+
+## The smooth look (2 January 2027), approved by the owner
+
+| Question | Choice |
+| --- | --- |
+| Look | `preview/looks/smooth/`: Onest font, dark orange sky on Home, white cards and round buttons |
+| Talking screen and timer | Light, growing out of the button that was tapped |
+| Home | As in the preview |
+| From Tiimo | A step time guess (preview only so far) and the timer ring on Home |
+| Putting it in the real app | Yes (release 39) |
