@@ -44,7 +44,7 @@ Stop after each part of the add-on so the owner can try it on a phone.
   one nudge at 15:00 about a task untouched for 2 days (at most one a day, once per task). Task names
   show on the lock screen (can be switched off).
 - **Log, no sharing:** finished tasks are kept with time and steps; nothing to post or share.
-- **Talking:** hands-free, black screen with an orange circle; a button still ends a turn. Say your
+- **Talking:** hands-free, a warm dusk screen with a soft orange light (was black until 2 January 2027); a button still ends a turn. Say your
   tasks to it, or talk inside a help chat.
 - **Help me with this:** a chat that does the task with you. It asks one question first, on Home and
   the timer, type or talk, reads aloud only when you talked, sends straight away, one chat per task
@@ -53,7 +53,7 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - **First visit:** a short onboarding with one real task.
 - The step chain ("Done, next step") was approved, with a small moment per step, a celebration per
   task and sounds (`docs/reward-system.md`; its mountain art went with "Celestial").
-- One look only. No dark theme (black is only the talking screen and the finished card).
+- One look only. No dark theme (black is only the finished card).
 - **Review fixes** (31 December 2026, table at the end of `docs/plan.md`): Revolut's layout and motion
   (light grey page, white cards, thin grey outlines, round buttons); a gentle streak with two
   forgiven rest days a week and no loss messages; no sharing; built for everybody, founders first;
@@ -76,8 +76,11 @@ Stop after each part of the add-on so the owner can try it on a phone.
   Mono, Fira Code, Bricolage Grotesque, Fraunces, Playfair Display, Satoshi, Clash Display, Newsreader,
   Instrument Serif, DM Sans, Manrope, Outfit, Geist, Sora, Syne, Plus Jakarta Sans. Also avoid cream
   paper with terracotta, monospace labels, tracked capitals and middle dots. Asked for instead: smooth,
-  like Revolut. That draft is `preview/looks/smooth/` (Onest); not yet approved. Looking things up,
+  like Revolut. Looking things up,
   using a sub-agent and using free fonts are all welcome for design work.
+- **The look is chosen** (2 January 2027): `preview/looks/smooth/` (Onest). "It really looks
+  beautiful", keep it. Only the talking screen was too harsh (black, orange and white together), so it
+  is now a warm dusk with a soft light. The real app hasn't got this look yet.
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 
