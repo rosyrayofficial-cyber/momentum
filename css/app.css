@@ -290,7 +290,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .home > .actions { grid-area: 4 / 1 / 5 / -1; }
 
 /* The colour lives behind the next step and fades into the page. */
-.sky { position: absolute; left: 0; right: 0; top: 0; height: 620px; z-index: -1; overflow: hidden; background: var(--sky); }
+.sky { position: absolute; left: 0; right: 0; top: 0; height: max(100%, 540px); z-index: -1; overflow: hidden; background: var(--sky); -webkit-mask-image: var(--sky-end); mask-image: var(--sky-end); }
 .sky i { position: absolute; opacity: .62; animation: drift 14s ease-in-out infinite alternate; }
 .sky i:first-child { width: 440px; height: 400px; right: -160px; top: -110px; background: var(--sky-warm); }
 .sky i:last-child { width: 420px; height: 440px; left: -200px; top: 110px; background: var(--sky-deep); animation-duration: 19s; animation-direction: alternate-reverse; }
@@ -375,7 +375,6 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .large-text .pill .words { white-space: normal; overflow-wrap: anywhere; }
 .large-text .rounds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .large-text .screen.home { grid-template-rows: repeat(4, max-content); align-content: start; }
-.large-text .sky { height: 100%; }
 /* The Undo bar takes the card's place while it shows, so nothing is pushed off the screen. */
 .home:has(#card-undo:not([hidden])) #streak { display: none; }
 
@@ -409,7 +408,6 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
   .round-action .dot { width: var(--tap); height: var(--tap); }
   .tile { margin-top: var(--s2); }
   .home .actions { padding-block: var(--s2); }
-  .sky { height: 540px; }
 }
 
 /* ---------- Talking and the timer: light, with a soft orange light that drifts ---------- */

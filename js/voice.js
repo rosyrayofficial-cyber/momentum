@@ -2,19 +2,19 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, badge, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=40';
-import * as store from './store.js?v=40';
-import { aiState, sayAloud, talk } from './ai.js?v=40';
-import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=40';
-import { startFocus } from './focus.js?v=40';
-import { openAccount } from './account.js?v=40';
-import { sayTime } from './when.js?v=40';
-import { pushState } from './push.js?v=40';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=40';
-import { clearCare, inCrisis, showCare } from './care.js?v=40';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=40';
-import { base64, canRecord, listen } from './listen.js?v=40';
-import { allowSleep, keepAwake } from './wakelock.js?v=40';
+import { $, announce, badge, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=41';
+import * as store from './store.js?v=41';
+import { aiState, sayAloud, talk } from './ai.js?v=41';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=41';
+import { startFocus } from './focus.js?v=41';
+import { openAccount } from './account.js?v=41';
+import { sayTime } from './when.js?v=41';
+import { pushState } from './push.js?v=41';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=41';
+import { clearCare, inCrisis, showCare } from './care.js?v=41';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=41';
+import { base64, canRecord, listen } from './listen.js?v=41';
+import { allowSleep, keepAwake } from './wakelock.js?v=41';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped

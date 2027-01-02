@@ -30,9 +30,10 @@
 
   /* Home. */
   --ember: #1C0A05;
-  --sky: linear-gradient(180deg, #1C0A05 0, #4A1608 26%, #8F2F0B 50%, #CF5A1D 70%, #ECAB84 85%, #F2F2F500 100%);
+  --sky: linear-gradient(180deg, #1C0A05 0, #4A1608 23%, #8F2F0B 44%, #BC4C17 57%, #D26A31 66%, #E0925F 74%, #EAB596 82%, #F0D3C2 89%, #F2E7E1 95%, #F2F2F500 100%);
   --sky-warm: radial-gradient(closest-side, #FF7A2E, #FF7A2E00);
   --sky-deep: radial-gradient(closest-side, #8C1408, #8C140800);
+  --sky-end: linear-gradient(180deg, var(--black) 88%, transparent);   /* a mask: the sky and its lights end softly */
   --on-sky: #FFFFFF;
   --on-sky-soft: #FFFFFFCC;
   --glass: #FFFFFF1F;

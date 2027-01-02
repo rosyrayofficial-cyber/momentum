@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=40';
-import * as store from './store.js?v=40';
-import { openAccount } from './account.js?v=40';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=40';
-import { sayDue, sayRepeat, sayTime } from './when.js?v=40';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=41';
+import * as store from './store.js?v=41';
+import { openAccount } from './account.js?v=41';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=41';
+import { sayDue, sayRepeat, sayTime } from './when.js?v=41';
 
 const WHY = {
   off: 'I’ll message you at the times you set, even when Atlas is closed.',

@@ -1,10 +1,10 @@
 // The app's state. Screens read it from memory, so changes show at once.
 // Every change is also written to IndexedDB in the background.
 
-import * as db from './db.js?v=40';
-import { byNext, picked, previousOf, restsUntilDue, timeHasCome, waitsForLater } from './core.js?v=40';
-import { appDay, dayStart } from './days.js?v=40';
-import { nextTime } from './when.js?v=40';
+import * as db from './db.js?v=41';
+import { byNext, picked, previousOf, restsUntilDue, timeHasCome, waitsForLater } from './core.js?v=41';
+import { appDay, dayStart } from './days.js?v=41';
+import { nextTime } from './when.js?v=41';
 
 export { waitsForLater };
 

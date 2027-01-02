@@ -1,17 +1,17 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=40';
-import * as store from './store.js?v=40';
-import { setUpNow } from './now.js?v=40';
-import { setUpFinish } from './finish.js?v=40';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=40';
-import { recoverTold, setUpTell } from './tell.js?v=40';
-import { setUpInstall } from './install.js?v=40';
-import { startSync } from './sync.js?v=40';
-import { setUpUndo } from './undo.js?v=40';
-import { setUpReminders } from './reminders.js?v=40';
-import { refreshPush } from './push.js?v=40';
-import { setUpAccount } from './account.js?v=40';
+import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=41';
+import * as store from './store.js?v=41';
+import { setUpNow } from './now.js?v=41';
+import { setUpFinish } from './finish.js?v=41';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=41';
+import { recoverTold, setUpTell } from './tell.js?v=41';
+import { setUpInstall } from './install.js?v=41';
+import { startSync } from './sync.js?v=41';
+import { setUpUndo } from './undo.js?v=41';
+import { setUpReminders } from './reminders.js?v=41';
+import { refreshPush } from './push.js?v=41';
+import { setUpAccount } from './account.js?v=41';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -71,7 +71,7 @@ const timing = pickUp();
 if (timing) { /* back on the clock */ }
 else if (loaded && introDue()) {
   // Fetched only for someone new. If it can't be, Home works without it.
-  await import('./intro.js?v=40').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
+  await import('./intro.js?v=41').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
     () => show('now', { moveFocus: false }));
 } else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
