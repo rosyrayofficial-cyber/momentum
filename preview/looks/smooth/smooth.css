@@ -197,7 +197,7 @@ blockquote { font-size: 24px; line-height: 1.3; font-weight: 550; letter-spacing
 /* Talking: built like Home. Dark orange at the top, melting into a clear light page.
    When Atlas has understood, the light rises to make room for what it heard. */
 .talk { position: fixed; inset: 0; isolation: isolate; display: flex; flex-direction: column; align-items: center; background: #f4f3f6; color: var(--ink); padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 16px); animation: fade .35s; overflow: hidden; }
-.talk::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 100%; background: radial-gradient(90% 24% at 85% 4%, #d2581c 0, #d2581c00 100%), linear-gradient(180deg, #1c0a05 0, #5a1c09 16%, #a23a0e 29%, #d8692c 38%, #f0b48e 47%, #f4f3f6 60%); transition: transform .6s var(--ease); }
+.talk::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 100%; background: radial-gradient(90% 24% at 85% 4%, #d2581c 0, #d2581c00 100%), linear-gradient(180deg, #1c0a05 0, #5a1c09 16%, #a23a0e 29%, #d8692c 37%, #e9955f 43%, #f0b691 49%, #f3cfb9 55%, #f4dfd3 61%, #f4eae6 67%, #f4f1f1 72%, #f4f3f6 78%); transition: transform .6s var(--ease); }
 .talk.got::before { transform: translateY(-22%); }
 @keyframes fade { from { opacity: 0; } }
 .glow { position: relative; width: min(220px, 56vw, 28dvh); aspect-ratio: 1; flex: none; margin-top: 8dvh; transition: transform .22s var(--ease), width .5s var(--ease), margin .5s var(--ease); }
