@@ -1,10 +1,10 @@
 // The reminder sheets and the Reminders part of the You tab.
 
-import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=44';
-import * as store from './store.js?v=44';
-import { openAccount } from './lazy.js?v=44';
-import { change, pushState, settings, turnOff, turnOn } from './push.js?v=44';
-import { dueLine, sayTime } from './when.js?v=44';
+import { $, announce, closeSheet, needWords, note, openSheet, refresh, show } from './ui.js?v=45';
+import * as store from './store.js?v=45';
+import { openAccount } from './lazy.js?v=45';
+import { change, pushState, settings, turnOff, turnOn } from './push.js?v=45';
+import { dueLine, sayTime } from './when.js?v=45';
 
 const WHY = {
   off: 'I’ll message you at the times you set, and at 18:00 if you haven’t started on anything. Even when Atlas is closed.',

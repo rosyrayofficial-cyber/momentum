@@ -2,12 +2,12 @@
 // invoice", "what did I finish this week?". All of it happens on the phone: the list is never sent
 // anywhere.
 
-import * as store from './store.js?v=44';
-import { findTime, sayDue, sayTime } from './when.js?v=44';
-import { dayStart } from './days.js?v=44';
-import { monday, today } from './streak.js?v=44';
-import { finishTask } from './celebration.js?v=44';
-import { offerUndo } from './undo.js?v=44';
+import * as store from './store.js?v=45';
+import { findTime, sayDue, sayTime } from './when.js?v=45';
+import { dayStart } from './days.js?v=45';
+import { monday, today } from './streak.js?v=45';
+import { finishTask } from './celebration.js?v=45';
+import { offerUndo } from './undo.js?v=45';
 
 const THE = String.raw`(?:the\s+|my\s+|de\s+|het\s+|mijn\s+)?`;
 // Only with "one", "task" or "from my list": "remove old photos" is something to do.
@@ -21,6 +21,11 @@ const IS_DONE = new RegExp(String.raw`^${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?
 const EVERYTHING = /^(?:everything|it all|all(?: of (?:it|them))?|(?:all )?(?:of )?(?:my )?tasks|alles)$/i;
 const FINISHED = /^(?:what (?:did|have) i (?:finish(?:ed)?|get done|got done|done|do(?:ne)?)|wat heb ik (?:af|gedaan|afgerond|afgemaakt))(?=[\s?.]|$)(.*)$/i;
 const FILLER = /^(?:the|a|an|my|to|for|with|of|and|de|het|een|mijn|one|task)$/;
+// "The email is due Friday", "make the report due tomorrow": one task's day.
+const DUE_IS = new RegExp(String.raw`^(?:(?:oh|and|so|also|actually|ok(?:ay)?)[,\s]+)*${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:is|are)\s+(?:now\s+|actually\s+)?(?:due\s+)?(?:for\s+|on\s+)?(.+?)[.\u0021]*$`, 'i');
+const DUE_SET = new RegExp(String.raw`^(?:please\s+|can you\s+)?(?:make|set|change)\s+${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:to be\s+)?due\s+(?:on\s+|for\s+)?(.+?)[.\u0021?]*$`, 'i');
+const PLACE = /^(?:the\s+|that\s+)?(first|second|third|fourth|fifth|last)(?:\s+(?:one|task|thing))?$/i;
+const PLACES = ['first', 'second', 'third', 'fourth', 'fifth'];
 
 const wordsOf = (text) => text.toLowerCase().replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter((word) => word && !FILLER.test(word));
 
@@ -29,9 +34,22 @@ const dayIn = (word) => DAY_WORDS.findIndex((names) => names.split('|').includes
 const dayOfTask = (task) => task.remind_at ?? task.deadline;
 const soonest = (task) => Date.parse(dayOfTask(task)) || Infinity;
 
+let onScreen = [];               // the ids of the tasks in front of them, in order
+
+// "The second one": by its place in what is on screen, or else on the list.
+function byPlace(said) {
+  const word = PLACE.exec(said.trim())?.[1].toLowerCase();
+  if (!word) return null;
+  const list = (onScreen.length ? onScreen.map((id) => store.findTask(id)) : store.openTasks()).filter((task) => task?.status === 'open');
+  const task = word === 'last' ? list.at(-1) : list[PLACES.indexOf(word)];
+  return task ? [task] : [];
+}
+
 // The open tasks whose names hold every word that was said. A day that was said ("the Monday gym")
 // picks among tasks with the same name.
 function matching(said) {
+  const placed = byPlace(said);
+  if (placed) return placed;
   const words = wordsOf(said);
   if (!words.length) return [];
   const all = [...store.openTasks(), ...store.parkedTasks()];
@@ -103,18 +121,19 @@ function move(task, when) {
   const changes = moved(task, when);
   store.updateTask(task, changes);
   offerUndo(`Moved: ${task.title}`, 10, () => store.updateTask(task, before));
-  return changes.remind_at ? `Moved ${task.title} to ${sayTime(changes.remind_at)}.` : `${task.title}: ${sayDue(changes.deadline).replace(/^D/, 'd')}.`;
+  const line = changes.remind_at ? `Moved ${task.title} to ${sayTime(changes.remind_at)}.` : `${task.title}: ${sayDue(changes.deadline).replace(/^D/, 'd')}.`;
+  return { line, changed: [task.id] };
 }
 
 // "Move everything to Monday". What repeats keeps its own days.
 function moveAll(when) {
   const tasks = store.openTasks().filter((task) => !task.repeat_rule);
-  if (!tasks.length) return 'Nothing on your list to move.';
+  if (!tasks.length) return { line: 'Nothing on your list to move.' };
   const before = tasks.map(placeOf);
   for (const task of tasks) store.updateTask(task, moved(task, when));
   offerUndo(`Moved ${tasks.length}.`, 10, () => tasks.forEach((task, index) => store.updateTask(task, before[index])));
   const day = (when.at ?? when.day).toLocaleDateString('en-GB', { weekday: 'long' });
-  return `Moved ${tasks.length} to ${day}.`;
+  return { line: `Moved ${tasks.length} to ${day}.`, changed: tasks.map((task) => task.id) };
 }
 
 function drop(task) {
@@ -142,7 +161,7 @@ function finishedList(tail) {
 // and a day in it stays a task.
 const ALL = /^(?:everything|all|alles|allemaal|rest)$/;
 const SMALL_TALK = new RegExp(`^(?:${['oh|yeah|yes|no|so|and|but|also|too|um|uh|please|actually|okay|ok|you know|i mean|can you|just|not',
-  'everything|all|of|them|these|those|it|is|are|its|theyre|they|thats|the|my|rest|tasks?|things|due|deadline|has|have|had|to|be|done|finished|need|needs|should|must|make|set|put|for|on|by|than|other',
+  'everything|all|of|them|these|those|it|is|are|its|theyre|they|that|thats|the|my|rest|tasks?|things|due|deadline|has|have|had|to|be|done|finished|need|needs|should|must|make|set|put|for|on|by|than|other',
   'except|apart|from|first|one|you|know|i|mean|can',
   'alles|allemaal|ze|zijn|moet|moeten|is|voor|ook|af|klaar|de|het|dingen|taken|mijn|zet|maak|maar|niet|alleen|behalve|eerste|op|ja|nee|dus|en|even|graag|kun|je'].join('|')})$`);
 const SAID_DAY = { today: 0, tonight: 0, vandaag: 0, vanavond: 0, tomorrow: 1, morgen: 1 };
@@ -166,21 +185,24 @@ function setDue({ day, butFirst, dutch }, listed) {
   const open = store.openTasks().filter((task) => !task.repeat_rule);
   const meant = listed?.length ? listed.map((id) => open.find((task) => task.id === id)).filter(Boolean) : open;
   const tasks = butFirst ? meant.slice(1) : meant;
-  if (!tasks.length) return dutch ? 'Er staat niets om te verplaatsen.' : 'Nothing on your list to move.';
+  if (!tasks.length) return { line: dutch ? 'Er staat niets om te verplaatsen.' : 'Nothing on your list to move.' };
   const before = tasks.map(placeOf);
   for (const task of tasks) store.updateTask(task, moved(task, { day }));
   offerUndo(`Moved ${tasks.length}.`, 10, () => tasks.forEach((task, index) => store.updateTask(task, before[index])));
   const name = day.toLocaleDateString(dutch ? 'nl-NL' : 'en-GB', { weekday: 'long' });
-  const today = day.toDateString() === new Date().toDateString();
-  if (dutch) return `${tasks.length} op ${today ? 'vandaag' : name} gezet.`;
-  return `${tasks.length} ${tasks.length === 1 ? 'is' : 'are'} now due ${today ? 'today' : name}.`;
+  const ahead = Math.round((new Date(day).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  const line = dutch ? `${tasks.length} op ${['vandaag', 'morgen'][ahead] ?? name} gezet.`
+    : `${tasks.length} ${tasks.length === 1 ? 'is' : 'are'} now due ${['today', 'tomorrow'][ahead] ?? name}.`;
+  return { line, changed: tasks.map((task) => task.id) };
 }
 
-// Does what was asked and gives the line to say, or null when this was no command but a task.
-export function command(input, listed) {
-  const text = input.trim();
+// Does what was asked and gives the line to say (and the ids of what changed), or null when this
+// was no command but a task. `listed` were just said; `shown` are in front of them on screen.
+export function command(input, listed, shown = listed) {
+  const text = input.trim().replace(/\b(everything|all|alles)['’]s\b/gi, '$1 is');
+  onScreen = shown ?? [];
   const all = dueForAll(text);
-  if (all) return { line: setDue(all, listed) };
+  if (all) return setDue(all, listed);
   const finished = FINISHED.exec(text);
   if (finished) return { line: finishedList(finished[1]) };
   const remove = REMOVE.exec(text);
@@ -199,13 +221,13 @@ export function command(input, listed) {
   if (shift) {
     if (EVERYTHING.test(shift[1])) {
       const when = moment(shift[2]);
-      return when ? { line: moveAll(when) } : null;
+      return when ? moveAll(when) : null;
     }
     const found = nextOfSame(matching(shift[1]));
     const when = found.length && moment(shift[2]);
     if (!when) return null;                                  // "move the couch to the garage"
     if (found.length > 1) return { line: which(found), keep: true };
-    return { line: move(found[0], when) };
+    return move(found[0], when);
   }
   const done = DONE.exec(text) ?? MARK.exec(text) ?? IS_DONE.exec(text);
   if (done) {
@@ -214,6 +236,15 @@ export function command(input, listed) {
     if (found.length > 1) return { line: which(found), keep: true };
     finishTask(found[0]);
     return { line: `Done: ${found[0].title}.` };
+  }
+  // Only for a task already on the list: "the report is due Friday" about a new one adds it.
+  const due = DUE_SET.exec(text) ?? DUE_IS.exec(text);
+  if (due) {
+    const found = nextOfSame(matching(due[1]));
+    const when = found.length && moment(due[2]);
+    if (!when) return null;
+    if (found.length > 1) return { line: which(found), keep: true };
+    return move(found[0], when);
   }
   return null;
 }

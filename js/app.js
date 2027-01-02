@@ -1,14 +1,14 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=44';
-import * as store from './store.js?v=44';
-import { setUpNow } from './now.js?v=44';
-import { setUpFinish } from './finish.js?v=44';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=44';
-import { recoverTold, setUpTell } from './tell.js?v=44';
-import { setUpUndo } from './undo.js?v=44';
-import { refreshPush } from './push.js?v=44';
-import { freshStart } from './lazy.js?v=44';
+import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=45';
+import * as store from './store.js?v=45';
+import { setUpNow } from './now.js?v=45';
+import { setUpFinish } from './finish.js?v=45';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=45';
+import { recoverTold, setUpTell } from './tell.js?v=45';
+import { setUpUndo } from './undo.js?v=45';
+import { refreshPush } from './push.js?v=45';
+import { freshStart, openVoice } from './lazy.js?v=45';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
@@ -65,11 +65,17 @@ const timing = pickUp();
 if (timing) { /* back on the clock */ }
 else if (loaded && introDue()) {
   // Fetched only for someone new. If it can't be, Home works without it.
-  await import('./intro.js?v=44').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
+  await import('./intro.js?v=45').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
     () => show('now', { moveFocus: false }));
 } else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
 if (loaded) freshStart();
+
+// "Hey Siri, Atlas": a shortcut on the phone opens the address with ?talk, and Atlas is listening.
+if (new URLSearchParams(location.search).has('talk')) {
+  history.replaceState(history.state, '', location.pathname);
+  if (screenName() === 'now') openVoice('now');          // never over a running timer or a first visit
+}
 
 // A tapped reminder opens its task. It may still be on its way from the account.
 let wanted = new URLSearchParams(location.search).get('task');
@@ -100,7 +106,7 @@ document.addEventListener('visibilitychange', () => {
 
 // Syncing starts once the screen is up: whatever was saved before then goes with the first round.
 let warned = false;
-import('./sync.js?v=44').then(({ startSync }) => startSync({
+import('./sync.js?v=45').then(({ startSync }) => startSync({
   changed: () => { refresh(); openWanted(); },
   state(state, waiting) {
     if (screenName() === 'settings') refresh();

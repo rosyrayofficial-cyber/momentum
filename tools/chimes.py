@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the app's short sounds from real recordings, and the sounds to choose from.
+"""Builds the app's short sounds, and the sounds to choose from, out of downloaded ones.
 
-Instrument notes: Versilian Community Sample Library (VCSL), CC0, pinned to one commit.
-To compare: KDE's Ocean sound theme (Guilherme Marçal Silva, CC BY-SA 4.0) and Android's own
-sounds (The Android Open Source Project, Apache 2.0).
-Each sound is one or a few recordings, trimmed, placed in time, faded and level-matched.
+The app's: Google's Material Design sounds, CC BY 4.0, trimmed, made mono and level-matched.
+Also on the listening page: recordings from the Versilian Community Sample Library (VCSL, CC0),
+KDE's Ocean sound theme (Guilherme Marçal Silva, CC BY-SA 4.0), Android's own sounds (The Android
+Open Source Project, Apache 2.0), and game sounds by Kenney and SoundKit (CC0).
 
-Run: python3 tools/chimes.py   (needs ffmpeg; downloads the recordings the first time)
-The set named in APP goes into public/sounds/; the choices to listen to go into preview/sounds/.
+Run: python3 tools/chimes.py   (needs ffmpeg; downloads the sounds the first time)
 """
 import array
 import base64
@@ -23,22 +22,22 @@ import urllib.request
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 CACHE = os.path.join(tempfile.gettempdir(), 'atlas-recordings')
 VCSL = 'https://raw.githubusercontent.com/sgossner/VCSL/7f9e4b50cf48d03092cbcb8091c77bc67cd81409/Idiophones/Struck%20Idiophones/'
-APP = 'vibes'
-
 NOTES = {
-    'vibes': lambda note: f'Vibraphone/Soft Mallets/Vibes_soft_{note if "_" in note else note + "_v2_rr1"}_Main.wav',
+    'vibes': lambda note: f'Vibraphone/Soft Mallets/Vibes_soft_{note}_Main.wav',
 }
 
-# Each sound: (note, seconds after the start, how loud next to the others), then its length and peak.
-TUNES = {
-    'vibes': {
-        'task_complete': ([('C5', 0, 1)], .9, -9),                              # a step
-        'milestone': ([('A4', 0, .8), ('E5', .11, 1)], 1.3, -8),                # halfway
-        'goal_complete': ([('F4', 0, .8), ('A4', .09, .85), ('C5', .18, 1)], 2.0, -5),      # a task
-        'day_complete': ([('F4', 0, .8), ('A4', .12, .8), ('C5', .24, .9), ('E5', .36, 1)], 3.2, -4),
-        'focus_start': ([('A4', 0, 1)], 1.1, -10),
-        'focus_complete': ([('E5', 0, 1), ('C5', .28, .9), ('E5', .56, 1)], 2.4, -5),
-    },
+# The app's sounds: Google's own Material Design sounds (CC BY 4.0), one for each moment. The owner
+# asked for Claude to pick something fitting that other apps use. This copy of Google's download is
+# used because the original address is gone; its files with published checksums match the original.
+MATERIAL = ('https://raw.githubusercontent.com/nana-4/materia-sound-theme/10d30e9a01af4dec6a9cf94317c9536fec5a24f4/'
+            'material_product_sounds/')
+APP = {                                                      # file, and its loudest point in decibels
+    'task_complete': ('state-change_confirm-up', -8),        # a step
+    'milestone': ('state-change_confirm-up', -8),            # halfway
+    'goal_complete': ('hero_simple-celebration-03', -5),     # a task
+    'day_complete': ('hero_decorative-celebration-01', -4),  # the day's last task
+    'focus_start': ('navigation_forward-selection-minimal', -12),
+    'focus_complete': ('notification_simple-02', -5),        # time is up
 }
 # Calmer choices to listen to (preview/sounds/), after "too happy, too flowery": short, one or two
 # soft notes, no little tunes. Only a step, a task and the day's last task; the rest follows a choice.
@@ -149,6 +148,16 @@ def play(instrument, notes, length, mixed, dies=None):
     ffmpeg(*inputs, '-filter_complex', ';'.join(chains), '-map', '[out]', mixed)
 
 
+def whole(url, made_by, target, peak):
+    """A downloaded sound as it is, apart from silence, loudness and one channel."""
+    with tempfile.TemporaryDirectory() as work:
+        trimmed = os.path.join(work, 'trimmed.wav')
+        # Down to one channel by halves: left to itself ffmpeg can add up to 3 decibels.
+        ffmpeg('-i', fetch(url, f'{made_by}-{os.path.basename(url)}'),
+               '-af', TRIM.replace('-45dB', '-55dB') + ',pan=mono|c0=0.5*c0+0.5*c1', trimmed)
+        level(trimmed, target, peak)
+
+
 def even(source, target, extra=''):
     """A downloaded sound, cut to its start and end, at about the same loudness as the others."""
     with tempfile.TemporaryDirectory() as work:
@@ -191,19 +200,14 @@ def main():
     preview = os.path.join(ROOT, 'preview', 'sounds')
     with tempfile.TemporaryDirectory() as work:
         mixed = os.path.join(work, 'mixed.wav')
-        for name, (notes, length, peak) in TUNES[APP].items():
-            play(APP, notes, length, mixed)
-            level(mixed, os.path.join(ROOT, 'public', 'sounds', f'{name}.mp3'), peak)
+        for name, (source, peak) in APP.items():
+            whole(MATERIAL + source + '.ogg', 'material', os.path.join(ROOT, 'public', 'sounds', f'{name}.mp3'), peak)
         for name, (notes, length, dies, peak) in CALM.items():
             play('vibes', notes, length, mixed, dies)
             level(mixed, os.path.join(preview, f'calm-{name}.mp3'), peak)
         for made_by, sounds in WHOLE.items():
             for name, (url, peak) in sounds.items():
-                trimmed = os.path.join(work, 'trimmed.wav')
-                # Down to one channel here, by halves: left to itself ffmpeg can add up to 3 decibels.
-                ffmpeg('-i', fetch(url, f'{made_by}-{os.path.basename(url)}'),
-                       '-af', TRIM.replace('-45dB', '-55dB') + ',pan=mono|c0=0.5*c0+0.5*c1', trimmed)
-                level(trimmed, os.path.join(preview, f'{made_by}-{name}.mp3'), peak)
+                whole(url, made_by, os.path.join(preview, f'{made_by}-{name}.mp3'), peak)
     rising(preview)
 
 

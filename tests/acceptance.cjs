@@ -919,7 +919,7 @@ test('Sounds: effects on and music off at first, and each switch works on its ow
   assert.deepEqual(await heard(page), ['task_complete']);
   await page.waitForTimeout(1700);
   await page.tap('#done-for-now');
-  assert.deepEqual(await heard(page), ['focus_complete']);
+  assert.deepEqual(await heard(page), [], 'stopping early is not a finish: no sound');
 
   await openScreen(page, 'settings');
   assert.equal(await page.isChecked('#effects'), true);
@@ -3705,6 +3705,98 @@ test('“Everything is due today, except the first” changes the whole list, wi
   assert.deepEqual(await due(), [false, false, false]);
   await say(page, 'Buy all the food for tomorrow');      // a task, not a command
   await until(async () => (await keptTitles(page)).some((title) => /^Buy all the food/.test(title)));
+  return page;
+});
+
+test('Said in passing: one task’s day, “the second one”, “everything’s due tomorrow”', async () => {
+  const page = await phone();
+  await add(page, 'Write the report'); await add(page, 'Email Sam'); await add(page, 'Call the dentist');
+  const dated = async () => (await stored(page, 'tasks')).filter((task) => task.title).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((task) => Boolean(task.deadline));
+  const saidBack = (pattern) => page.waitForFunction((source) => new RegExp(source).test(document.querySelector('#atlas-line').textContent), pattern.source);
+  await say(page, 'the email is due Friday');
+  await saidBack(/^Email Sam: due /);
+  assert.deepEqual(await dated(), [false, true, false], 'only the one that was named');
+  await say(page, 'the third one is due Monday');
+  await saidBack(/^Call the dentist: due /);
+  await say(page, 'everything’s due tomorrow');
+  await saidBack(/^3 are now due tomorrow\.$/);
+  await say(page, 'All the tasks are done for are due for today');
+  await saidBack(/^3 are now due today\.$/);
+  await say(page, 'The landlord form is due Friday');          // nothing by that name: a new task
+  await until(async () => (await keptTitles(page)).some((title) => /landlord form/i.test(title)));
+  assert.equal((await keptTitles(page)).length, 4);
+  return page;
+});
+
+test('Talking: a spoken change shows on the list, with a small X and the light out of the way', async () => {
+  const page = await signedInPhone(() => LIST);
+  await page.setViewportSize({ width: 390, height: 675 });
+  await talkToAtlas(page);
+  await page.waitForTimeout(700);
+  await page.tap('#voice-stop');
+  await page.waitForSelector('#voice-list li');
+  assert.equal(await page.evaluate(() => document.querySelector('#voice-orb').parentElement.className), 'voice-top');
+  const remove = page.locator('#voice-list button[aria-label="Remove: Email Sam"]');
+  assert.equal(await remove.innerText(), '', 'an X, not a word');
+  const size = await remove.boundingBox();
+  assert.ok(size.width >= 44 && size.height >= 44);
+  await page.tap('#voice-typed');
+  await page.waitForTimeout(400);
+  await page.fill('#voice-text', 'the second one is due tomorrow');
+  await page.tap('#voice-form button[type=submit]');
+  await page.waitForSelector('#voice-list .task.changed');
+  assert.deepEqual(await page.locator('#voice-list .task.changed .row-title').allInnerTexts(), ['Email Sam'], 'only what changed lights up');
+  assert.match(await page.locator('#voice-list .task.changed .row-due').innerText(), /tomorrow/);
+  return page;
+});
+
+test('Talking: changing older tasks shows them, with nothing that deletes them', async () => {
+  const page = await signedInPhone(() => LIST);
+  await add(page, 'Pay the rent');
+  await talkToAtlas(page);
+  await page.waitForTimeout(700);
+  await page.tap('#voice-typed');
+  await page.waitForTimeout(400);
+  await page.fill('#voice-text', 'everything is due today');
+  await page.tap('#voice-form button[type=submit]');
+  await page.waitForSelector('#voice-list li');
+  assert.deepEqual(await titles(page), ['Pay the rent']);
+  assert.equal(await page.locator('#voice-list button').count(), 0);
+  return page;
+});
+
+test('Empty Home says good morning, afternoon or evening, and not once a task is there', async () => {
+  const page = await phone({ clock: true });                  // 07:40
+  assert.equal(await text(page, '#hello'), 'Good morning.');
+  await add(page, 'Email Sam');
+  assert.equal(await page.isVisible('#hello'), false);
+  return page;
+});
+
+test('A sideways swipe does not slide the timer or talking screens', async () => {
+  const page = await phone();
+  await add(page, 'Write the report');
+  await startTimer(page);
+  await page.waitForTimeout(900);
+  const touch = await page.context().newCDPSession(page);
+  const finger = (type, x) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 300 }] });
+  await finger('touchStart', 300);
+  for (let x = 280; x >= 60; x -= 20) await finger('touchMove', x);
+  await finger('touchEnd', 60);
+  await page.waitForTimeout(500);
+  assert.equal(await page.$eval('#screen-focus', (screen) => screen.scrollLeft), 0);
+  return page;
+});
+
+test('An address ending in ?talk opens Atlas already listening, for a Siri shortcut', async () => {
+  const page = await signedInPhone(() => LIST);
+  await page.goto(`${base}?talk`);
+  await page.waitForSelector('#screen-voice:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#voice-line').textContent === 'Say what needs doing.');
+  assert.equal(await micsOpen(page), 1);
+  assert.equal(await page.evaluate(() => location.search), '', 'reopening it later starts on Home');
+  await page.tap('#voice-close');
+  assert.equal(await page.isVisible('#screen-now'), true);
   return page;
 });
 

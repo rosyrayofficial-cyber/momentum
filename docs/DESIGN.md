@@ -106,14 +106,14 @@ lazy, late or behind. Plain words, no exclamation marks.
 
 ## Sound
 
-Sound effects start on, music off. The short sounds are real instruments, not synthesised: notes from
-the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0), put together by
-[`tools/chimes.py`](../tools/chimes.py). The app uses the vibraphone set, which the owner found too
-happy and flowery. [`preview/sounds/`](../preview/sounds/index.html) plays it beside three calmer sets
-to choose from: the same instrument hushed, KDE's Ocean sounds (CC BY-SA 4.0) and Android's own
-(Apache 2.0). Asked for next: rising sounds, for a small lift on finishing. The same page now leads
-with 30 numbered ones from Kenney and SoundKit (CC0). One sound per moment in the app; no sound picker. If B or C is chosen, the app needs the
-credit too. The quiet music is still made by [`tools/sounds.py`](../tools/sounds.py).
+Sound effects start on, music off. The short sounds are Google's own app sounds (Material Design Sound
+Resources, CC BY 4.0), one for each moment: a step (and halfway), a finished task, the day's last
+task, the timer starting and the timer running out (Stop is silent since release 45). The owner turned down the vibraphone set and the 30
+rising ones and asked Claude to pick something fitting that other apps use; Signal uses sounds from
+this set. [`tools/chimes.py`](../tools/chimes.py) builds them; credit is under You and in
+[`public/sounds/CREDITS.txt`](../public/sounds/CREDITS.txt). No sound picker in the app.
+[`preview/sounds/`](../preview/sounds/index.html) plays them beside the ones turned down. The quiet
+music is still made by [`tools/sounds.py`](../tools/sounds.py).
 
 ## Buzz
 

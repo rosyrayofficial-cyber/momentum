@@ -11,9 +11,9 @@
 @font-face { font-family: "Onest"; src: url("../../fonts/onest.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 * { box-sizing: border-box; margin: 0; }
 body { font-family: "Onest"; background: var(--paper); color: var(--ink); padding: var(--s6) var(--s4) var(--s8); line-height: var(--leading-body); }
-main, #rising, #sets { display: grid; gap: var(--s4); }
+main, #now, #rising, #sets { display: grid; gap: var(--s4); }
 main { max-width: 26rem; margin: 0 auto; }
-#sets { margin-top: var(--s4); }
+#rising, #sets { margin-top: var(--s4); }
 h1 { font-size: var(--type-28); line-height: var(--leading-heading); }
 h2 { font-size: var(--type-16); }
 p { color: var(--ink-soft); }
@@ -33,19 +33,20 @@ a { color: inherit; }
 </head>
 <body>
 <main>
-  <h1>Pick a sound</h1>
-  <p>Every one here goes up in pitch. Tap to listen, with your phone’s sound on, and tell me the number you like.</p>
-  <div id="rising"></div>
+  <h1>Atlas sounds</h1>
+  <p>These are in the app now: Google’s own app sounds. Tap to listen, with your phone’s sound on.</p>
+  <div id="now"></div>
   <section>
     <h2>Buzz test</h2>
     <p>Tap it a few times. Do you feel a tick?</p>
     <button id="tick" type="button">Tap me<label aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label></button>
   </section>
   <details>
-    <summary>Earlier sounds</summary>
+    <summary>Earlier ones, not in the app</summary>
+    <div id="rising"></div>
     <div id="sets"></div>
   </details>
-  <p class="credits">1 to 30: <a href="https://kenney.nl">Kenney</a> and <a href="https://github.com/soundza/soundkit">SoundKit</a> (CC0), trimmed and level-matched, some played lower. Earlier A and today’s: <a href="https://github.com/sgossner/VCSL">VCSL</a> recordings (CC0). B: <a href="https://github.com/KDE/ocean-sound-theme">Ocean sound theme</a> by Guilherme Marçal Silva (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). C: <a href="https://github.com/aosp-mirror/platform_frameworks_base">Android</a>, The Android Open Source Project (<a href="LICENSE-android.txt">Apache 2.0</a>). B and C: silence trimmed, loudness changed, made mono.</p>
+  <p class="credits">In Atlas now: <a href="https://m2.material.io/design/sound/sound-resources.html">Material Design sounds</a> by Google (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Numbers 1 to 30: <a href="https://kenney.nl">Kenney</a> and <a href="https://github.com/soundza/soundkit">SoundKit</a> (CC0). A: <a href="https://github.com/sgossner/VCSL">VCSL</a> (CC0). B: <a href="https://github.com/KDE/ocean-sound-theme">Ocean sound theme</a> by Guilherme Marçal Silva (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). C: <a href="https://github.com/aosp-mirror/platform_frameworks_base">Android</a> (<a href="LICENSE-android.txt">Apache 2.0</a>). All trimmed, level-matched and made mono; some played lower.</p>
 </main>
 <script src="up.js"></script>
 <script>
@@ -53,7 +54,6 @@ const SETS = [
   ['calm-', 'A. The first one, calmed down'],
   ['ocean-', 'B. Small and soft'],
   ['android-', 'C. Clean, like a phone'],
-  ['../../public/sounds/', 'In the app today'],
 ];
 const MOMENTS = { task_complete: 'A step', goal_complete: 'A task', day_complete: 'Your day' };
 let playing = null, last = null;
@@ -89,6 +89,7 @@ for (const [title, sounds] of RISING) {
     return button;
   }));
 }
+card('now', 'In Atlas now', 'row', Object.entries(MOMENTS).map(([moment, words]) => sound(make('button', words), `../../public/sounds/${moment}.mp3`)));
 for (const [start, name] of SETS) {
   card('sets', name, 'row', Object.entries(MOMENTS).map(([moment, words]) => sound(make('button', words), `${start}${moment}.mp3`)));
 }

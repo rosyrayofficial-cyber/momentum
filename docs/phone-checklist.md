@@ -28,6 +28,12 @@ phone, so sign in or export first.
       appear. The microphone then goes away.
 - [ ] **Timer.** Pause, Done and Help me work; the arrow puts it away.
 - [ ] **Talking:** say "everything is due today, except the first one". The list shows it.
+- [ ] **Version 45, say a change:** with a list showing, say "the second one is due tomorrow". Only that card lights up.
+- [ ] **Version 45, the list:** four tasks fit, each with a small X, the glow beside Close.
+- [ ] **Version 45, Hey Atlas:** in the Shortcuts app, new shortcut → Open URLs →
+      `https://rosyrayofficial-cyber.github.io/momentum/?talk`, name it "Atlas". Say "Hey Siri, Atlas".
+      Atlas should open listening (it opens in your default browser, not the Home Screen icon).
+- [ ] **Version 45, sounds:** tick a step, finish a task, finish the day. Each has its own Google sound.
 - [ ] **Talking** (sign in first). Home → Say your tasks. Allow the microphone. Say two or three
       things, tap "I'm done talking". The list appears and a calm voice answers.
 - [ ] **Silent switch on:** the voice is still heard; the chimes are not.

@@ -444,6 +444,8 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 /* With no task yet. */
 #card-empty { display: flex; flex-direction: column; align-items: center; color: var(--on-sky); text-align: center; }
 #card-empty .display { margin-top: var(--s8); }
+#card-empty .greeting { margin-top: var(--s8); color: var(--on-sky-soft); font-size: var(--type-20); font-weight: var(--medium); }
+#card-empty .greeting:not([hidden]) + .display { margin-top: var(--s2); }
 #card-empty .lead { margin-top: var(--s3); color: var(--on-sky-soft); text-wrap: balance; }
 .starters { display: flex; flex-direction: column; align-items: center; gap: var(--s2); margin-top: var(--s6); }
 .starters button { display: flex; align-items: center; gap: var(--s2); border-color: var(--glass-edge); background: var(--glass); color: var(--on-sky); font-weight: var(--medium); }
@@ -475,7 +477,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 
 /* ---------- Talking and the timer: light, with a soft orange light that drifts ---------- */
 
-.screen.focus, .screen.voice, .help[data-view="talk"] { isolation: isolate; background: var(--talk); }
+.screen.focus, .screen.voice, .help[data-view="talk"] { isolation: isolate; background: var(--talk); overflow-x: hidden; }   /* the light is wider than the screen */
 .screen.focus:not(.over), .screen.voice:not(.over) { margin-top: calc(0px - env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
 .screen.focus::before, .screen.voice::before, .help[data-view="talk"]::before { content: ""; position: absolute; z-index: -1; top: -10%; left: -10%; right: -10%; height: 70%; background: var(--dawn); transform: scale(1.5); animation: dawn 7s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes dawn { to { transform: scale(1.75) translate(3%, 3%); } }
@@ -613,7 +615,16 @@ summary::-webkit-details-marker { display: none; }
 .voice .status { margin-bottom: var(--s2); }
 .voice .small { align-self: center; }
 #voice-form { display: grid; gap: var(--s3); margin-top: var(--s4); }
-#voice-list { margin-top: var(--s6); text-align: left; }
+#voice-list { margin-top: var(--s4); text-align: left; }
+/* With a list to read the light sits beside Close, so the tasks get the room. */
+.voice[data-mode="list"] .voice-top { align-self: stretch; pointer-events: none; }
+.voice[data-mode="list"] .voice-top > button { pointer-events: auto; }
+.voice[data-mode="list"] .voice-top .orb { position: absolute; top: var(--s3); left: 50%; width: var(--tap); height: var(--tap); margin: 0; translate: -50% 0; }
+.voice[data-mode="list"] .display { margin-top: 0; }
+#voice-list .task.settled { animation: none; }
+#voice-list button.bare { border-color: transparent; background: transparent; }          /* the owner: just an X */
+#voice-list .task.changed { animation: changed 1.8s var(--ease) both, ring-out 900ms var(--ease) 2; }
+@keyframes changed { 0%, 60% { border-color: var(--accent); } }
 #voice-list .task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); animation: arrive 550ms var(--ease) both; }
 #voice-list .task > * { margin: 0; }
 #voice-list .task:nth-child(2) { animation-delay: 120ms; }

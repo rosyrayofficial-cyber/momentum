@@ -25,6 +25,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
 
 - Everything you can tap has a visible outline. Items and sections are clearly separated.
   Don't rely on space alone, even though the brief asked for no borders.
+  One exception the owner asked for (2 January 2027): the small X on the talking list is just an X,
+  with no circle round it.
 - Label things in plain words ("Task", "Next step") and say what a button does. No "Park" wording.
 - "Bare bones" was a complaint. New screens need visible structure.
 

@@ -1,7 +1,7 @@
 // A plan from the AI that arrives after the phone has already written the list.
 
-import * as store from './store.js?v=44';
-import { ASKING, asking, details, firstOf, keepTask, listed, weekdayOf } from './capture.js?v=44';
+import * as store from './store.js?v=45';
+import { ASKING, asking, details, firstOf, keepTask, listed, weekdayOf } from './capture.js?v=45';
 
 // Words that don't tell one task from another.
 const SMALL_WORDS = /^(?:the|a|an|my|to|for|with|of|and|on|at|in|it|is|i|need|have|must|de|het|een|mijn|om|voor|en|op|ik|moet)$/;

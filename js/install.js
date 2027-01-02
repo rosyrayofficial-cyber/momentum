@@ -1,7 +1,7 @@
 // Helping people put the app on their home screen. It lives under You, out of the way.
 // iPhone has no install button, so we show the steps. Android offers a real one.
 
-import { $ } from './ui.js?v=44';
+import { $ } from './ui.js?v=45';
 
 const isIphone = /iPhone|iPad/.test(navigator.userAgent);
 const isInstalled = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;

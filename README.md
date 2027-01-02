@@ -136,7 +136,7 @@ Plain HTML, CSS and JavaScript. No build step.
 | `js/care.js` | Words that may mean someone is in danger, and where to send them |
 | `js/store.js`, `js/db.js`, `js/cloud.js`, `js/sync.js`, `js/account.js` | Saving, signing in, syncing |
 | `js/ai.js`, `supabase/functions/shrink/` | AI first steps and talking. `provider.ts` picks the AI company |
-| `js/sound.js`, `public/sounds/`, `tools/sounds.py` | Sounds and the voice |
+| `js/sound.js`, `public/sounds/`, `tools/chimes.py`, `tools/sounds.py` | Sounds and the voice. The short sounds are Google’s Material Design sounds (CC BY 4.0) |
 | `sw.js` | Makes the app open with no signal |
 | `tests/` | `npm test`, `npm run test:sync`, `npm run test:safari`, `npm run test:ai`, `npm run test:live` |
 

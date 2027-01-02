@@ -1,11 +1,11 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import { rememberIcon } from './icons.js?v=44';
-import * as store from './store.js?v=44';
-import { shrink } from './steps.js?v=44';
-import { aiState } from './ai.js?v=44';
-import { fromStamp, nextTime, readTasks, sayTime } from './when.js?v=44';
+import { rememberIcon } from './icons.js?v=45';
+import * as store from './store.js?v=45';
+import { shrink } from './steps.js?v=45';
+import { aiState } from './ai.js?v=45';
+import { fromStamp, nextTime, readTasks, sayTime } from './when.js?v=45';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.
@@ -99,10 +99,11 @@ export const asking = (text) => {
 const COMMAND = /^(?:please |can you )?(?:delete|remove|drop|scrap|move|push|shift|reschedule|mark|tick off|check off|cross off|verwijder|wis|verplaats|verzet|done with|finished with|klaar met|i(?:['’]m| am) (?:all )?(?:done|finished) with|i(?:['’]ve| have)? (?:just )?(?:finished|done)|what (?:did|have) i|wat heb ik)\b/i;
 const SAID_DONE = /\b(?:is|are) (?:all )?(?:done|finished|sorted)[.\u0021]*$/i;
 const SAID_ALL = /\b(?:everything|all|alles|allemaal|rest)\b/i;
-export async function runCommand(text, listed) {
+const SAID_DUE = /\b(?:is|are) (?:now |actually )?(?:due\b|(?:for |on )?(?:today|tonight|tomorrow|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)[.\u0021]*$)|^(?:please |can you )?(?:make|set|change)\b.*\bdue\b/i;
+export async function runCommand(text, listed, shown) {
   const said = String(text).trim();
-  if (!COMMAND.test(said) && !SAID_DONE.test(said) && !SAID_ALL.test(said)) return null;
-  return import('./commands.js?v=44').then((module) => module.command(text, listed), () => null);
+  if (![COMMAND, SAID_DONE, SAID_ALL, SAID_DUE].some((pattern) => pattern.test(said))) return null;
+  return import('./commands.js?v=45').then((module) => module.command(text, listed, shown), () => null);
 }
 
 // 'next', 'list' or null.

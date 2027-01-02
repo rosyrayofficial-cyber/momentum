@@ -2,23 +2,23 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, closeSheet, defineScreen, el, feel, icon, openSheetId, screenName, show } from './ui.js?v=44';
-import { badge } from './icons.js?v=44';
-import { clockText } from './timer.js?v=44';
-import * as store from './store.js?v=44';
-import { restsUntilDue } from './core.js?v=44';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=44';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=44';
-import { minutesFor, reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=44';
-import { forgetReply, isAdvice, reply, say } from './tell.js?v=44';
-import { celebrateStep, openHelp, openStuck, openTask, paintHomeWeek, planStep, whenThen } from './lazy.js?v=44';
-import { aiState, smallerPiece } from './ai.js?v=44';
-import { finishTask } from './celebration.js?v=44';
-import { askFinished } from './finish.js?v=44';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=44';
-import { dueLine, sayDay, sayTime } from './when.js?v=44';
-import { dayKey, dayStart, daysAgo } from './days.js?v=44';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=44';
+import { $, announce, closeSheet, defineScreen, el, feel, icon, openSheetId, screenName, show } from './ui.js?v=45';
+import { badge } from './icons.js?v=45';
+import { clockText } from './timer.js?v=45';
+import * as store from './store.js?v=45';
+import { restsUntilDue } from './core.js?v=45';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=45';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=45';
+import { minutesFor, reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=45';
+import { forgetReply, isAdvice, reply, say } from './tell.js?v=45';
+import { celebrateStep, openHelp, openStuck, openTask, paintHomeWeek, planStep, whenThen } from './lazy.js?v=45';
+import { aiState, smallerPiece } from './ai.js?v=45';
+import { finishTask } from './celebration.js?v=45';
+import { askFinished } from './finish.js?v=45';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=45';
+import { dueLine, sayDay, sayTime } from './when.js?v=45';
+import { dayKey, dayStart, daysAgo } from './days.js?v=45';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=45';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // A day is about three things, plus whatever has to happen today.
@@ -153,6 +153,9 @@ function paintEmpty() {
     : cleared ? 'Pick tomorrow’s first thing above, or stop here.' : 'Tell me above. I’ll give you one next step.';
   $('empty-lead').textContent = words;
   $('starters').hidden = cleared || Boolean(next);          // examples whenever there is nothing, never as more work
+  const hour = new Date().getHours();
+  $('hello').textContent = `Good ${hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'afternoon' : 'evening'}.`;
+  $('hello').hidden = $('starters').hidden;
   if (!$('starters').hidden) paintStarters();
 }
 

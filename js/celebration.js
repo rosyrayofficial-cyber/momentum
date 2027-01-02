@@ -1,10 +1,10 @@
 // A finished task: the whole screen says so, and one button moves on. It can be undone.
 
-import { $, openSheet, refresh } from './ui.js?v=44';
-import * as store from './store.js?v=44';
-import { appDay, dayStart, durationText } from './days.js?v=44';
-import { offerAfterFirst, play, pulse } from './lazy.js?v=44';
-import { offerUndo } from './undo.js?v=44';
+import { $, openSheet, refresh } from './ui.js?v=45';
+import * as store from './store.js?v=45';
+import { appDay, dayStart, durationText } from './days.js?v=45';
+import { offerAfterFirst, play, pulse } from './lazy.js?v=45';
+import { offerUndo } from './undo.js?v=45';
 
 let also = [];              // more to take back if the finish on screen is undone
 export const alsoUndo = (back) => also.push(back);

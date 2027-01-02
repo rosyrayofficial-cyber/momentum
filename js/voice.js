@@ -2,20 +2,20 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=44';
-import { badge } from './icons.js?v=44';
-import * as store from './store.js?v=44';
-import { aiState, sayAloud, talk } from './ai.js?v=44';
-import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=44';
-import { startFocus } from './focus.js?v=44';
-import { openAccount } from './account.js?v=44';
-import { sayTime } from './when.js?v=44';
-import { pushState } from './push.js?v=44';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=44';
-import { clearCare, inCrisis, showCare } from './care.js?v=44';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=44';
-import { base64, canRecord, listen } from './listen.js?v=44';
-import { allowSleep, keepAwake } from './wakelock.js?v=44';
+import { $, announce, defineScreen, el, icon, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=45';
+import { badge } from './icons.js?v=45';
+import * as store from './store.js?v=45';
+import { aiState, sayAloud, talk } from './ai.js?v=45';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=45';
+import { startFocus } from './focus.js?v=45';
+import { openAccount } from './account.js?v=45';
+import { sayTime } from './when.js?v=45';
+import { pushState } from './push.js?v=45';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=45';
+import { clearCare, inCrisis, showCare } from './care.js?v=45';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=45';
+import { base64, canRecord, listen } from './listen.js?v=45';
+import { allowSleep, keepAwake } from './wakelock.js?v=45';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
@@ -52,6 +52,10 @@ function paint() {
   else keepAwake('talk');
 
   const circle = $('voice-orb');
+  // With a list to read, the light moves up beside Close, out of the list's way.
+  const top = screen.querySelector('.voice-top');
+  if (list && circle.parentElement !== top) top.append(circle);
+  else if (!list && circle.parentElement === top) $('voice-status').before(circle);
   circle.hidden = !lit;
   circle.classList.toggle('small', list);
   circle.dataset.state = state;
@@ -86,8 +90,9 @@ function circle(next) {
   paint();
 }
 
-function card({ task, again }) {
+function card({ task, again, shown }) {
   const item = el('li', 'task');
+  item.dataset.id = task.id;
   const words = el('div');
   words.append(el('p', 'row-title', task.title));
   const due = dueLine(task);
@@ -98,9 +103,10 @@ function card({ task, again }) {
   const reminder = reminderLine(task);
   if (reminder) words.append(el('p', 'row-step', reminder));
   item.append(badge(task), words);
-  if (again) return item;
-  const remove = el('button', '', 'Remove');
+  if (again || shown) return item;           // it was there before: nothing here deletes it
+  const remove = el('button', 'round bare');
   remove.type = 'button';
+  remove.append(icon('i-close'));
   remove.setAttribute('aria-label', `Remove: ${task.title}`);
   remove.addEventListener('click', () => {
     store.deleteTask(task);
@@ -117,15 +123,36 @@ function card({ task, again }) {
   return item;
 }
 
-const listedIds = () => made.map(({ task }) => task.id);
+const listedIds = () => made.filter((entry) => !entry.shown).map(({ task }) => task.id);
+const screenIds = () => made.map(({ task }) => task.id);
 
-// A command may have changed or removed what is listed.
+// Runs a command on the list. With nothing listed, what changed is shown, so it can be seen.
+async function obey(words) {
+  const done = await runCommand(words, listedIds(), screenIds());
+  if (done && !made.length) {
+    made = (done.changed ?? []).flatMap((id) => (store.findTask(id) ? [{ task: store.findTask(id), shown: true }] : []));
+  }
+  return done;
+}
+
+// A command may have changed or removed what is listed. Only what changed moves, and lights up.
 function redraw() {
+  const list = $('voice-list');
+  const before = new Map([...list.children].map((item) => [item.dataset.id, item]));
   made = made.flatMap((entry) => {
     const task = store.findTask(entry.task.id);
     return task?.status === 'open' ? [{ ...entry, task }] : [];
   });
-  $('voice-list').replaceChildren(...made.map(card));
+  list.replaceChildren(...made.map((entry) => {
+    const old = before.get(entry.task.id);
+    const item = card(entry);
+    if (old?.textContent === item.textContent) {
+      old.className = 'task settled';
+      return old;
+    }
+    if (old || entry.shown) item.classList.add('changed');
+    return item;
+  }));
 }
 
 function toType(line) {
@@ -193,7 +220,7 @@ async function send(blob, mine) {
     return;
   }
   if (mine !== turn) return;
-  const done = heard && await runCommand(heard, listedIds());
+  const done = heard && await obey(heard);
   if (mine !== turn) return;
   if (done) {
     redraw();
@@ -255,6 +282,7 @@ async function take({ care, ask, tasks = [], reply, audio, limit, failed }, hear
   }
   if (!tasks.length && reply && !failed) { await answerOnly(reply, audio, talked); return; }
   const added = tasks.filter((task) => task.title?.trim()).map(keepTask);
+  if (added.length) made = made.filter((entry) => !entry.shown);
   if (!added.length && made.length) {          // "that's all": keep the list and stop listening
     view('list', 'Your list', 'Nothing new. Start when ready.');
     announce($('voice-line').textContent);
@@ -295,7 +323,7 @@ async function typed(event) {
   const text = $('voice-text').value.trim();
   if (!text) { needWords($('voice-text')); return; }
   if (inCrisis(text)) { showCare($('voice-form'), text); return; }      // never sent, never kept
-  const done = await runCommand(text, listedIds());
+  const done = await obey(text);
   if (done) { hush(); redraw(); await answerOnly(done.line); return; }
   if (questionIn(text)) { hush(); take({ ask: questionIn(text) }, text); return; }
   hush();
@@ -335,7 +363,7 @@ export function setUpVoice() {
   defineScreen('voice', paint);
   whenLeft('voice', () => { hush(); allowSleep('talk'); });
   $('voice-close').addEventListener('click', () => show(cameFrom));
-  $('voice-stop').addEventListener('click', () => live?.finish());
+  $('voice-stop').addEventListener('click', () => { unlockVoice(); live?.finish(); });   // a tap, so the answer can be heard
   $('voice-again').addEventListener('click', () => {
     clearCare($('voice-form'));
     if (state === 'listening') live?.finish();

@@ -262,11 +262,30 @@ small celebration after the day's last task. The small choices are Claude's:
 
 | Choice | Made |
 | --- | --- |
-| Which sound | Not settled. Vibraphone is in the app (found too flowery); 30 rising sounds and calmer sets to compare in `preview/sounds/` |
+| Which sound | Vibraphone, replaced in release 45 by Google’s own sounds |
 | Buzz | On unless switched off; on an iPhone only the light tick under the finger |
 | The daily reminder | 18:00, only if nothing was done that day; replaces the 15:00 two-day nudge |
 | Not scaring people off | No streak threats; after three with no answer, quiet until they're back |
 | When reminders are offered | Once, after the first finished task |
 | "The day is done" | Nothing left for today, or three done and the rest can wait; once a day |
 | Examples on an empty Home | Whenever there is nothing, except after finishing things that day |
+
+## Release 45 (2 January 2027): Google's sounds, say it and it changes, room for the list
+
+Asked: "download someone that's fitting and other apps are already using... you just pick one"; "if I
+say something, that could change in the app"; "a little X" instead of Remove; shrink the glow so more
+of the list shows and make the empty Home friendlier ("get started with that"). The small choices are
+Claude's:
+
+| Choice | Made |
+| --- | --- |
+| Which sounds | Google Material Design: confirm-up for a step, a hero celebration for a task and a longer one for the day |
+| What can be said | "Everything's due today", "the email is due Friday", "the second one is due tomorrow"; only tasks already there change |
+| Who reads it | The phone, not the AI: the list is not sent anywhere |
+| Seeing the change | Only the cards that changed light up; with no list showing, the changed tasks appear |
+| The glow | Moves beside Close once there is a list: four tasks show where two and a half did |
+| Empty Home | "Good morning / afternoon / evening." above the question |
+| The X | Just an X, no circle (the owner's ask; the one exception to outlines) |
+| "Hey Atlas" | An iPhone can't let a web app listen for a name. An address ending in `?talk` opens it already listening; the owner hooks Siri to it with a shortcut |
+| From the tester | Stop no longer plays the finish sound; a sideways swipe no longer slides the timer. The other eight are in `docs/backlog.md` |
 

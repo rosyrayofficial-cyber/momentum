@@ -1,0 +1,7 @@
+The short sounds in this folder (all but ambient.mp3) are from Material Design Sound Resources by
+Google, licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+Original: https://m2.material.io/design/sound/sound-resources.html
+
+Changes: silence trimmed from the start and end, mixed to one channel, made quieter, saved as MP3.
+Which file is which: tools/chimes.py. ambient.mp3 is made by tools/sounds.py.

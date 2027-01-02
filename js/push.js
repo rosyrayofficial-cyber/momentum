@@ -1,9 +1,9 @@
 // Reminders on this phone: asking for permission, and telling the server where to send them.
 // Each message is encrypted for this phone, so Apple and Google deliver it without reading it.
 
-import * as cloud from './cloud.js?v=44';
-import * as store from './store.js?v=44';
-import { VAPID_PUBLIC_KEY } from './config.js?v=44';
+import * as cloud from './cloud.js?v=45';
+import * as store from './store.js?v=45';
+import { VAPID_PUBLIC_KEY } from './config.js?v=45';
 
 const isIphone = /iPhone|iPad/.test(navigator.userAgent);
 const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;

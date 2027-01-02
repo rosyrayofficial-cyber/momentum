@@ -1,17 +1,17 @@
 // The first visit: two screens on what it does, then one real task and its first step.
 // Every way out is remembered, so it shows once.
 
-import { $, defineScreen, el, needWords, screenName, setTone, show, whenBackOnIntro, whenLeft } from './ui.js?v=44';
-import { badge } from './icons.js?v=44';
-import { isSetUp, tryVoice } from './cloud.js?v=44';
-import { base64, canRecord, listen } from './listen.js?v=44';
-import * as store from './store.js?v=44';
-import { keepTask, listed } from './capture.js?v=44';
-import { sayTime } from './when.js?v=44';
-import { atSmallest, makeSmaller } from './now.js?v=44';
-import { minutesFor, startFocus } from './focus.js?v=44';
-import { openAccount } from './account.js?v=44';
-import { clearCare, inCrisis, showCare } from './care.js?v=44';
+import { $, defineScreen, el, needWords, screenName, setTone, show, whenBackOnIntro, whenLeft } from './ui.js?v=45';
+import { badge } from './icons.js?v=45';
+import { isSetUp, tryVoice } from './cloud.js?v=45';
+import { base64, canRecord, listen } from './listen.js?v=45';
+import * as store from './store.js?v=45';
+import { keepTask, listed } from './capture.js?v=45';
+import { sayTime } from './when.js?v=45';
+import { atSmallest, makeSmaller } from './now.js?v=45';
+import { minutesFor, startFocus } from './focus.js?v=45';
+import { openAccount } from './account.js?v=45';
+import { clearCare, inCrisis, showCare } from './care.js?v=45';
 
 let page = 1;
 let task = null;

@@ -1,8 +1,8 @@
 // Talking to Supabase: signing in, and sending requests as the signed-in person.
 // Plain fetch, so there's no library to download.
 
-import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=44';
-import { prefs } from './store.js?v=44';
+import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=45';
+import { prefs } from './store.js?v=45';
 
 export const isSetUp = Boolean(SUPABASE_URL && SUPABASE_KEY);
 export const account = () => prefs.get('auth')?.user ?? null;

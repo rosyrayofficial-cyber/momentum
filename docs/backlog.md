@@ -78,3 +78,20 @@ a US tax form for "Do my taxes".
 
 - Without the AI, date words stay in the title: after "move everything to next week", a task can
   read "… by Friday" beside a new due date.
+
+## From the tester run on version 44 (2 January 2027)
+
+A critical first-time user on a simulated phone, not a real one. Parked until the owner asks.
+
+1. **Bug: a reminder can look set and never arrive.** In a browser tab, "Remind me" shows "Reminder
+   today 15:16" though nothing can ring there. Say so on the row, or don't take the time.
+2. Help and talking ask for sign-in although the intro says "No account needed". A typed list there
+   then offers "Hear it again".
+3. "Call the dentist tomorrow" lands on today when signed out: days in plain words are not read.
+4. The Home Screen instructions don't say that tasks don't move across until you sign in.
+5. Turning reminders on from the Home Screen app can go in a circle; the main button says "Sign in"
+   to a newcomer.
+6. One small first task is celebrated as "That's your day".
+7. "Keep it for later" leaves the task on Home as today's one.
+8. With one task, Home's round buttons sit to the left.
+
