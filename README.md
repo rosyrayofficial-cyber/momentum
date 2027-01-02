@@ -114,7 +114,9 @@ If you change any file yourself, run `python3 tools/version.py 32` (the next num
 
 ## Privacy
 
-Without an account, everything stays on the phone. With an account, tasks sync through Supabase. What you
+Without an account, everything stays on the phone, except one recording if you tap the microphone on the
+first visit: it is written down and not kept (a scrambled form of your address is held for two days so the
+free try can be capped). With an account, tasks sync through Supabase. What you
 tell Atlas, a task's name and steps, and what you write in a help chat go to an AI service through Vercel
 (the answers come from Anthropic's Claude; recordings are written down by a Mistral model). Atlas doesn't
 keep recordings, and help chats stay on the phone. See **You → Your data**.

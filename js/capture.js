@@ -1,10 +1,11 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import * as store from './store.js?v=41';
-import { shrink } from './steps.js?v=41';
-import { aiState } from './ai.js?v=41';
-import { fromStamp, nextTime, readTasks, sayTime } from './when.js?v=41';
+import { rememberIcon } from './icons.js?v=42';
+import * as store from './store.js?v=42';
+import { shrink } from './steps.js?v=42';
+import { aiState } from './ai.js?v=42';
+import { fromStamp, nextTime, readTasks, sayTime } from './when.js?v=42';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.
@@ -56,12 +57,14 @@ export function keepTask(entry) {
   const same = [...store.openTasks(), ...store.parkedTasks()]
     .find((task) => task.title.toLowerCase() === title.toLowerCase() && !otherDay(task, extra));
   if (same) {
+    rememberIcon(same.id, entry.icon);
     const before = { remind_at: same.remind_at ?? null, deadline: same.deadline ?? null, repeat_rule: same.repeat_rule ?? null };
     const changed = Object.entries(extra).some(([name, value]) => before[name] !== value);
     if (Object.keys(extra).length) store.updateTask(same, extra);
     return { task: same, again: true, at: entry.at ?? null, ...(changed && { before }) };
   }
   const task = store.addTask(title);
+  rememberIcon(task.id, entry.icon);
   store.updateTask(task, { ...firstOf({ ...entry, title }), ...extra });
   return { task, again: false, at: entry.at ?? null, stamp: task.updated_at };
 }
@@ -95,9 +98,11 @@ export const asking = (text) => {
 // as a command first. Gives { line, keep } when it was one, and null when the words are a task.
 const COMMAND = /^(?:please |can you )?(?:delete|remove|drop|scrap|move|push|shift|reschedule|mark|tick off|check off|cross off|verwijder|wis|verplaats|verzet|done with|finished with|klaar met|i(?:['’]m| am) (?:all )?(?:done|finished) with|i(?:['’]ve| have)? (?:just )?(?:finished|done)|what (?:did|have) i|wat heb ik)\b/i;
 const SAID_DONE = /\b(?:is|are) (?:all )?(?:done|finished|sorted)[.\u0021]*$/i;
-export async function runCommand(text) {
-  if (!COMMAND.test(String(text).trim()) && !SAID_DONE.test(String(text).trim())) return null;
-  return import('./commands.js?v=41').then((module) => module.command(text), () => null);
+const SAID_ALL = /\b(?:everything|all|alles|allemaal|rest)\b/i;
+export async function runCommand(text, listed) {
+  const said = String(text).trim();
+  if (!COMMAND.test(said) && !SAID_DONE.test(said) && !SAID_ALL.test(said)) return null;
+  return import('./commands.js?v=42').then((module) => module.command(text, listed), () => null);
 }
 
 // 'next', 'list' or null.

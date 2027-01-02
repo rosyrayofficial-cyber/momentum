@@ -1,6 +1,6 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=41';
+import * as store from './store.js?v=42';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -22,20 +22,6 @@ export function icon(name) {
   use.setAttribute('href', `#${name}`);
   svg.append(use);
   return svg;
-}
-
-// The round badge beside a task: an envelope, a phone, a globe, or else a pen.
-const KINDS = [
-  [/\b(e-?mails?|mail|reply|inbox|message|send)\b/i, 'i-mail', 'warm'],
-  [/\b(call|phone|ring|bel|dentist|doctor)\b/i, 'i-phone', 'rose'],
-  [/\b(site|website|page|web|online|book|search|landing|app)\b/i, 'i-web', 'blue'],
-];
-export function badge(title) {
-  const [, name, colour] = KINDS.find(([words]) => words.test(title)) ?? [null, 'i-pen', ''];
-  const node = el('span', colour ? `badge ${colour}` : 'badge');
-  node.setAttribute('aria-hidden', 'true');
-  node.append(icon(name));
-  return node;
 }
 
 // Read out by VoiceOver and TalkBack. While a sheet is open, only text inside it is
@@ -239,7 +225,7 @@ function capTextSize() {
 }
 
 // A double tap must not also press whatever appears under the finger.
-const ONCE = '#step-done, #done-for-now, #task-done, #done-home, #later, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop, #help-turn';
+const ONCE = '#step-done, #done-for-now, #done-home, #later, #frozen, #celebrate button, #intro-next-1, #intro-next-2, #voice-stop, #help-turn';
 let lastTap = null;
 function ignoreSecondTap(event) {
   if (!event.detail) return;            // keyboard and screen reader

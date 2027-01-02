@@ -2,12 +2,12 @@
 // invoice", "what did I finish this week?". All of it happens on the phone: the list is never sent
 // anywhere.
 
-import * as store from './store.js?v=41';
-import { findTime, sayDue, sayTime } from './when.js?v=41';
-import { dayStart } from './days.js?v=41';
-import { monday, today } from './streak.js?v=41';
-import { finishTask } from './celebration.js?v=41';
-import { offerUndo } from './undo.js?v=41';
+import * as store from './store.js?v=42';
+import { findTime, sayDue, sayTime } from './when.js?v=42';
+import { dayStart } from './days.js?v=42';
+import { monday, today } from './streak.js?v=42';
+import { finishTask } from './celebration.js?v=42';
+import { offerUndo } from './undo.js?v=42';
 
 const THE = String.raw`(?:the\s+|my\s+|de\s+|het\s+|mijn\s+)?`;
 // Only with "one", "task" or "from my list": "remove old photos" is something to do.
@@ -137,9 +137,50 @@ function finishedList(tail) {
   return `${done.length} finished ${when}: ${names}${done.length > 4 ? ' and more' : ''}.`;
 }
 
+// "Everything is due today", "alles moet vandaag af, behalve de eerste": one day for the whole
+// list. It counts only when every word belongs to such a sentence, so a task that merely has "all"
+// and a day in it stays a task.
+const ALL = /^(?:everything|all|alles|allemaal|rest)$/;
+const SMALL_TALK = new RegExp(`^(?:${['oh|yeah|yes|no|so|and|but|also|too|um|uh|please|actually|okay|ok|you know|i mean|can you|just|not',
+  'everything|all|of|them|these|those|it|is|are|its|theyre|they|thats|the|my|rest|tasks?|things|due|deadline|has|have|had|to|be|done|finished|need|needs|should|must|make|set|put|for|on|by|than|other',
+  'except|apart|from|first|one|you|know|i|mean|can',
+  'alles|allemaal|ze|zijn|moet|moeten|is|voor|ook|af|klaar|de|het|dingen|taken|mijn|zet|maak|maar|niet|alleen|behalve|eerste|op|ja|nee|dus|en|even|graag|kun|je'].join('|')})$`);
+const SAID_DAY = { today: 0, tonight: 0, vandaag: 0, vanavond: 0, tomorrow: 1, morgen: 1 };
+
+function dueForAll(text) {
+  const words = text.toLowerCase().replace(/['’]/g, '').match(/\p{L}+/gu) ?? [];
+  if (!words.some((word) => ALL.test(word))) return null;
+  const days = words.filter((word) => word in SAID_DAY || dayIn(word) >= 0);
+  if (days.length !== 1 || !words.every((word) => word === days[0] || SMALL_TALK.test(word))) return null;
+  const day = new Date();
+  day.setDate(day.getDate() + (SAID_DAY[days[0]] ?? (dayIn(days[0]) - day.getDay() + 7) % 7));
+  return {
+    day,
+    butFirst: /\b(?:except|apart from|behalve)\b.*\b(?:first|eerste)\b/i.test(text) && !/\b(?:not|niet)\W+(?:except|behalve)\b/i.test(text),
+    dutch: /\b(?:alles|allemaal|vandaag|morgen|moet|zijn|voor)\b/i.test(text),
+  };
+}
+
+// `listed` are the ids of the tasks just said, when there are any: "everything" means those.
+function setDue({ day, butFirst, dutch }, listed) {
+  const open = store.openTasks().filter((task) => !task.repeat_rule);
+  const meant = listed?.length ? listed.map((id) => open.find((task) => task.id === id)).filter(Boolean) : open;
+  const tasks = butFirst ? meant.slice(1) : meant;
+  if (!tasks.length) return dutch ? 'Er staat niets om te verplaatsen.' : 'Nothing on your list to move.';
+  const before = tasks.map(placeOf);
+  for (const task of tasks) store.updateTask(task, moved(task, { day }));
+  offerUndo(`Moved ${tasks.length}.`, 10, () => tasks.forEach((task, index) => store.updateTask(task, before[index])));
+  const name = day.toLocaleDateString(dutch ? 'nl-NL' : 'en-GB', { weekday: 'long' });
+  const today = day.toDateString() === new Date().toDateString();
+  if (dutch) return `${tasks.length} op ${today ? 'vandaag' : name} gezet.`;
+  return `${tasks.length} ${tasks.length === 1 ? 'is' : 'are'} now due ${today ? 'today' : name}.`;
+}
+
 // Does what was asked and gives the line to say, or null when this was no command but a task.
-export function command(input) {
+export function command(input, listed) {
   const text = input.trim();
+  const all = dueForAll(text);
+  if (all) return { line: setDue(all, listed) };
   const finished = FINISHED.exec(text);
   if (finished) return { line: finishedList(finished[1]) };
   const remove = REMOVE.exec(text);

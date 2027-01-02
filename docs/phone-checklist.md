@@ -12,7 +12,10 @@ phone, so sign in or export first.
 
 - [ ] **Top of the screen.** Words near the clock are sharp on every screen.
 - [ ] **First visit** (Profile → Your data → Start over, or a fresh browser): three screens, one
-      task, its first step.
+      task, its first step. On the third, tap the microphone, say a task, tap again: the words
+      appear. The microphone then goes away.
+- [ ] **Timer.** Pause, Done and Help me work; the arrow puts it away.
+- [ ] **Talking:** say "everything is due today, except the first one". The list shows it.
 - [ ] **Talking** (sign in first). Home → Say your tasks. Allow the microphone. Say two or three
       things, tap "I'm done talking". The list appears and a calm voice answers.
 - [ ] **Silent switch on:** the voice is still heard; the chimes are not.

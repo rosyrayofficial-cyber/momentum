@@ -25,6 +25,8 @@
   --scrim: #14060266;
   --bar: #FFFFFFD9;         /* the floating bottom bar */
   --shadow: 0 12px 34px #1C0A0524;
+  --ring-start: 0 0 0 0 var(--flame);     /* the mic's pulse while it listens */
+  --ring-end: 0 0 0 10px transparent;
   --lift: 0 10px 30px #2A0E0414;
   --disc: 0 24px 60px #8F2F0B1F;
 
@@ -44,6 +46,9 @@
   --talk: #F4F3F6;
   --dawn: radial-gradient(closest-side, #FFD6BC 0, #FFD6BCB3 45%, #FFD6BC00);
   --orb-fill: radial-gradient(closest-side, #FFDCC2 0, #FFB887 34%, #F6945A 62%, #E9783CD9 80%, #E9783C00);
+  --violet: #5B36C4;
+  --violet-wash: #EEE9FC;
+  --top-fade: linear-gradient(180deg, transparent 0, var(--black) 76px);   /* a mask: no hard edge where a screen's scrolling part starts */
   --halo: radial-gradient(closest-side, #FF9C6059 40%, #FF9C6000);
   --face: linear-gradient(160deg, #FF8A3D, #D94A06);
   --orb: min(58vw, 224px, 30vh);
@@ -82,7 +87,7 @@
   --type-34: 2.125rem;
   --type-40: min(2.5rem, 11vw);
   --type-48: min(3rem, 13vw);
-  --type-dial: min(4.25rem, 17vw);
+  --type-dial: min(3.25rem, 13vw);
   --type-tab: min(.75rem, 15px);
 
   /* One font, everywhere. */

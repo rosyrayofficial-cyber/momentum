@@ -1,17 +1,73 @@
 // The first visit: two screens on what it does, then one real task and its first step.
 // Every way out is remembered, so it shows once.
 
-import { $, defineScreen, needWords, screenName, setTone, show, whenBackOnIntro } from './ui.js?v=41';
-import * as store from './store.js?v=41';
-import { SESSION_MINUTES } from './timer.js?v=41';
-import { keepTask } from './capture.js?v=41';
-import { atSmallest, makeSmaller } from './now.js?v=41';
-import { startFocus } from './focus.js?v=41';
-import { openAccount } from './account.js?v=41';
-import { clearCare, inCrisis, showCare } from './care.js?v=41';
+import { $, defineScreen, el, needWords, screenName, setTone, show, whenBackOnIntro, whenLeft } from './ui.js?v=42';
+import { badge } from './icons.js?v=42';
+import { isSetUp, tryVoice } from './cloud.js?v=42';
+import { base64, canRecord, listen } from './listen.js?v=42';
+import * as store from './store.js?v=42';
+import { SESSION_MINUTES } from './timer.js?v=42';
+import { keepTask } from './capture.js?v=42';
+import { atSmallest, makeSmaller } from './now.js?v=42';
+import { startFocus } from './focus.js?v=42';
+import { openAccount } from './account.js?v=42';
+import { clearCare, inCrisis, showCare } from './care.js?v=42';
 
 let page = 1;
 let task = null;
+let live = null;              // the microphone, while it listens
+
+// ---------- Saying it: one free try ----------
+
+function paintMic() {
+  const mic = $('intro-mic');
+  mic.hidden = !isSetUp || !canRecord() || (store.prefs.get('micTried', false) && !live);
+  mic.classList.toggle('on', Boolean(live));
+  mic.setAttribute('aria-label', live ? 'I’m done talking' : 'Say it');
+}
+
+function heard(line) {
+  $('intro-heard').textContent = line;
+  $('intro-heard').hidden = !line;
+}
+
+function quietMic() {
+  live?.cancel();
+  live = null;
+}
+
+async function writeDown(blob) {
+  heard('Writing it down…');
+  try {
+    const { text } = await tryVoice({ audio: await base64(blob), type: blob.type.split(';')[0] });
+    if (screenName() !== 'intro' || page !== 3) return;
+    if (!text) { heard('Didn’t catch that. Try again, or type it.'); return; }
+    store.prefs.set('micTried', true);
+    $('intro-input').value = text.replace(/\.+$/, '').slice(0, 120);
+    heard('That was your free try. Change it if I heard wrong.');
+    if (inCrisis(text)) showCare($('intro-form'), text);
+  } catch (problem) {
+    if (problem.status === 429) store.prefs.set('micTried', true);
+    heard(problem.status === 429 ? 'No free tries left today. Type it here.' : 'That didn’t work. Type it here.');
+  }
+  paintMic();
+}
+
+function record() {
+  if (live) { live.finish(); return; }
+  clearCare($('intro-form'));
+  heard('One moment…');
+  live = listen({
+    onReady: () => heard('Listening. Tap again when you’re done.'),
+    onEnd({ blob, why }) {
+      live = null;
+      paintMic();
+      if (blob) writeDown(blob);
+      else heard(why === 'denied' ? 'No microphone here. Type it instead.' : 'Didn’t hear you. Try again, or type it.');
+    },
+  });
+  paintMic();
+}
 
 export function showIntro() {
   page = 1;
@@ -33,15 +89,21 @@ function render() {
   [...$('screen-intro').querySelectorAll('.progress i')].forEach((bar, i) => bar.classList.toggle('on', i < page));
   $('intro-count').textContent = `Screen ${Math.min(page, 3)} of 3`;
   $('intro-signin').hidden = page === 4;
-  setTone('paper');
+  // With very large text the page scrolls, so it stays plain: white words need the sky behind them.
+  const night = page === 1 && !document.querySelector('.large-text');
+  $('screen-intro').classList.toggle('night', night);
+  setTone(night ? 'ember' : 'paper');
+  paintMic();
   if (page !== 4) return;
-  $('intro-task').textContent = task.title;
+  $('intro-task').replaceChildren(badge(task, true), el('span', '', task.title));
   $('intro-step').textContent = store.stepOf(task);
   $('intro-smaller').textContent = atSmallest(task) ? 'Back to the full step' : 'Make it smaller';
   $('intro-start').textContent = `Start ${task.frozen_step ? 2 : store.prefs.get('minutes', SESSION_MINUTES)} minutes`;
 }
 
 function go(to) {
+  quietMic();
+  heard('');
   page = to;
   render();
   $('screen-intro').scrollTop = 0;
@@ -50,6 +112,8 @@ function go(to) {
 
 function submit(event) {
   event.preventDefault();
+  quietMic();
+  paintMic();
   const title = $('intro-input').value.trim();
   if (!title) { needWords($('intro-input')); return; }
   if (inCrisis(title)) { showCare($('intro-form'), title); return; }
@@ -60,6 +124,8 @@ function submit(event) {
 
 export function setUpIntro() {
   defineScreen('intro', render);
+  whenLeft('intro', quietMic);
+  $('intro-mic').addEventListener('click', record);
   whenBackOnIntro(() => {
     if (screenName() !== 'intro' || page === 1) return false;
     if (page === 4) leave();
@@ -76,7 +142,7 @@ export function setUpIntro() {
   });
   for (const chip of document.querySelectorAll('[data-idea]')) {
     chip.addEventListener('click', () => {
-      $('intro-input').value = chip.textContent;
+      $('intro-input').value = chip.textContent.trim();
       clearCare($('intro-form'));
     });
   }

@@ -1,16 +1,17 @@
 // The timer: one step, a ring that empties as the time passes, and plain ways out. It can be paused,
 // or put away: it keeps running, with its ring on Home. Nothing is asked when you stop.
 
-import { $, announce, closeSheet, defineScreen, el, note, openSheetId, screenName, show, whenBackDuringFocus } from './ui.js?v=41';
-import { finishTask } from './celebration.js?v=41';
-import * as store from './store.js?v=41';
-import { SESSION_MINUTES, clockText, endTime, endsAt, leftText, minutesSpent, msLeft } from './timer.js?v=41';
-import { allowSleep, keepAwake } from './wakelock.js?v=41';
-import { celebrateStep, clearCelebration, openHelp, pulse, signalEnd, signalStart, unlockSound } from './lazy.js?v=41';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=41';
-import { dropUndo, offerUndo } from './undo.js?v=41';
-import { aiState } from './ai.js?v=41';
-import { askFinished } from './finish.js?v=41';
+import { $, announce, closeSheet, defineScreen, el, note, openSheetId, screenName, show, whenBackDuringFocus } from './ui.js?v=42';
+import { finishTask } from './celebration.js?v=42';
+import { badge } from './icons.js?v=42';
+import * as store from './store.js?v=42';
+import { SESSION_MINUTES, clockText, endTime, endsAt, leftText, minutesSpent, msLeft } from './timer.js?v=42';
+import { allowSleep, keepAwake } from './wakelock.js?v=42';
+import { celebrateStep, clearCelebration, openHelp, pulse, signalEnd, signalStart, unlockSound } from './lazy.js?v=42';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=42';
+import { dropUndo, offerUndo } from './undo.js?v=42';
+import { aiState } from './ai.js?v=42';
+import { askFinished } from './finish.js?v=42';
 
 const MORE_MINUTES = 5;
 const LONG_GONE = 60 * 60_000;       // noticed this late, nobody knows how long was spent
@@ -111,8 +112,12 @@ function finish(outcome = session.outcome) {
 }
 
 // Done, Not now or a smaller step on Home: the timer for that task has had its turn.
+// Returns what takes the ending back, for the things that can be undone.
 export function stopTimerFor(task, outcome) {
-  if (session && task && session.task_id === task.id) finish(outcome);
+  if (!session || !task || session.task_id !== task.id) return () => {};
+  const mine = session, before = mine.outcome;
+  finish(outcome);
+  return () => store.updateSession(mine, { outcome: before });
 }
 
 function end(outcome = session.outcome) {
@@ -173,7 +178,8 @@ function render() {
   $('focus-step').classList.toggle('long', session.step.length > 40);
   $('focus-title').textContent = task?.title ?? '';
   $('focus-for').hidden = !task || task.title === session.step;
-  $('step-done').hidden = $('task-done').hidden = !task;
+  $('step-done').hidden = !task;
+  $('focus-icon').replaceChildren(...(task ? [badge(task, true)] : []));
   $('help-focus').hidden = !task || aiState() === 'none';
   $('keep-going').hidden = !timeUp;
 }
@@ -193,11 +199,11 @@ async function stepDone() {
 // Ticks the step and puts the next one on the timer. `asked`: they have just said there is more.
 async function advance(mine, task, asked = false) {
   finding = true;
-  const button = $('step-done');
-  const slow = setTimeout(() => { button.textContent = 'Finding the next step…'; }, 250);
+  const words = $('step-words');
+  const slow = setTimeout(() => { words.textContent = 'Finding…'; }, 250);
   const next = await following(task);
   clearTimeout(slow);
-  button.textContent = 'Done, next step';
+  words.textContent = 'Done';
   finding = false;
   if (session !== mine || openSheetId()) return;       // stopped while we waited
   if (next.end) {
@@ -246,7 +252,8 @@ function tick() {
   $('ring-left').style.strokeDashoffset = (1 - Math.min(1, left / (session.planned_minutes * 60_000))).toFixed(4);
   $('ring-left').style.opacity = left > 0 ? 1 : 0;
   paintDial(left);
-  $('pause-timer').textContent = held() ? 'Resume' : 'Pause';
+  $('pause-words').textContent = held() ? 'Resume' : 'Pause';
+  $('pause-icon').setAttribute('href', held() ? '#i-play' : '#i-pause');
   $('pause-timer').hidden = left <= 0;
   onChange();
 
@@ -298,7 +305,6 @@ export function setUpFocus() {
     return true;
   }));
   $('done-for-now').addEventListener('click', stop);
-  $('task-done').addEventListener('click', () => taskDone());
   $('keep-going').addEventListener('click', keepGoing);
 
   // Coming back from the lock screen, a call or another app.

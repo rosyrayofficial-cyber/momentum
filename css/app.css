@@ -179,6 +179,8 @@ input[type="range"] { width: 100%; height: var(--tap); margin: 0; accent-color: 
 .headline.long { font-size: var(--type-28); }
 .lead { font-size: var(--type-20); line-height: var(--leading-body); }
 .for { margin-top: var(--s3); color: var(--ink-soft); overflow-wrap: anywhere; }
+.task-line { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-width: 0; }
+.task-line > span:last-child { min-width: 0; }
 
 /* What sits at the foot of a screen, under the thumb. */
 .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); flex: none; padding: var(--s2) 0 var(--s3); }
@@ -206,6 +208,9 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .badge.warm { background: var(--warm-wash); color: var(--warm); }
 .badge.blue { background: var(--blue-wash); color: var(--blue); }
 .badge.rose { background: var(--rose-wash); color: var(--rose); }
+.badge.violet { background: var(--violet-wash); color: var(--violet); }
+.badge.small-badge { width: 24px; height: 24px; }
+.badge.small-badge .icon { width: 14px; height: 14px; }
 
 .undo, .strip { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s2) var(--s2) var(--s2) var(--s4); border: var(--edge) solid var(--line); border-radius: var(--radius-card); background: var(--card); color: var(--ink); box-shadow: var(--lift); }
 .strip { margin-bottom: var(--s3); }
@@ -244,12 +249,12 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .progress { display: flex; flex: 1; gap: var(--s2); }
 .progress i { flex: 1; height: 4px; border-radius: var(--radius-pill); background: var(--line); }
 .progress i.on { background: var(--flame); }
-.intro-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+.intro-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(0px - var(--s6)); padding-inline: var(--s6); }
 .intro-page > * { flex-shrink: 0; }
 .intro-page .display { font-size: var(--type-48); }
 .intro-page .lead { margin-top: var(--s4); color: var(--ink-soft); }
 .intro-page .lead strong { color: var(--ink); }
-/* The first two pages show a piece of the app itself, marked as an example. */
+/* The second page shows a piece of the app itself, marked as an example. */
 .intro-page .example { margin: auto 0; }
 .brand-line { display: flex; align-items: center; gap: var(--s2); font-weight: var(--bold); }
 /* Atlas's face: the orange circle it listens with. */
@@ -258,20 +263,73 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 /* Short phones: the headline and the buttons come first. */
 @media (max-height: 640px) {
   .intro-page .example, .intro-page .display::before { display: none; }
-  .intro-page .display { font-size: var(--type-34); margin-top: var(--s2); }
+  .hello-light { width: 64px; height: 64px; }
+  .intro-page:not(#intro-1) .display { font-size: var(--type-34); }
+  .intro-page .display { margin-top: var(--s2); }
   .intro-page .lead { margin-top: var(--s2); }
   .intro-actions { padding: var(--s2) 0; }
   #intro-form { gap: var(--s2); }
 }
 .intro-page .display::before { content: ""; display: block; width: 56px; height: 8px; margin-bottom: var(--s4); border-radius: var(--radius-pill); background: var(--face); }
-.intro-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: auto; padding: var(--s4) 0; }
-.intro-actions .primary { width: auto; min-width: 10rem; }
-.intro-actions .link { padding-inline: var(--s2); }
-/* With a form or a card above, the button is full width, like everywhere else in the app. */
-#intro-3 .intro-actions, #intro-4 .intro-actions { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.intro-actions { display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); margin-top: auto; padding: var(--s4) 0; }
+.intro-actions .intro-skip { align-self: center; padding-inline: var(--s6); color: var(--ink-soft); }
 #intro-form { flex: 1; display: flex; flex-direction: column; gap: var(--s3); margin-top: var(--s3); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.chips button { font-size: var(--type-14); padding-inline: var(--s3); }
+/* The microphone sits inside the box. */
+.say { position: relative; display: grid; }
+.say input { padding-right: var(--s12); }
+.say button { position: absolute; right: var(--s1); top: 50%; translate: 0 -50%; width: var(--tap); min-height: var(--tap); padding: 0; border-radius: 50%; }
+.say button.on { border-color: var(--accent); background: var(--accent); color: var(--white); animation: ring-out 1.4s ease-out infinite; }
+@keyframes ring-out { from { box-shadow: var(--ring-start); } to { box-shadow: var(--ring-end); } }
+.chips { display: grid; gap: var(--s2); }
+.chips button { justify-content: flex-start; gap: var(--s3); padding: var(--s1) var(--s4) var(--s1) var(--s2); }
+#intro-3 .display { font-size: var(--type-34); margin-top: var(--s2); }
+#intro-3 .display::before { display: none; }
+#intro-3 .lead { margin-top: var(--s2); }
+.task-line.start { justify-content: flex-start; }
+
+/* The first page: the night sky of Home, Atlas's light, and an example that plays itself. */
+.intro { isolation: isolate; }
+.intro > .sky { display: none; height: 82%; }
+.intro.night > .sky { display: block; }
+.night .progress i { background: var(--glass-edge); }
+.night .progress i.on { background: var(--white); }
+.night #intro-signin { border-color: var(--glass-edge); background: var(--glass); color: var(--on-sky); }
+.night #intro-1 .display, .night #intro-1 .lead strong, .night .demo .label { color: var(--on-sky); }
+.night #intro-1 .lead { color: var(--on-sky-soft); }
+.hello { display: flex; flex-direction: column; align-items: center; padding-top: var(--s3); text-align: center; }
+.hello .display::before { display: none; }
+.hello .lead { max-width: 18em; }
+.hello-light { position: relative; isolation: isolate; width: 88px; height: 88px; margin: var(--s2) 0; animation: appear 900ms var(--ease) both, float 4s ease-in-out 900ms infinite alternate; }
+.hello-light::before { content: ""; position: absolute; z-index: -1; inset: -70%; border-radius: 50%; background: var(--halo); }
+.hello-light::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--orb-fill); animation: glow 2.6s ease-in-out infinite alternate; }
+/* Two rings going out, so the light looks awake. */
+.hello-light i { position: absolute; inset: 0; border: var(--edge) solid var(--glass-edge); border-radius: 50%; opacity: 0; animation: ripple 3.6s ease-out infinite; }
+.hello-light i + i { animation-delay: 1.8s; }
+@keyframes ripple { from { opacity: 1; scale: .8; } to { opacity: 0; scale: 2.2; } }
+/* The light must not be cut off where the page starts. */
+@media (min-height: 560px) { .night #intro-1 { overflow: visible; } }
+.hello .display, .hello .lead, .demo, #intro-1 .intro-actions { animation: rise-in 700ms var(--ease) both; }
+.hello .display { animation-delay: 150ms; }
+.hello .lead { animation-delay: 280ms; }
+.demo { margin: auto 0; padding-top: var(--s3); text-align: center; animation-delay: 420ms; }
+#intro-1 .intro-actions { animation-delay: 560ms; }
+.demo-sets { display: grid; margin-top: var(--s2); }
+.demo-set { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: var(--s2); animation: demo-set 10.5s var(--ease) infinite both; }
+.demo-set + .demo-set { opacity: 0; }
+.demo-said { padding: var(--s2) var(--s4); border: var(--edge) solid var(--line); border-radius: var(--radius-pill); background: var(--card); font-weight: var(--medium); box-shadow: var(--shadow); animation: demo-said 10.5s var(--ease) infinite both; }
+.demo-step { display: flex; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3); border: var(--edge) solid var(--line); border-radius: var(--radius-card); background: var(--card); font-weight: var(--bold); text-align: left; box-shadow: var(--lift); animation: demo-step 10.5s var(--ease) infinite both; }
+.demo-step > span:nth-child(2) { flex: 1; min-width: 0; }
+.demo-tick { display: grid; flex: none; place-items: center; width: var(--s8); height: var(--s8); border: var(--edge) solid var(--line); border-radius: 50%; color: transparent; animation: demo-tick 10.5s var(--ease) infinite both; }
+.demo-tick .icon { width: 18px; height: 18px; stroke-width: 3; }
+.demo-set:nth-child(2), .demo-set:nth-child(2) * { animation-delay: 3.5s; }
+.demo-set:nth-child(3), .demo-set:nth-child(3) * { animation-delay: 7s; }
+@keyframes appear { from { opacity: 0; scale: .3; } }
+@keyframes float { to { translate: 0 -8px; } }
+@keyframes rise-in { from { opacity: 0; translate: 0 16px; } }
+@keyframes demo-set { 0% { opacity: 0; } 2%, 30% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+@keyframes demo-said { 0% { opacity: 0; translate: 0 12px; } 4%, 100% { opacity: 1; translate: 0 0; } }
+@keyframes demo-step { 0%, 7% { opacity: 0; translate: 0 20px; scale: .92; } 12%, 100% { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes demo-tick { 0%, 21% { border-color: var(--line); background: transparent; color: transparent; scale: 1; } 23% { border-color: var(--accent); background: var(--accent); color: var(--white); scale: 1.3; } 26%, 100% { border-color: var(--accent); background: var(--accent); color: var(--white); scale: 1; } }
 .intro-card { margin-top: var(--s4); margin-bottom: var(--s3); }
 .intro-card > * + * { margin-top: var(--s1); }
 .intro-step { font-size: var(--type-20); font-weight: var(--heavy); }
@@ -324,7 +382,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .bar i.on { background: var(--on-sky); }
 .bar i.now { background: var(--on-sky); opacity: .55; }
 .step-tools { display: flex; justify-content: center; align-items: stretch; gap: var(--s2); width: 100%; min-width: 0; }
-.step-tools .pill { flex: 0 1 auto; min-width: 0; gap: var(--s1); padding-inline: var(--s4) var(--s3); font-size: var(--type-14); font-weight: var(--medium); }
+.step-tools .pill { flex: 0 1 auto; min-width: 0; gap: var(--s1); padding-inline: var(--s3) var(--s4); gap: var(--s2); font-size: var(--type-14); font-weight: var(--medium); }
 .pill .words { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pill .icon { width: 16px; height: 16px; }
 #card-about:not([hidden]) + #card-due:not(:empty)::before { content: ", "; }
@@ -413,6 +471,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 /* ---------- Talking and the timer: light, with a soft orange light that drifts ---------- */
 
 .screen.focus, .screen.voice, .help[data-view="talk"] { isolation: isolate; background: var(--talk); }
+.screen.focus:not(.over), .screen.voice:not(.over) { margin-top: calc(0px - env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
 .screen.focus::before, .screen.voice::before, .help[data-view="talk"]::before { content: ""; position: absolute; z-index: -1; top: -10%; left: -10%; right: -10%; height: 70%; background: var(--dawn); transform: scale(1.5); animation: dawn 7s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes dawn { to { transform: scale(1.75) translate(3%, 3%); } }
 /* A screen that grows out of a button lies over the one it came from. */
@@ -432,18 +491,25 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 .dial::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--card); box-shadow: var(--disc); }
 .ring { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
 .ring-track { stroke: var(--faint); stroke-width: 6; }
-.ring-fill { stroke: var(--flame); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 900ms linear; }
+.ring-fill { stroke: var(--flame); stroke-width: 6; stroke-linecap: butt; stroke-dasharray: 1; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 900ms linear; }
 .focus-left { position: relative; display: grid; justify-items: center; padding: var(--s4); text-align: center; font-weight: var(--medium); }
 .dial-number { font-size: var(--type-dial); font-weight: var(--bold); line-height: var(--leading-tight); letter-spacing: var(--track); font-variant-numeric: tabular-nums; }
 .dial-words { font-size: var(--type-28); font-weight: var(--bold); line-height: var(--leading-heading); }
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s2); }
-.pair > * { width: 100%; min-height: var(--tap-large); padding-inline: var(--s2); }
-.pair > :only-child:not([hidden]), .pair:has(> [hidden]) > :not([hidden]) { grid-column: 1 / -1; }
+/* Three round buttons under the ring: Pause, Done and Help. Each keeps its own place. */
+.controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; column-gap: var(--s2); padding-top: var(--s2); }
+.control { grid-row: 1; flex-direction: column; justify-content: flex-end; gap: var(--s2); min-width: 0; padding: 0; border: 0; border-radius: var(--radius); background: transparent; font-size: var(--type-14); font-weight: var(--medium); }
+#pause-timer { grid-column: 1; }
+#step-done { grid-column: 2; }
+#help-focus { grid-column: 3; }
+.control .dot { display: grid; place-items: center; width: var(--tap-large); height: var(--tap-large); border: var(--edge) solid var(--line); border-radius: 50%; background: var(--card); box-shadow: var(--shadow); transition: transform 250ms var(--ease); }
+.control.go .dot { width: 76px; height: 76px; border-color: var(--accent); background: var(--accent); color: var(--white); box-shadow: var(--lift); }
+.control.go .dot .icon { width: 32px; height: 32px; stroke-width: 2.8; }
+.control:active:not(:disabled) { background: transparent; transform: none; }
+.control:active:not(:disabled) .dot { transform: scale(.92); }
 .rise { animation: rise 240ms ease-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 .large-text .dial { width: auto; height: auto; }
 .large-text .dial::before, .large-text .ring { display: none; }
-.large-text .pair { grid-template-columns: minmax(0, 1fr); }
 /* On a short phone the timer tightens too, so Stop and Done stay on the screen under Undo. */
 @media (max-height: 700px) {
   .focus { --dial: max(164px, 24vh); }
@@ -532,6 +598,10 @@ summary::-webkit-details-marker { display: none; }
 /* ---------- Talking ---------- */
 
 .voice-top { display: flex; padding-top: var(--s3); }
+/* The light reaches the very top, behind Close, and fades in there instead of stopping at an edge. */
+.voice .voice-top { position: relative; z-index: 1; align-self: flex-start; }
+.voice .scroll { margin-top: calc(0px - var(--s12) - var(--s3)); padding-top: calc(var(--s12) + var(--s3)); }
+.voice:not([data-mode="type"]) .scroll, .help[data-view="talk"] .scroll { -webkit-mask-image: var(--top-fade); mask-image: var(--top-fade); }
 .voice .display { margin-top: var(--s2); font-size: var(--type-28); font-weight: var(--bold); }
 .voice .lead { margin-top: var(--s3); }
 .voice:not([data-mode="type"]) .scroll { text-align: center; }

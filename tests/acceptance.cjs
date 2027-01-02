@@ -46,7 +46,7 @@ async function phone(options = {}) {
   // People don't tap twice within a third of a second; neither does the test.
   const tap = page.tap.bind(page);
   page.tap = async (selector, options) => {
-    if (/close|celebrate|next-|finish|step-done|task-done|keep-going|done-for-now|data-screen|add-|frozen|voice-|help-|tell-|week/.test(selector)) await page.waitForTimeout(370);
+    if (/close|celebrate|next-|intro-form button|finish|step-done|keep-going|done-for-now|data-screen|add-|frozen|voice-|help-|tell-|week/.test(selector)) await page.waitForTimeout(370);
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
@@ -85,6 +85,19 @@ const longTimer = (page) => page.evaluate(() => localStorage.setItem('momentum.m
 // Press with the keyboard: starts the timer without waiting for the finger's rhythm.
 const startTimer = (page) => page.press('#start', 'Enter');
 const openScreen = (page, name) => page.tap(`[data-screen=${name}]`);
+// The timer only has "Done, next step": a whole task is ticked off on Tasks.
+async function tickTimed(page) {
+  const title = await page.textContent('#focus-title');
+  await page.waitForTimeout(370);
+  await page.tap('#timer-min');
+  await openScreen(page, 'tasks');
+  await page.getByRole('button', { name: `Mark done: ${title}`, exact: true }).tap();
+}
+async function finishTimed(page) {
+  await tickTimed(page);
+  await page.tap('#celebrate [data-close]');
+  await openScreen(page, 'now');
+}
 // One task's controls: the circle on its row ticks it off; the rest are in its sheet.
 const CONTROLS = { 'Do this one': '#task-choose', Delete: '#task-delete', 'Remind me': '#task-time', 'Change time': '#task-time' };
 const openTask = (page, title) => page.locator(`#open-list li:has(.row-title:text-is("${title}")) .task-open`).tap();
@@ -150,7 +163,7 @@ test('First visit: skipping is one tap and remembered; back steps through the pa
   await page.tap('#intro-next-1');
   await page.goBack();
   await page.waitForSelector('#intro-1:not([hidden])');
-  await page.getByRole('button', { name: 'In a hurry? Skip' }).tap();
+  await page.getByRole('button', { name: 'Skip', exact: true }).tap();
   assert.equal(await page.isVisible('#card-empty'), true);
   await page.reload();
   assert.equal(await page.isVisible('#screen-intro'), false);
@@ -308,8 +321,7 @@ test('Offline: the app opens, and a task can be added, started and finished', as
   await page.reload();
   await add(page, 'Call the dentist');
   await startTimer(page);
-  await page.tap('#task-done');
-  await page.tap('#celebrate [data-close]');
+  await finishTimed(page);
   await page.waitForTimeout(100);
   const [session] = await stored(page, 'sessions');
   assert.equal(session.outcome, 'finished');
@@ -488,13 +500,14 @@ test('“There’s more to do” after the last step keeps one open step', async
   return page;
 });
 
-test('Whole task done: celebrated, the next task follows, and Undo brings it back', async () => {
+test('A task ticked off while its timer runs: celebrated, the next one follows, and Undo brings it back', async () => {
   const page = await phone();
   await add(page, 'Write the report'); await add(page, 'Do the dishes');
   await startTimer(page);
-  await page.tap('#task-done');
+  await tickTimed(page);
   assert.equal(await text(page, '#celebrate-continue'), 'Next one');
   await page.tap('#celebrate-continue');
+  await openScreen(page, 'now');
   assert.equal(await text(page, '#card-title'), 'Do the dishes');
   await page.tap('#card-undo button');
   assert.equal(await text(page, '#card-title'), 'Write the report');
@@ -779,7 +792,7 @@ test('Your week: steps done, tasks finished and time on the timer, never a zero'
   await add(page, 'Write the report');
   await startTimer(page);
   await page.clock.fastForward(3 * MINUTE);
-  await page.tap('#task-done'); await page.tap('#celebrate [data-close]');
+  await finishTimed(page);
   await openWeek(page);
   assert.equal(await text(page, '#week-range'), '28 December – 3 January');
   assert.equal(await text(page, '#week-big'), '1 step done');
@@ -976,7 +989,7 @@ test('Text at 200%: nothing overflows sideways or overlaps, and the main actions
   assert.ok(await reachable(page, '#voice-start'), '#voice-start is cut off');
   await page.tap('#voice-close');
   await openScreen(page, 'now'); await startTimer(page); await fits(page, 'timer');
-  for (const id of ['#focus-step', '#help-focus', '#step-done', '#done-for-now', '#task-done']) assert.ok(await reachable(page, id), `${id} is cut off`);
+  for (const id of ['#focus-step', '#help-focus', '#step-done', '#done-for-now', '#pause-timer']) assert.ok(await reachable(page, id), `${id} is cut off`);
   return page;
 });
 
@@ -1112,7 +1125,7 @@ test('You shows the same version the offline copy was built from', async () => {
 test('Start over asks first, then leaves a brand new app, first visit and all', async () => {
   // Not the usual helper: that one marks the first visit as seen on every load.
   const page = await phone({ first: true });
-  await page.getByRole('button', { name: 'In a hurry? Skip' }).tap();
+  await page.getByRole('button', { name: 'Skip', exact: true }).tap();
   await add(page, 'Write the report');
   await page.evaluate(() => localStorage.setItem('momentum.help', JSON.stringify({ any: [{ from: 'you', text: 'private words' }] })));
   await openScreen(page, 'settings'); await page.tap('#data summary');
@@ -1239,7 +1252,7 @@ test('Home names the task and which step this is; the week card waits for a firs
   await startTimer(page); await page.tap('#step-done'); await page.tap('#done-for-now');
   assert.equal(await page.textContent('#card-count'), 'Step 2 of 5');
   assert.equal(await text(page, '#home-week'), '1 step done this week');
-  await startTimer(page); await page.tap('#task-done'); await page.tap('#celebrate [data-close]');
+  await startTimer(page); await finishTimed(page);
   assert.equal(await text(page, '#card-title'), 'Do the dishes');
   assert.match(await page.textContent('#card-count'), /^Step 1 of \d$/);
   return page;
@@ -1402,7 +1415,7 @@ test('The celebration shows the time, the steps and how many are done today; nev
   await page.tap('#step-done');
   await page.waitForFunction(() => document.querySelector('#focus-lead').textContent === 'Step 2 of 5');
   await page.clock.fastForward(3 * MINUTE);
-  await page.tap('#task-done');
+  await tickTimed(page);
   assert.deepEqual(await figuresIn(page, '#celebrate .figures'), ['Time 3 min', 'Steps 1', 'Done today 1']);
   await page.tap('#celebrate-continue');
   await openScreen(page, 'tasks');
@@ -1435,7 +1448,7 @@ test('Your week keeps a log of finished tasks: newest first, with the day, the t
   await page.tap('#step-done');
   await page.waitForFunction(() => document.querySelector('#focus-lead').textContent === 'Step 2 of 5');
   await page.clock.fastForward(3 * MINUTE);
-  await page.tap('#task-done'); await page.tap('#celebrate [data-close]');
+  await finishTimed(page);
   await openScreen(page, 'tasks');
   await page.getByRole('button', { name: 'Mark done: Do the dishes' }).tap();
   await page.tap('#celebrate [data-close]');
@@ -2403,7 +2416,7 @@ test('Atlas’s line goes when you do something else or leave; then it says the 
   await say(page, 'Call the dentist');
   await startTimer(page); await page.tap('#done-for-now');
   assert.equal(await atlas(page), 'Today’s one');
-  await startTimer(page); await page.tap('#task-done'); await page.tap('#celebrate [data-close]');
+  await startTimer(page); await finishTimed(page);
   assert.equal(await atlas(page), 'Next. 1 step done.');
   await openScreen(page, 'tasks');
   await say(page, 'Plan the trip', 'tasks');
@@ -3552,6 +3565,75 @@ test('A finished task keeps what Atlas wrote: read it, copy it, or say it isn’
   return page;
 });
 
+
+// ---------- Pictures, one day for the whole list, and the first visit's microphone ----------
+
+const pictures = (page, list) => page.locator(`${list} li .badge use`).evaluateAll((all) => all.map((use) => use.getAttribute('href')));
+
+test('Each task gets a fitting picture: Atlas’s own choice, or by its words', async () => {
+  const page = await signedInPhone(() => ({ text: 'sort the papers', reply: 'One thing.', tasks: [{ title: 'Sort the papers', step: 'Make one pile.', minutes: 2, icon: 'box' }] }));
+  await say(page, 'Sort the papers');
+  await idle(page);
+  page.quiet.on = true;
+  await add(page, 'Wash the dishes'); await add(page, 'Call mum'); await add(page, 'De was doen'); await add(page, 'Xyzzy');
+  await openScreen(page, 'tasks');
+  assert.deepEqual(await pictures(page, '#open-list'), ['#i-box', '#i-dishes', '#i-phone', '#i-shirt', '#i-pen']);
+  for (const id of await page.locator('#open-list li .badge use').evaluateAll((all) => all.map((use) => use.getAttribute('href')))) assert.equal(await page.locator(id).count(), 1, `${id} is drawn`);
+  return page;
+});
+
+test('“Everything is due today, except the first” changes the whole list, with Undo', async () => {
+  const page = await phone();
+  await add(page, 'Write the report'); await add(page, 'Do the dishes'); await add(page, 'Call the dentist');
+  await say(page, 'Oh, you know, everything is due today except the first task');
+  await page.waitForFunction(() => document.querySelector('#atlas-line').textContent === '2 are now due today.');
+  const due = async () => (await stored(page, 'tasks')).filter((task) => task.title).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((task) => Boolean(task.deadline));
+  assert.deepEqual(await due(), [false, true, true]);
+  await page.tap('#card-undo button');
+  await page.waitForTimeout(150);
+  assert.deepEqual(await due(), [false, false, false]);
+  await say(page, 'Buy all the food for tomorrow');      // a task, not a command
+  await until(async () => (await keptTitles(page)).some((title) => /^Buy all the food/.test(title)));
+  return page;
+});
+
+const visitor = (reply, sent = []) => phone({ first: true, init: pretendMic, server: async (route) => {
+  sent.push(route.request().postDataJSON());
+  const [status, body] = reply();
+  await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {});
+} });
+const toFirstTask = async (page) => { await page.tap('#intro-next-1'); await page.waitForTimeout(370); await page.tap('#intro-next-2'); await page.waitForTimeout(370); };
+
+test('First visit: the microphone can be tried once, without an account', async () => {
+  const sent = [];
+  const page = await visitor(() => [200, { text: 'Send Sam the deck.' }], sent);
+  await toFirstTask(page);
+  await page.tap('#intro-mic');
+  await page.waitForTimeout(700);
+  await page.tap('#intro-mic');
+  await page.waitForFunction(() => document.querySelector('#intro-input').value === 'Send Sam the deck');
+  assert.deepEqual(Object.keys(sent[0]).sort(), ['audio', 'mode', 'type']);
+  assert.equal(sent[0].mode, 'try');
+  assert.equal(await page.isVisible('#intro-mic'), false, 'one free try');
+  assert.equal(await micsOpen(page), 0);
+  await page.tap('#intro-form button[type=submit]');
+  assert.equal(await text(page, '#intro-task'), 'Send Sam the deck');
+  return page;
+});
+
+test('First visit: no free tries left says so, and typing still works', async () => {
+  const page = await visitor(() => [429, { error: 'no_tries_left' }]);
+  await toFirstTask(page);
+  await page.tap('#intro-mic');
+  await page.waitForTimeout(700);
+  await page.tap('#intro-mic');
+  await page.waitForFunction(() => /No free tries left/.test(document.querySelector('#intro-heard').textContent));
+  assert.equal(await page.isVisible('#intro-mic'), false);
+  await page.fill('#intro-input', 'Write a pitch');
+  await page.tap('#intro-form button[type=submit]');
+  assert.equal(await text(page, '#intro-task'), 'Write a pitch');
+  return page;
+});
 
 (async () => {
   const shared = await serve();

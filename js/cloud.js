@@ -1,8 +1,8 @@
 // Talking to Supabase: signing in, and sending requests as the signed-in person.
 // Plain fetch, so there's no library to download.
 
-import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=41';
-import { prefs } from './store.js?v=41';
+import { SUPABASE_KEY, SUPABASE_URL } from './config.js?v=42';
+import { prefs } from './store.js?v=42';
 
 export const isSetUp = Boolean(SUPABASE_URL && SUPABASE_KEY);
 export const account = () => prefs.get('auth')?.user ?? null;
@@ -48,6 +48,9 @@ function keep(data) {
     user: { id: data.user.id, email: data.user.email },
   });
 }
+
+// The first visit's one free try of the microphone: no account, only the recording is sent.
+export const tryVoice = (body) => request('/functions/v1/shrink', { body: { mode: 'try', ...body }, timeout: 30_000 });
 
 export async function signIn(email, password) {
   keep(await request('/auth/v1/token?grant_type=password', { body: { email, password } }));

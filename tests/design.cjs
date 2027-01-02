@@ -69,7 +69,7 @@ test('Every spacing, type, weight, line height, radius and colour comes from the
     'line-height': (v) => /^var\(--leading-(body|heading|tight)\)$/.test(v),
     'font-family': (v) => v === 'var(--font)' || v === '"Onest"',      // one font, everywhere
     'border-radius': (v) => v.split(/\s+/).every((part) => /^(0|50%|var\(--radius(-card|-pill)?\))$/.test(part)),
-    'box-shadow': (v) => /^(var\(--(shadow|lift|disc)\)|none)$/.test(v),
+    'box-shadow': (v) => /^(var\(--(shadow|lift|disc|ring-start|ring-end)\)|none)$/.test(v),
     'text-transform': () => false,
     'letter-spacing': (v) => v === 'var(--track)' || v === '0',      // big words sit closer; never spread-out labels
   };

@@ -1,16 +1,18 @@
 // Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
 // opens it, to change its name or day, pick it, set a time or delete it. Done shows what is finished.
 
-import { $, announce, badge, closeSheet, defineScreen, el, icon, needWords, openSheet, refresh, show } from './ui.js?v=41';
-import { finishedTasks, openFinished } from './week.js?v=41';
-import * as store from './store.js?v=41';
-import { finishTask } from './celebration.js?v=41';
-import { offerUndo } from './undo.js?v=41';
-import { isAdvice, reply } from './tell.js?v=41';
-import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=41';
-import { dayKey as dateValue } from './when.js?v=41';
-import { dayStart } from './days.js?v=41';
-import { shrink } from './steps.js?v=41';
+import { stopTimerFor } from './focus.js?v=42';
+import { $, announce, closeSheet, defineScreen, el, icon, needWords, openSheet, refresh, show } from './ui.js?v=42';
+import { badge } from './icons.js?v=42';
+import { finishedTasks, openFinished } from './week.js?v=42';
+import * as store from './store.js?v=42';
+import { finishTask } from './celebration.js?v=42';
+import { offerUndo } from './undo.js?v=42';
+import { isAdvice, reply } from './tell.js?v=42';
+import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=42';
+import { dayKey as dateValue } from './when.js?v=42';
+import { dayStart } from './days.js?v=42';
+import { shrink } from './steps.js?v=42';
 
 const GROUPS = ['Today', 'Later', 'No date'];
 let opened = {};
@@ -39,7 +41,7 @@ function tick(id) {
   const task = store.findTask(id);
   const place = placeOf(id);
   const said = `Mark done: ${task.title}`;
-  finishTask(task, { then: () => { refresh(); keepPlace(place, said); } });
+  finishTask(task, { undoAlso: stopTimerFor(task, 'finished'), then: () => { refresh(); keepPlace(place, said); } });
 }
 
 function row(task, index, heading) {
@@ -61,7 +63,7 @@ function row(task, index, heading) {
   if (step !== task.title) words.append(el('span', 'row-step', `Next: ${step}`));
   const times = [dueLine(task), reminderTime(task)].filter(Boolean).join(', ');
   if (times) words.append(el('span', 'row-due', times));
-  open.append(words, badge(task.title));
+  open.append(words, badge(task));
   open.addEventListener('click', () => openTask(task.id));
   line.append(done, open);
   item.append(line);
@@ -77,7 +79,7 @@ function doneRow(task) {
   words.append(el('span', 'row-title', task.title));
   const mark = el('span', 'done-mark');
   mark.append(icon('i-check'));
-  open.append(badge(task.title), words, mark);
+  open.append(badge(task), words, mark);
   open.addEventListener('click', () => openFinished(task.id));
   item.append(open);
   return item;

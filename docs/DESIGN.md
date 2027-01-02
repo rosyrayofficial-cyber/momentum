@@ -21,7 +21,9 @@ preview.
 - **Tasks:** a To do / Done switch, one outlined card per task with its round badge. The task pop-up
   has no Save button: changes are kept when it closes.
 - **You:** the week at the top (opens Your week), then the settings.
-- The badge beside a task is an envelope, a phone or a globe when the words say so, otherwise a pen.
+- Every task has a small round picture that fits it (a plate for washing up, a book for studying).
+  Atlas picks it when it writes the list; otherwise the words do (`js/icons.js`). It shows on Home,
+  in the timer, on Tasks, in the talking list and on the first visit.
 - No doodles, drawings, mascots, adverts or rewards badges.
 - **One font everywhere:** Onest. Headlines sit a little closer together; never spread-out capitals.
 - Values (spacing, corners, type) come from the token file; `tests/design.cjs` fails otherwise.
@@ -33,10 +35,19 @@ preview.
 ## The timer
 
 - The ring empties, the time shows as minutes and seconds, and it is read out in words.
+- Three round buttons and no more: **Pause**, **Done** (the big one, does the step) and **Help me**.
+  A whole task is ticked off on Tasks; that ends its timer.
 - The arrow at the top puts it away and **it keeps running**: its ring and time stay on the button on
   Home, and a tap brings it back. **Stop** ends it. **Pause** holds the time, also if the app closes.
 - The phone's Back does the same as the arrow. Done, Not now and Make it smaller end it for that
   step.
+
+## First visit
+
+- The first page is Home's night sky with Atlas's light and an example that plays itself. Skip is a
+  small button, not a sentence.
+- "What's First?" has a picture on each example, and a microphone that works **once** without an
+  account (the server also caps it per connection and per day).
 
 ## Movement
 

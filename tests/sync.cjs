@@ -152,6 +152,17 @@ const server = http.createServer(async (request, response) => {
 
 // ---------- Phones ----------
 
+// Ticks off the task whose timer is running: the timer itself only has "Done, next step".
+async function finishTimed(page) {
+  const title = await page.textContent('#focus-title');
+  await page.waitForTimeout(370);
+  await page.tap('#timer-min');
+  await page.tap('[data-screen=tasks]');
+  await page.getByRole('button', { name: `Mark done: ${title}`, exact: true }).tap();
+  await page.tap('#celebrate [data-close]');
+  await page.tap('[data-screen=now]');
+}
+
 let browser;
 const open = [];
 async function phone() {
@@ -161,7 +172,7 @@ async function phone() {
   // People don't tap twice within a third of a second; neither does the test.
   const tap = page.tap.bind(page);
   page.tap = async (selector, options) => {
-    if (/close|celebrate|next-|finish|step-done|task-done|keep-going|done-for-now|data-screen|add-|frozen|voice-|tell-/.test(selector)) await page.waitForTimeout(370);
+    if (/close|celebrate|next-|finish|step-done|keep-going|done-for-now|data-screen|add-|frozen|voice-|tell-/.test(selector)) await page.waitForTimeout(370);
     return tap(selector, options);
   };
   page.on('pageerror', (error) => page.problems.push(error.message));
@@ -286,7 +297,7 @@ test('Offline work is kept and syncs later (3)', async () => {
   await add(a, 'Write the report');
   await a.waitForFunction(() => document.querySelector('#card-note').textContent.startsWith('Couldn’t save'));
   await a.press('#start', 'Enter');
-  await a.tap('#task-done'); await a.tap('#celebrate [data-close]');
+  await finishTimed(a);
   await a.waitForTimeout(200);
   await a.reload();                               // closed and reopened while still offline
   await a.offline(false);
@@ -435,7 +446,7 @@ test('Start over clears the account\'s tasks, keeps you signed in, and touches n
   await add(other, 'Not mine to clear');
   await signedIn(a, 'fresh@test.dev', { create: true });
   await add(a, 'Write the report');
-  await a.press('#start', 'Enter'); await a.tap('#task-done'); await a.tap('#celebrate [data-close]');
+  await a.press('#start', 'Enter'); await finishTimed(a);
   await settled(a); await settled(other);
   const id = userId('fresh@test.dev');
   await a.tap('[data-screen=settings]'); await a.tap('#data summary'); await a.tap('#over-open');

@@ -2,19 +2,20 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, badge, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=41';
-import * as store from './store.js?v=41';
-import { aiState, sayAloud, talk } from './ai.js?v=41';
-import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=41';
-import { startFocus } from './focus.js?v=41';
-import { openAccount } from './account.js?v=41';
-import { sayTime } from './when.js?v=41';
-import { pushState } from './push.js?v=41';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=41';
-import { clearCare, inCrisis, showCare } from './care.js?v=41';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=41';
-import { base64, canRecord, listen } from './listen.js?v=41';
-import { allowSleep, keepAwake } from './wakelock.js?v=41';
+import { $, announce, defineScreen, el, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=42';
+import { badge } from './icons.js?v=42';
+import * as store from './store.js?v=42';
+import { aiState, sayAloud, talk } from './ai.js?v=42';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=42';
+import { startFocus } from './focus.js?v=42';
+import { openAccount } from './account.js?v=42';
+import { sayTime } from './when.js?v=42';
+import { pushState } from './push.js?v=42';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=42';
+import { clearCare, inCrisis, showCare } from './care.js?v=42';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=42';
+import { base64, canRecord, listen } from './listen.js?v=42';
+import { allowSleep, keepAwake } from './wakelock.js?v=42';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
@@ -96,7 +97,7 @@ function card({ task, again }) {
   else if (step !== task.title) words.append(el('p', 'row-step', `First: ${step}`));
   const reminder = reminderLine(task);
   if (reminder) words.append(el('p', 'row-step', reminder));
-  item.append(badge(task.title), words);
+  item.append(badge(task), words);
   if (again) return item;
   const remove = el('button', '', 'Remove');
   remove.type = 'button';
@@ -114,6 +115,17 @@ function card({ task, again }) {
   });
   item.append(remove);
   return item;
+}
+
+const listedIds = () => made.map(({ task }) => task.id);
+
+// A command may have changed or removed what is listed.
+function redraw() {
+  made = made.flatMap((entry) => {
+    const task = store.findTask(entry.task.id);
+    return task?.status === 'open' ? [{ ...entry, task }] : [];
+  });
+  $('voice-list').replaceChildren(...made.map(card));
 }
 
 function toType(line) {
@@ -181,9 +193,10 @@ async function send(blob, mine) {
     return;
   }
   if (mine !== turn) return;
-  const done = heard && await runCommand(heard);
+  const done = heard && await runCommand(heard, listedIds());
   if (mine !== turn) return;
   if (done) {
+    redraw();
     const voice = spoken() ? await sayAloud(done.line) : null;
     if (mine === turn) await answerOnly(done.line, voice, true);
     return;
@@ -282,8 +295,8 @@ async function typed(event) {
   const text = $('voice-text').value.trim();
   if (!text) { needWords($('voice-text')); return; }
   if (inCrisis(text)) { showCare($('voice-form'), text); return; }      // never sent, never kept
-  const done = await runCommand(text);
-  if (done) { hush(); await answerOnly(done.line); return; }
+  const done = await runCommand(text, listedIds());
+  if (done) { hush(); redraw(); await answerOnly(done.line); return; }
   if (questionIn(text)) { hush(); take({ ask: questionIn(text) }, text); return; }
   hush();
   const mine = turn;

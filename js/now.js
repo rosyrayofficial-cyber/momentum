@@ -2,23 +2,24 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, badge, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=41';
-import { SESSION_MINUTES, clockText } from './timer.js?v=41';
-import * as store from './store.js?v=41';
-import { restsUntilDue } from './core.js?v=41';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=41';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=41';
-import { reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=41';
-import { forgetReply, isAdvice, reply } from './tell.js?v=41';
-import { celebrateStep, openHelp, openTask, paintHomeWeek } from './lazy.js?v=41';
-import { aiState, smallerPiece } from './ai.js?v=41';
-import { finishTask } from './celebration.js?v=41';
-import { askFinished } from './finish.js?v=41';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=41';
-import { dueLine } from './reminders.js?v=41';
-import { sayDay, sayTime } from './when.js?v=41';
-import { dayKey, dayStart, daysAgo } from './days.js?v=41';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=41';
+import { $, announce, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=42';
+import { badge } from './icons.js?v=42';
+import { SESSION_MINUTES, clockText } from './timer.js?v=42';
+import * as store from './store.js?v=42';
+import { restsUntilDue } from './core.js?v=42';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=42';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=42';
+import { reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=42';
+import { forgetReply, isAdvice, reply } from './tell.js?v=42';
+import { celebrateStep, openHelp, openTask, paintHomeWeek } from './lazy.js?v=42';
+import { aiState, smallerPiece } from './ai.js?v=42';
+import { finishTask } from './celebration.js?v=42';
+import { askFinished } from './finish.js?v=42';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=42';
+import { dueLine } from './reminders.js?v=42';
+import { sayDay, sayTime } from './when.js?v=42';
+import { dayKey, dayStart, daysAgo } from './days.js?v=42';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=42';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // Tasks shown in the Today card: two on a phone like the iPhone 17e, three on a taller one.
@@ -114,6 +115,7 @@ function paintStep(task, line) {
   const due = dueLine(task);
   $('card-due').textContent = line.startsWith('Today’s one') ? '' : due;       // once is enough
   $('card-open').hidden = $('card-about').hidden && !$('card-due').textContent;
+  $('card-icon').replaceChildren(badge(task, true));
   $('card-bar').hidden = !known;
   // One piece per step: filled when done, outlined for this one.
   if (known) $('card-bar').replaceChildren(...Array.from({ length: total }, (_, i) => el('i', i < done ? 'on' : i === done ? 'now' : '')));
@@ -196,7 +198,7 @@ function upRow(task) {
   const sub = [clockToday(task), dueLine(task), position(task) && `${total - done} ${total - done === 1 ? 'step' : 'steps'} left`]
     .filter(Boolean).join(', ').replace(/, (Due|Every|Was)/g, (all, word) => `, ${word.toLowerCase()}`);
   if (sub) words.append(el('span', 'sub', sub));
-  open.append(badge(task.title), words);
+  open.append(badge(task), words);
   open.addEventListener('click', () => openTask(task.id));
   const tick = el('button', 'tick');
   tick.type = 'button';
@@ -204,8 +206,7 @@ function upRow(task) {
   tick.append(el('i'));
   tick.addEventListener('click', () => {
     forgetReply();
-    stopTimerFor(task, 'finished');
-    finishTask(task);
+    finishTask(task, { undoAlso: stopTimerFor(task, 'finished') });
   });
   const item = el('li');
   item.append(open, tick);

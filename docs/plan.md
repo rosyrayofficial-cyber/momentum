@@ -223,3 +223,16 @@ The review is a list of 58 problems (`docs/review-fixes.md` tracks each one).
 | Home | As in the preview |
 | From Tiimo | A step time guess (preview only so far) and the timer ring on Home |
 | Putting it in the real app | Yes (release 39) |
+
+## Release 42 (2 January 2027), from the owner's phone
+
+The owner asked for each of these. "Make it wow" and "something simpler" left the how to Claude:
+
+| Asked | Done |
+| --- | --- |
+| A wow first screen, a smaller "Skip" | Night sky, Atlas's light, an example that plays itself; a small Skip |
+| Icons on the examples, a microphone to try once | Done; one try per phone, capped on the server too |
+| Smaller time, fewer buttons on the timer | Pause, Done, Help me. "Whole task done" removed: tick it on Tasks |
+| Glow behind Close when talking | It fades up to the top edge |
+| "Everything is due today" | Changes the whole list, with Undo (English and Dutch) |
+| Fitting icons, picked by the AI | One of 31 pictures per task |
