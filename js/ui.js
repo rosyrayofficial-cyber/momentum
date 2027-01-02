@@ -1,6 +1,6 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=39';
+import * as store from './store.js?v=40';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -27,7 +27,7 @@ export function icon(name) {
 // The round badge beside a task: an envelope, a phone, a globe, or else a pen.
 const KINDS = [
   [/\b(e-?mails?|mail|reply|inbox|message|send)\b/i, 'i-mail', 'warm'],
-  [/\b(call|phone|ring|bel)\b/i, 'i-phone', 'rose'],
+  [/\b(call|phone|ring|bel|dentist|doctor)\b/i, 'i-phone', 'rose'],
   [/\b(site|website|page|web|online|book|search|landing|app)\b/i, 'i-web', 'blue'],
 ];
 export function badge(title) {

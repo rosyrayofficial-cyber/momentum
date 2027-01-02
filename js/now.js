@@ -2,23 +2,23 @@
 // Not now. Under that, today at a glance and the days in a row. With no task yet, it asks for one.
 // The box at the bottom takes anything you tell it.
 
-import { $, announce, badge, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=39';
-import { SESSION_MINUTES, clockText } from './timer.js?v=39';
-import * as store from './store.js?v=39';
-import { restsUntilDue } from './core.js?v=39';
-import { asClause, frozenSteps, smallerStep } from './steps.js?v=39';
-import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=39';
-import { reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=39';
-import { forgetReply, isAdvice, reply } from './tell.js?v=39';
-import { celebrateStep, openHelp, openTask, paintHomeWeek } from './lazy.js?v=39';
-import { aiState, smallerPiece } from './ai.js?v=39';
-import { finishTask } from './celebration.js?v=39';
-import { askFinished } from './finish.js?v=39';
-import { deletePending, dropUndo, offerUndo } from './undo.js?v=39';
-import { dueLine } from './reminders.js?v=39';
-import { sayDay, sayTime } from './when.js?v=39';
-import { dayKey, dayStart, daysAgo } from './days.js?v=39';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=39';
+import { $, announce, badge, closeSheet, defineScreen, el, icon, openSheetId, screenName, show } from './ui.js?v=40';
+import { SESSION_MINUTES, clockText } from './timer.js?v=40';
+import * as store from './store.js?v=40';
+import { restsUntilDue } from './core.js?v=40';
+import { asClause, frozenSteps, smallerStep } from './steps.js?v=40';
+import { addOneMore, askFirst, following, position, prepare, progressOf, tickLast } from './chain.js?v=40';
+import { reopenTimer, startFocus, stopTimerFor, timerView, whenTimerChanges } from './focus.js?v=40';
+import { forgetReply, isAdvice, reply } from './tell.js?v=40';
+import { celebrateStep, openHelp, openTask, paintHomeWeek } from './lazy.js?v=40';
+import { aiState, smallerPiece } from './ai.js?v=40';
+import { finishTask } from './celebration.js?v=40';
+import { askFinished } from './finish.js?v=40';
+import { deletePending, dropUndo, offerUndo } from './undo.js?v=40';
+import { dueLine } from './reminders.js?v=40';
+import { sayDay, sayTime } from './when.js?v=40';
+import { dayKey, dayStart, daysAgo } from './days.js?v=40';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=40';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 // Tasks shown in the Today card: two on a phone like the iPhone 17e, three on a taller one.

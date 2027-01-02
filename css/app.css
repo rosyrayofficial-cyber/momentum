@@ -388,7 +388,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 
 /* Tell Atlas: type, or tap the circle and talk. With words in the field the circle sends them. */
 .tell { position: relative; display: flex; align-items: center; gap: var(--s2); }
-.tell > .icon { position: absolute; left: var(--s4); bottom: calc((var(--tap) - 20px) / 2); width: 20px; height: 20px; color: var(--ink-soft); pointer-events: none; }
+.tell > .icon { position: absolute; z-index: 1; left: var(--s4); bottom: calc((var(--tap) - 20px) / 2); width: 20px; height: 20px; color: var(--ink-soft); pointer-events: none; }
 .home .tell > .icon { color: var(--on-sky-soft); }
 .tell input[type="text"] { flex: 1; min-width: 0; min-height: var(--tap); padding-block: var(--s2); padding-left: var(--s12); }
 .tell button { flex: none; width: var(--tap); min-height: var(--tap); padding: 0; border-color: var(--accent); border-radius: 50%; background: var(--accent); color: var(--white); }

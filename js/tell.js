@@ -1,17 +1,17 @@
 // The box under Home and Tasks: tell Atlas what needs doing by typing it, or tap the circle and
 // say it. Typed words are added right there, and Atlas answers in one short line.
 
-import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=39';
-import * as store from './store.js?v=39';
-import { aiState, talk } from './ai.js?v=39';
-import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=39';
-import { readTasks, sayDay, sayTime } from './when.js?v=39';
-import { restsUntilDue } from './core.js?v=39';
-import { pushState } from './push.js?v=39';
-import { offerReminders } from './reminders.js?v=39';
-import { openVoice } from './lazy.js?v=39';
-import { careBox, inCrisis } from './care.js?v=39';
-import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=39';
+import { $, announce, refresh, screenName, show, whenLeft } from './ui.js?v=40';
+import * as store from './store.js?v=40';
+import { aiState, talk } from './ai.js?v=40';
+import { answerFromList, asking, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=40';
+import { readTasks, sayDay, sayTime } from './when.js?v=40';
+import { restsUntilDue } from './core.js?v=40';
+import { pushState } from './push.js?v=40';
+import { offerReminders } from './reminders.js?v=40';
+import { openVoice } from './lazy.js?v=40';
+import { careBox, inCrisis } from './care.js?v=40';
+import { deletePending, dropUndo, offerUndo, renameUndo } from './undo.js?v=40';
 
 const WHERE = { 'tell-now': 'now', 'tell-tasks': 'tasks' };
 const FRESH = 60_000;           // Atlas's answer stays for a minute, or until you do something else
@@ -133,7 +133,7 @@ async function send(form, text) {
   let said = '';
   let undone = false;
   if (late) {
-    Promise.all([asked, import('./late.js?v=39')]).then(([answer, { upgrade }]) => {
+    Promise.all([asked, import('./late.js?v=40')]).then(([answer, { upgrade }]) => {
       if (danger(answer)) { care(where, text, added); return; }
       if (undone) return;                           // taken back: the late plan must not return any of it
       const next = upgrade(added, answer, text);

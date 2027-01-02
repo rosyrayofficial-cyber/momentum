@@ -1,16 +1,16 @@
 // Tasks: one row each, under Today, Later or No date. The circle ticks it off; the rest of the row
 // opens it, to change its name or day, pick it, set a time or delete it. Done shows what is finished.
 
-import { $, announce, badge, closeSheet, defineScreen, el, icon, needWords, openSheet, refresh, show } from './ui.js?v=39';
-import { finishedTasks, openFinished } from './week.js?v=39';
-import * as store from './store.js?v=39';
-import { finishTask } from './celebration.js?v=39';
-import { offerUndo } from './undo.js?v=39';
-import { isAdvice, reply } from './tell.js?v=39';
-import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=39';
-import { dayKey as dateValue } from './when.js?v=39';
-import { dayStart } from './days.js?v=39';
-import { shrink } from './steps.js?v=39';
+import { $, announce, badge, closeSheet, defineScreen, el, icon, needWords, openSheet, refresh, show } from './ui.js?v=40';
+import { finishedTasks, openFinished } from './week.js?v=40';
+import * as store from './store.js?v=40';
+import { finishTask } from './celebration.js?v=40';
+import { offerUndo } from './undo.js?v=40';
+import { isAdvice, reply } from './tell.js?v=40';
+import { dueLine, openReminders, openTimeSheet, reminderTime, remindersMissing } from './reminders.js?v=40';
+import { dayKey as dateValue } from './when.js?v=40';
+import { dayStart } from './days.js?v=40';
+import { shrink } from './steps.js?v=40';
 
 const GROUPS = ['Today', 'Later', 'No date'];
 let opened = {};

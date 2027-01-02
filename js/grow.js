@@ -2,7 +2,7 @@
 // The button's circle opens into the screen, the light or the ring flies out of it, and the words
 // follow. It arrives just after the first screen; until then screens simply change.
 
-import { $, screenName, useMover } from './ui.js?v=39';
+import { $, screenName, useMover } from './ui.js?v=40';
 
 const EASE = 'cubic-bezier(.32, .72, 0, 1)';
 let running = [];
