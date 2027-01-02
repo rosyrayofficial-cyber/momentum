@@ -9,3 +9,6 @@ a:hover, a:focus-visible { border-color: #ff6a26; }
 img { width: 100%; height: auto; border-radius: 8px; }
 b { font-size: 20px; font-weight: 900; margin-top: 6px; }
 span { color: #aaa59c; }
+h2 { font-size: 16px; margin: 34px 0 10px; color: #aaa59c; }
+.earlier { display: flex; gap: 10px; flex-wrap: wrap; }
+.earlier a { border-radius: 99px; padding: 8px 16px; border-width: 1px; }

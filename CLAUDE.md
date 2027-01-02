@@ -70,9 +70,14 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - **Colleagues, not orders** (1 January 2027): work with the owner like a colleague. Give your honest
   opinion, show rough versions early, and ask what they think while you keep working. They bring the
   taste; Claude builds.
-- **No generic AI look** (1 January 2027): the owner rejected circles, rounded cards and pill buttons
-  as looking like a template. Three new looks to choose from are in `preview/looks/`. Looking things
-  up, using a sub-agent and using free fonts are all welcome for design work.
+- **No generic AI look** (1 and 2 January 2027): the owner rejected the first design and then all three
+  new looks (poster, instrument, map) as still looking AI-made, the fonts most of all. Never use the
+  fonts Claude usually picks: Inter, Roboto, Arial, system fonts, Space Grotesk, IBM Plex, JetBrains
+  Mono, Fira Code, Bricolage Grotesque, Fraunces, Playfair Display, Satoshi, Clash Display, Newsreader,
+  Instrument Serif, DM Sans, Manrope, Outfit, Geist, Sora, Syne, Plus Jakarta Sans. Also avoid cream
+  paper with terracotta, monospace labels, tracked capitals and middle dots. Asked for instead: smooth,
+  like Revolut. That draft is `preview/looks/smooth/` (Onest); not yet approved. Looking things up,
+  using a sub-agent and using free fonts are all welcome for design work.
 - With every change, give the owner the app link: <https://rosyrayofficial-cyber.github.io/momentum/>.
 - Bugs and flaws found by review are parked in `docs/backlog.md` until the owner asks.
 

@@ -1,0 +1,472 @@
+// The app as it could look and move. Example tasks; nothing is saved or sent anywhere.
+import { TASKS, $, wait, clock, calm, unlock, tone } from '../common.js?v=2';
+
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+const ICONS = ['mail', 'web', 'mail', 'phone'];
+const tasks = TASKS.map((task, i) => ({ id: i, name: task.name, due: task.due, line: task.line, steps: task.steps, done: 0, icon: ICONS[i], hue: i }));
+let open = tasks.map((task) => task.id);               // what's left, next one first
+const finished = [];
+let small = false;
+let busy = false;
+let stepsWeek = 14;
+
+const byId = (id) => tasks.find((task) => task.id === id);
+const current = () => byId(open[0]);
+
+// Soft sounds, nothing mechanical.
+const chime = () => { tone(660, { length: 0.18, gain: 0.07 }); tone(990, { length: 0.3, gain: 0.06, delay: 0.07 }); };
+const bloom = () => [523, 659, 784, 1047].forEach((note, i) => tone(note, { length: 0.6, gain: 0.06, delay: i * 0.08 }));
+const soft = () => tone(420, { to: 520, length: 0.07, gain: 0.05 });
+
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const icon = (name) => {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#i-${name}`);
+  svg.append(use);
+  return svg;
+};
+
+// ---- Lists. Rows glide to their new places instead of jumping. ----
+function gauge(task) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 30 30');
+  svg.classList.add('gauge');
+  for (const name of ['', 'fill']) {
+    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ring.setAttribute('cx', 15);
+    ring.setAttribute('cy', 15);
+    ring.setAttribute('r', 12);
+    if (name) { ring.classList.add(name); ring.style.strokeDashoffset = 75.4 * (1 - task.done / task.steps.length); }
+    svg.append(ring);
+  }
+  return svg;
+}
+
+function row(task, isDone) {
+  const item = el('li');
+  item.dataset.key = task.id;
+  const button = el('button', 'row');
+  button.type = 'button';
+  const badge = el('span', `badge h${task.hue % 4}`);
+  badge.append(icon(task.icon));
+  const text = el('span', 'row-text');
+  const note = isDone ? 'Done today' : [task.due, `${task.steps.length - task.done} ${task.steps.length - task.done === 1 ? 'step' : 'steps'} left`].filter(Boolean).join(', ');
+  text.append(el('b', '', task.name), el('span', '', note));
+  button.append(badge, text);
+  if (isDone) { const tick = el('span', 'tick'); tick.append(icon('check')); button.append(tick); } else button.append(gauge(task));
+  button.addEventListener('click', () => { soft(); if (!isDone) openTask(task); });
+  item.append(button);
+  return item;
+}
+
+function fill(list, items, emptyText) {
+  const before = new Map([...list.children].map((node) => [node.dataset.key, node.getBoundingClientRect().top]));
+  list.replaceChildren(...items);
+  if (!items.length) list.append(el('li', 'empty', emptyText));
+  if (calm || !list.closest('.screen').classList.contains('on')) return;
+  for (const node of items) {
+    const old = before.get(node.dataset.key);
+    if (old === undefined) {
+      if (before.size) node.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE });
+      continue;
+    }
+    const move = old - node.getBoundingClientRect().top;
+    if (move) node.animate([{ transform: `translateY(${move}px)` }, { transform: 'none' }], { duration: 520, easing: EASE });
+  }
+}
+
+let showing = 'open';
+function lists() {
+  fill($('today'), open.slice(1, 4).map((id) => row(byId(id))), 'Nothing else today.');
+  const items = showing === 'open' ? open.map((id) => row(byId(id))) : finished.map((task) => row(task, true));
+  fill($('list'), items, showing === 'open' ? 'Nothing to do. Add what comes up.' : 'Nothing finished yet today.');
+  const older = [{ id: 90, name: 'Set up the sign-up page', icon: 'web', hue: 1 }, { id: 91, name: 'Talk to five students', icon: 'phone', hue: 2 }];
+  fill($('finished'), [...finished, ...older].map((task) => {
+    const node = row({ due: '', steps: [], done: 0, ...task }, true);
+    if (task.id >= 90) node.querySelector('.row-text span').textContent = 'Earlier this week';
+    return node;
+  }), '');
+}
+
+// ---- Home. ----
+function paint() {
+  const task = current();
+  if (!task) {
+    $('count').textContent = 'All done';
+    $('step').textContent = 'That’s today. Go enjoy it.';
+    $('bars').replaceChildren();
+    $('pill').hidden = true;
+    $('actions').hidden = true;
+    return;
+  }
+  $('actions').hidden = false;
+  $('pill').hidden = false;
+  $('count').textContent = `Step ${task.done + 1} of ${task.steps.length}`;
+  $('step').textContent = task.steps[task.done][small ? 1 : 0];
+  $('name').textContent = task.due ? `${task.name}, ${task.due.toLowerCase()}` : task.name;
+  const bars = $('bars');
+  if (bars.dataset.task !== String(task.id) || bars.children.length !== task.steps.length) {
+    bars.dataset.task = task.id;
+    bars.replaceChildren(...task.steps.map(() => el('i')));
+    void bars.offsetWidth;
+  }
+  [...bars.children].forEach((bar, i) => bar.classList.toggle('on', i < task.done));
+}
+
+// The words lift away and the next ones settle in.
+async function swapHero(change, gone) {
+  const box = $('swap');
+  if (!calm && !gone) await box.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-16px)', filter: 'blur(8px)' }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished;
+  change?.();
+  paint();
+  box.getAnimations().forEach((animation) => animation.cancel());
+  if (!calm) box.animate([{ opacity: 0, transform: 'translateY(22px)', filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, easing: EASE });
+}
+
+function ripple() {
+  if (calm) return;
+  const box = $('done').querySelector('span').getBoundingClientRect();
+  if (!box.width) return;
+  const ring = el('i', 'ripple');
+  Object.assign(ring.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+  document.body.append(ring);
+  ring.animate([{ transform: 'scale(1)', opacity: 0.8 }, { transform: 'scale(5)', opacity: 0 }], { duration: 700, easing: EASE }).finished.then(() => ring.remove());
+}
+
+async function done() {
+  const task = current();
+  if (!task || busy) return;
+  busy = true;
+  ripple();
+  task.done += 1;
+  small = false;
+  stepsWeek += 1;
+  if (task.done < task.steps.length) {
+    chime();
+    await swapHero();
+    lists();
+  } else {                                               // a whole task: a moment for it
+    bloom();
+    [...$('bars').children].forEach((bar) => bar.classList.add('on'));
+    await $('swap').animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)', filter: 'blur(8px)' }], { duration: calm ? 1 : 220, fill: 'forwards' }).finished;
+    $('tickmark').classList.add('show');
+    await wait(1100);
+    $('tickmark').classList.remove('show');
+    open.shift();
+    finished.unshift(task);
+    toast(`${task.name}: done`);
+    await swapHero(null, true);
+    lists();
+  }
+  weekly();
+  busy = false;
+}
+
+let toastTimer = null;
+function toast(words) {
+  $('toast').textContent = words;
+  $('toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200);
+}
+
+// ---- Screens and sheets. ----
+const ORDER = ['home', 'tasks', 'atlas', 'week'];
+function go(name) {
+  for (const screen of document.querySelectorAll('.screen')) screen.classList.toggle('on', screen.id === `s-${name}`);
+  for (const tab of document.querySelectorAll('.tabs button')) tab.toggleAttribute('aria-current', false);
+  document.querySelector(`.tabs button[data-go="${name}"]`).setAttribute('aria-current', 'page');
+  $('thumb').style.transform = `translateX(${ORDER.indexOf(name) * 100}%)`;
+  document.querySelector('meta[name="theme-color"]').content = name === 'home' ? '#1c0a05' : '#f2f2f5';
+  if (name === 'week') drawChart();
+  if (name === 'atlas') scrollChat();
+}
+
+let sheet = null;
+function openSheet(name) {
+  closeSheet();
+  sheet = $(`sheet-${name}`);
+  sheet.inert = false;
+  sheet.classList.add('on');
+  $('shade').classList.add('on');
+}
+function closeSheet() {
+  if (!sheet) return;
+  sheet.classList.remove('on');
+  sheet.inert = true;
+  sheet.style.transform = '';
+  $('shade').classList.remove('on');
+  document.activeElement?.blur();
+  sheet = null;
+}
+// Pull a sheet down to put it away.
+for (const node of document.querySelectorAll('.sheet')) {
+  let from = null;
+  node.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('button, input, blockquote') || node.scrollTop > 0) return;
+    from = event.clientY;
+    node.setPointerCapture(event.pointerId);
+    node.style.transition = 'none';
+  });
+  node.addEventListener('pointermove', (event) => { if (from !== null) node.style.transform = `translateY(${Math.max(0, event.clientY - from)}px)`; });
+  const release = (event) => {
+    if (from === null) return;
+    const pulled = event.clientY - from;
+    from = null;
+    node.style.transition = '';
+    node.style.transform = '';
+    if (pulled > 90) closeSheet();
+  };
+  node.addEventListener('pointerup', release);
+  node.addEventListener('pointercancel', release);
+}
+
+function taskSheet(task) {
+  $('task-name').textContent = task.name;
+  $('task-due').textContent = [task.due, `Step ${Math.min(task.done + 1, task.steps.length)} of ${task.steps.length}`].filter(Boolean).join('. ');
+  $('task-steps').replaceChildren(...task.steps.map(([words, tiny], i) => {
+    const item = el('li');
+    const button = el('button', i < task.done ? 'was' : i === task.done ? 'now' : '');
+    button.type = 'button';
+    const dot = el('i');
+    dot.append(icon('check'));
+    button.append(dot, el('span', '', i === task.done && small && task === current() ? tiny : words));
+    button.addEventListener('click', async () => {
+      if (i !== task.done || busy) return;
+      if (task !== current()) { open = [task.id, ...open.filter((id) => id !== task.id)]; small = false; }
+      paint();
+      closeSheet();
+      go('home');
+      await wait(250);
+      done();
+    });
+    item.append(button);
+    return item;
+  }));
+  $('smaller').textContent = small && task === current() ? 'Full step' : 'Make it smaller';
+}
+let shown = null;
+function openTask(task) { shown = task; taskSheet(task); openSheet('task'); }
+
+// ---- The timer. ----
+let left = 300;
+let running = null;
+function tickTimer() {
+  $('left').textContent = clock(left);
+  $('arc').style.strokeDashoffset = 741.4 * (1 - left / 300);
+}
+function run(on) {
+  clearInterval(running);
+  running = on ? setInterval(() => { left -= 1; tickTimer(); if (left <= 0) { run(false); bloom(); $('pause').textContent = 'Again'; } }, 1000) : null;
+  $('pause').textContent = on ? 'Pause' : 'Resume';
+}
+function startTimer() {
+  if (!current()) return;
+  closeSheet();
+  left = 300;
+  $('timer-step').textContent = current().steps[current().done][small ? 1 : 0];
+  tickTimer();
+  $('timer').hidden = false;
+  run(true);
+}
+function endTimer() { run(false); $('timer').hidden = true; }
+
+// ---- The chat: a scripted example. ----
+const scrollChat = () => { $('messages').scrollTop = $('messages').scrollHeight; };
+function say(who, words) {
+  const node = el('div', `msg ${who}`, words);
+  $('messages').append(node);
+  scrollChat();
+  return node;
+}
+function chips(list) {
+  $('chips').replaceChildren(...list.map(([words, then]) => {
+    const button = el('button', '', words);
+    button.type = 'button';
+    button.addEventListener('click', () => { soft(); chips([]); say('me', words); then(); });
+    return button;
+  }));
+}
+async function think(then) {
+  const dots = el('div', 'msg atlas typing');
+  dots.append(el('i'), el('i'), el('i'));
+  $('messages').append(dots);
+  scrollChat();
+  await wait(900);
+  dots.remove();
+  then();
+  scrollChat();
+}
+let asked = false;
+const grow = () => { const box = $('words'); box.style.height = 'auto'; box.style.height = `${box.scrollHeight}px`; };
+const questions = () => think(() => {
+  say('atlas', 'Three quick ones:\n1. Your biggest win since the last update?\n2. What’s next?\n3. What do you need?');
+  asked = true;
+  $('words').value = 'We shipped the first version. Next: 100 students using it. I need intros to two universities.';
+  grow();
+});
+function draft() {
+  think(() => {
+    const card = say('atlas', '');
+    card.classList.add('draft');
+    const copy = el('button', 'solid', 'Copy the draft');
+    copy.type = 'button';
+    const body = 'Hi [name],\n\nWe shipped the first version of our app.\n\nNext we’re working on getting 100 students using it.\n\nOne way you could help: an intro to two universities.\n\n[your name]';
+    copy.addEventListener('click', () => { navigator.clipboard?.writeText(body).catch(() => {}); toast('Copied'); chime(); });
+    card.append(el('b', '', 'Update: our first version is out'), document.createTextNode(body), copy);
+    chime();
+  });
+}
+function startChat() {
+  say('atlas', 'Your investor update is due tomorrow. Want a first draft?');
+  chips([['Yes, draft it', questions], ['What should I do first?', () => think(() => say('atlas', current() ? `${current().name}. Start here: ${current().steps[current().done][0].toLowerCase()}` : 'You’re done for today.'))]]);
+}
+$('composer').addEventListener('submit', (event) => {
+  event.preventDefault();
+  unlock();
+  const words = $('words').value.trim();
+  if (!words) return;
+  $('words').value = '';
+  grow();
+  chips([]);
+  say('me', words);
+  soft();
+  if (asked) { asked = false; draft(); } else think(() => say('atlas', 'In the real app I’d work on that with you. This preview only knows the investor update.'));
+});
+$('words').addEventListener('input', grow);
+
+// ---- The week. ----
+const DAYS = [2, 3, 1, 4, 3, 1];
+function curve(points) {
+  return points.reduce((path, [x, y], i) => {
+    if (!i) return `M${x},${y}`;
+    const [px, py] = points[i - 1];
+    const mid = (px + x) / 2;
+    return `${path} C${mid},${py} ${mid},${y} ${x},${y}`;
+  }, '');
+}
+function plot(svg, width, height, dots) {
+  const values = [...DAYS.slice(0, 5), DAYS[5] + (stepsWeek - 14)];
+  const top = Math.max(...values, 5);
+  const points = values.map((value, i) => [(i / (values.length - 1)) * width, height - 6 - (value / top) * (height - 14)]);
+  const line = curve(points);
+  const NS = 'http://www.w3.org/2000/svg';
+  const make = (name, attributes) => { const node = document.createElementNS(NS, name); for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v); return node; };
+  const id = `fade-${width}`;
+  const defs = make('defs', {});
+  const gradient = make('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+  gradient.append(make('stop', { offset: 0, 'stop-color': '#e4570f', 'stop-opacity': 0.28 }), make('stop', { offset: 1, 'stop-color': '#e4570f', 'stop-opacity': 0 }));
+  defs.append(gradient);
+  const stroke = make('path', { d: line });
+  svg.replaceChildren(defs, make('path', { class: 'area', d: `${line} L${width},${height} L0,${height} Z`, fill: `url(#${id})` }), stroke);
+  if (dots) { const [x, y] = points.at(-1); svg.append(make('circle', { cx: x, cy: y, r: 5 })); }
+  return stroke;
+}
+function weekly() {
+  $('weeksteps').textContent = stepsWeek;
+  $('weektotal').textContent = stepsWeek;
+  plot(document.querySelector('.spark'), 120, 52, false);
+  plot(document.querySelector('.chart'), 320, 130, true);
+}
+function drawChart() {                                   // the line draws itself when you arrive
+  const stroke = plot(document.querySelector('.chart'), 320, 130, true);
+  if (calm) return;
+  const length = stroke.getTotalLength();
+  stroke.animate([{ strokeDasharray: length, strokeDashoffset: length }, { strokeDasharray: length, strokeDashoffset: 0 }], { duration: 900, easing: EASE });
+}
+
+// ---- Wiring. ----
+document.addEventListener('pointerdown', unlock, { passive: true });
+for (const button of document.querySelectorAll('[data-go]')) button.addEventListener('click', () => { soft(); go(button.dataset.go); });
+for (const button of document.querySelectorAll('[data-sheet]')) {
+  button.addEventListener('click', () => {
+    soft();
+    const name = button.dataset.sheet;
+    if (name === 'task') openTask(current());
+    else if (name === 'help') { $('line').textContent = `“${current().line}”`; openSheet('help'); }
+    else openSheet(name);
+  });
+}
+$('shade').addEventListener('click', closeSheet);
+$('done').addEventListener('click', done);
+$('later').addEventListener('click', async () => {
+  if (busy || open.length < 2) { if (open.length < 2) toast('That’s the last one'); return; }
+  busy = true;
+  soft();
+  const task = current();
+  await swapHero(() => { open.push(open.shift()); small = false; });
+  lists();
+  toast(`${task.name} moved to later`);
+  busy = false;
+});
+$('focus').addEventListener('click', () => { soft(); startTimer(); });
+$('timer-close').addEventListener('click', endTimer);
+$('pause').addEventListener('click', () => { soft(); if (left <= 0) { left = 300; tickTimer(); run(true); } else run(!running); });
+$('timer-done').addEventListener('click', async () => { endTimer(); await wait(200); done(); });
+$('smaller').addEventListener('click', async () => {
+  soft();
+  if (shown !== current()) { open = [shown.id, ...open.filter((id) => id !== shown.id)]; small = false; }
+  small = !small;
+  closeSheet();
+  await swapHero();
+  lists();
+});
+$('task-focus').addEventListener('click', () => { if (shown !== current()) small = false; open = [shown.id, ...open.filter((id) => id !== shown.id)]; paint(); lists(); startTimer(); });
+$('copy').addEventListener('click', () => { navigator.clipboard?.writeText(current().line).catch(() => {}); toast('Copied'); closeSheet(); });
+$('ask').addEventListener('click', () => { closeSheet(); go('atlas'); });
+
+for (const button of document.querySelectorAll('[data-list]')) {
+  button.addEventListener('click', () => {
+    soft();
+    showing = button.dataset.list;
+    button.parentElement.classList.toggle('second', showing === 'done');
+    for (const other of button.parentElement.querySelectorAll('button')) other.setAttribute('aria-selected', String(other === button));
+    $('list').replaceChildren();
+    lists();
+  });
+}
+let when = 'now';
+for (const button of document.querySelectorAll('[data-when]')) {
+  button.addEventListener('click', () => {
+    soft();
+    when = button.dataset.when;
+    button.parentElement.classList.toggle('second', when === 'later');
+    for (const other of button.parentElement.querySelectorAll('button')) other.setAttribute('aria-selected', String(other === button));
+  });
+}
+$('add-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const name = $('title').value.trim();
+  if (!name || busy) return;
+  busy = true;
+  const example = name === 'Reply to the investor';
+  const task = { id: tasks.length, name, due: when === 'now' ? 'Due today' : '', line: 'Thanks, I’ll come back to you today.', done: 0, icon: 'mail', hue: tasks.length, steps: example ? [['Open the investor’s email.', 'Find the email.'], ['Write two lines back.', 'Write “Thanks”.']] : [['Open what you need for it.', 'Open one thing.'], ['Finish it.', 'Do two minutes of it.']] };
+  tasks.push(task);
+  $('title').value = '';
+  closeSheet();
+  await wait(220);
+  chime();
+  const onHome = $('s-home').classList.contains('on');
+  if (when === 'now') {
+    if (onHome) await swapHero(() => { open.unshift(task.id); small = false; });
+    else { open.unshift(task.id); paint(); }
+  } else {
+    open.push(task.id);
+    paint();
+  }
+  lists();
+  toast(when === 'now' ? 'Added. It’s up now.' : 'Added for later today');
+  busy = false;
+});
+
+$('streak').replaceChildren(...['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => el('i', i >= 2 && i <= 5 ? 'on' : '', day)));
+paint();
+lists();
+weekly();
+startChat();
