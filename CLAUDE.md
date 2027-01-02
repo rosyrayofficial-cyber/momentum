@@ -88,7 +88,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
   all brown to half and half before the owner picked the light one ("the white one still looks the
   best"). Talking and the timer are light and grow out of the button you tap; Home stays exactly as it
   is. In the real app since release 39 (2 January 2027); rules in `docs/DESIGN.md`. Later that day,
-  with a list on it, Home felt too full: since release 46 it shows less at once (same look).
+  with a list on it, Home felt too full: since release 46 it shows less at once (same look). Since
+  release 46 too, the owner asked for the bottom bar to be only its pill, the screen behind it.
 - **From Tiimo** (2 January 2027, the owner liked both): each step shows Atlas's guess ("about 2
   min"); the timer fits the step and its ring stays on Home. No full day view. The ring on Home (with
   pause) is in the real app, and since release 43 so are the guesses and the timer that fits them.

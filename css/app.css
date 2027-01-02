@@ -353,6 +353,7 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 
 /* The colour lives behind the next step and fades into the page. */
 .sky { position: absolute; left: 0; right: 0; top: 0; height: max(100%, 540px); z-index: -1; overflow: hidden; background: var(--sky); -webkit-mask-image: var(--sky-end); mask-image: var(--sky-end); }
+.sky::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--s12); background: var(--sky-top); }
 .sky i { position: absolute; opacity: .62; animation: drift 14s ease-in-out infinite alternate; }
 .sky i:first-child { width: 440px; height: 400px; right: -160px; top: -110px; background: var(--sky-warm); }
 .sky i:last-child { width: 420px; height: 440px; left: -200px; top: 110px; background: var(--sky-deep); animation-duration: 19s; animation-direction: alternate-reverse; }
@@ -622,7 +623,7 @@ summary::-webkit-details-marker { display: none; }
 .voice-top { display: flex; padding-top: var(--s3); }
 /* The light reaches the very top, behind Close, and fades in there instead of stopping at an edge. */
 .voice .voice-top { position: relative; z-index: 1; align-self: flex-start; }
-.voice .scroll { margin-top: calc(0px - var(--s12) - var(--s3)); padding-top: calc(var(--s12) + var(--s3)); }
+.voice .scroll, .help[data-view="talk"] .scroll { padding-top: var(--s4); }     /* starts under Close, so nothing slides behind it */
 .voice:not([data-mode="type"]) .scroll, .help[data-view="talk"] .scroll { -webkit-mask-image: var(--top-fade); mask-image: var(--top-fade); }
 .voice .display { margin-top: var(--s2); font-size: var(--type-28); font-weight: var(--bold); }
 .voice .lead { margin-top: var(--s3); }
@@ -676,7 +677,23 @@ summary::-webkit-details-marker { display: none; }
 
 /* ---------- The bottom bar ---------- */
 
-.tabs { display: flex; flex: none; justify-content: space-around; gap: var(--s2); margin: var(--s1) var(--s6) max(var(--s2), env(safe-area-inset-bottom)); padding: var(--s1); border: var(--hair) solid var(--line); border-radius: var(--radius-pill); background: var(--bar); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); box-shadow: var(--shadow); }
+/* The bar is only its pill: the screen runs on behind it. Each screen keeps room at its end so nothing stays hidden there. */
+.tabs { display: flex; position: fixed; z-index: 3; left: var(--s6); right: var(--s6); bottom: max(var(--s2), env(safe-area-inset-bottom)); max-width: calc(30rem - var(--s6) * 2); justify-content: space-around; gap: var(--s2); margin-inline: auto; padding: var(--s1); border: var(--hair) solid var(--line); border-radius: var(--radius-pill); background: var(--bar); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); box-shadow: var(--shadow); }
+:root { --tabs-room: 0px; }
+body:has(> .tabs:not([hidden])) { --tabs-room: calc(var(--tap) + var(--s6) + max(var(--s2), env(safe-area-inset-bottom))); }
+html.keyboard-open body:has(> .tabs) { --tabs-room: 0px; }
+/* Very large text: the bar grows too tall to float, so it takes its own place again. */
+.large-text .tabs { position: static; margin: var(--s1) var(--s6) max(var(--s2), env(safe-area-inset-bottom)); }
+html.large-text body:has(> .tabs) { --tabs-room: 0px; }
+.screen:is(.home, .tasks, .profile) > .home-body { padding-bottom: var(--tabs-room); scroll-padding-bottom: var(--tabs-room); }
+.screen:is(.home, .tasks, .profile) > .scroll { padding-bottom: calc(var(--s6) + var(--tabs-room)); scroll-padding-bottom: var(--tabs-room); }
+/* A word from Atlas or an offer of help under the list keeps the room in its place. */
+.screen:is(.home, .tasks):has(> .actions > .offer:not([hidden]), > .note:not(:empty)) > :is(.home-body, .scroll) { padding-bottom: 0; }
+.screen:is(.home, .tasks):has(> .actions > .offer:not([hidden]), > .note:not(:empty)) > .actions:has(> :not([hidden])) { padding-bottom: calc(var(--s2) + var(--tabs-room)); }
+.screen.home:not(:has(> .actions > :not([hidden]))) > .note:not(:empty) { margin-bottom: var(--tabs-room); }
+/* Undo floats just above the pill, over the screen, so no band comes back with it. */
+html:not(.large-text) .screen:is(.home, .tasks):not(:has(> .actions > .offer:not([hidden]), > .note:not(:empty))) > .actions:has(> .undo:not([hidden])) { position: absolute; z-index: 2; grid-area: auto; left: var(--s4); right: var(--s4); bottom: var(--tabs-room); padding: 0 0 var(--s2); }
+html:not(.large-text) .screen:is(.home, .tasks):not(:has(> .actions > .offer:not([hidden]), > .note:not(:empty))):has(> .actions > .undo:not([hidden])) > :is(.home-body, .scroll) { padding-bottom: calc(var(--tabs-room) + var(--s12) + var(--s8)); scroll-padding-bottom: calc(var(--tabs-room) + var(--s12) + var(--s8)); }
 .tabs button { flex: 1; flex-direction: column; gap: 0; padding: var(--s1) var(--s2); border-color: transparent; background: transparent; font-size: var(--type-tab); font-weight: var(--bold); color: var(--ink-soft); }
 .tabs button[aria-current] { background: var(--faint); color: var(--accent); }
 .keyboard-open .tabs { display: none; }

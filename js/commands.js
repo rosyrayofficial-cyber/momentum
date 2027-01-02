@@ -13,9 +13,9 @@ const THE = String.raw`(?:the\s+|my\s+|de\s+|het\s+|mijn\s+)?`;
 // Only with "one", "task" or "from my list": "remove old photos" is something to do.
 const REMOVE = new RegExp(String.raw`^(?:please\s+|can you\s+)?(?:delete|remove|drop|verwijder|wis)\s+${THE}(.+?)(?:\s+(?:one|task|taak)|\s+from (?:my |the )?list|\s+van (?:mijn |de )?lijst)[.\u0021?]*$`, 'i');
 // "Delete the Sam email": without those words it is one only if exactly one task fits.
-const DELETE = /^(?:please\s+|can you\s+)?(?:delete|drop|scrap|verwijder)\s+(?:the|my|that|de|het|mijn)\s+(.+?)[.\u0021?]*$/i;
+const DELETE = /^(?:please\s+|can you\s+)?(?:delete|remove|drop|scrap|verwijder)\s+(?:the|my|that|de|het|mijn)\s+(.+?)[.\u0021?]*$/i;
 const MOVE = new RegExp(String.raw`^(?:please\s+|can you\s+)?(?:move|push|shift|reschedule|verplaats|verzet)\s+${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:to|until|till|naar)\s+(.+?)[.\u0021?]*$`, 'i');
-const DONE = new RegExp(String.raw`^(?:(?:i(?:['’]m| am)\s+(?:all\s+)?)?(?:done|finished) with|i(?:['’]ve| have)?\s+(?:just\s+)?(?:finished|done)|klaar met)\s+${THE}(.+?)(?:\s+(?:one|task|taak))?[.\u0021]*$`, 'i');
+const DONE = new RegExp(String.raw`^(?:(?:i(?:['’]m| am)\s+(?:all\s+)?)?(?:done|finished) with|i(?:['’]ve| have)?\s+(?:just\s+|already\s+)?(?:finished|done|did|sent|paid|called|emailed)|klaar met)\s+${THE}(.+?)(?:\s+(?:one|task|taak))?[.\u0021]*$`, 'i');
 const MARK = new RegExp(String.raw`^(?:please\s+|can you\s+)?(?:(?:tick|check|cross) off\s+${THE}(.+?)(?:\s+(?:one|task|taak))?|mark\s+${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:as\s+)?(?:done|finished|complete[d]?))[.\u0021]*$`, 'i');
 const IS_DONE = new RegExp(String.raw`^${THE}(.+?)(?:\s+(?:one|task|taak))?\s+(?:is|are)\s+(?:all\s+)?(?:done|finished|sorted)[.\u0021]*$`, 'i');
 const EVERYTHING = /^(?:everything|it all|all(?: of (?:it|them))?|(?:all )?(?:of )?(?:my )?tasks|alles)$/i;
@@ -235,7 +235,7 @@ export function command(input, listed, shown = listed) {
     if (!found.length) return null;
     if (found.length > 1) return { line: which(found), keep: true };
     finishTask(found[0]);
-    return { line: `Done: ${found[0].title}.` };
+    return { line: `Done: ${found[0].title}.`, finished: true };
   }
   // Only for a task already on the list: "the report is due Friday" about a new one adds it.
   const due = DUE_SET.exec(text) ?? DUE_IS.exec(text);

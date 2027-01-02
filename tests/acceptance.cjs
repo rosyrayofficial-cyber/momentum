@@ -115,10 +115,14 @@ async function onTask(page, label) {
 // Your week, from wherever the phone is.
 async function openWeek(page) {
   if (await page.isVisible('#screen-week')) await page.tap('#week-back');
-  if (!(await page.isVisible('#screen-now'))) await openScreen(page, 'now');
+  if (!(await page.isVisible('#screen-settings'))) await openScreen(page, 'settings');
   await page.waitForTimeout(370);
-  await page.tap('#open-week');
+  await page.tap('#you-week');
 }
+// Back out of the week (to You, where it was opened) and on to Home.
+const closeWeek = async (page) => { await page.tap('#week-back'); await openScreen(page, 'now'); };
+// Up today is one row on Home until it is asked for.
+const openToday = async (page) => { if (await page.isVisible('#today .more')) await page.tap('#today .more'); };
 const text = async (page, selector) => (await page.locator(selector).innerText()).replace(/\s+/g, ' ').trim();
 const stored = (page, store) => page.evaluate((name) => new Promise((resolve) => {
   const open = indexedDB.open('momentum');
@@ -263,7 +267,10 @@ async function targets(page, where) {
     .map((n) => {
       const r = (n.closest('label') ?? n).getBoundingClientRect();
       const view = n.closest('.scroll')?.getBoundingClientRect();
-      return { id: n.id || n.innerText, l: r.left, t: Math.max(r.top, view?.top ?? 0), r: r.right, b: Math.min(r.bottom, view?.bottom ?? Infinity), full: r.height };
+      // The bar and Undo float over the screen: what is passing under them is out of sight.
+      const floor = n.closest('#tabs, .undo, dialog') ? Infinity
+        : Math.min(Infinity, ...[...document.querySelectorAll('#tabs, .undo')].filter((over) => over.checkVisibility()).map((over) => over.getBoundingClientRect().top - 8));
+      return { id: n.id || n.innerText, l: r.left, t: Math.max(r.top, view?.top ?? 0), r: r.right, b: Math.min(r.bottom, view?.bottom ?? Infinity, floor), full: r.height };
     })
     .filter((box) => box.b > box.t));
   for (const a of boxes) {
@@ -297,9 +304,9 @@ for (const [name, viewport] of [['small iPhone', { width: 375, height: 667 }], [
     await add(page, 'Write the report'); await add(page, 'Call the dentist');
     for (const id of ['#done-home', '#help-now', '#start', '#later']) await reach(id);
     await top('#tell-now button'); await targets(page, 'home');
-    // "Make it smaller" belongs to the step, so it sits between the step and the actions.
-    const [step, smaller, done] = await Promise.all(['#card-step', '#frozen', '#done-home'].map((id) => page.locator(id).boundingBox()));
-    assert.ok(smaller.y >= step.y + step.height && smaller.y + smaller.height < done.y, `Make it smaller is at ${smaller.y}`);
+    // "Make it smaller" is said softly, under the three actions, so the top stays calm.
+    const [smaller, done] = await Promise.all(['#frozen', '#done-home'].map((id) => page.locator(id).boundingBox()));
+    assert.ok(smaller.y >= done.y + done.height, `Make it smaller is at ${smaller.y}`);
     await openScreen(page, 'tasks'); await top('#tell-tasks-text'); await top('#tell-tasks button'); await targets(page, 'tasks');
     await openScreen(page, 'settings'); await targets(page, 'you');
     await openScreen(page, 'now'); await page.tap('#help-now'); await targets(page, 'help, signed out'); await page.tap('#help-close');
@@ -791,7 +798,7 @@ test('Your week: steps done, tasks finished and time on the timer, never a zero'
   assert.equal(await page.isVisible('#week-empty'), true);
   assert.equal(await page.isVisible('#chart'), false);
   assert.equal(await page.isVisible('#tabs'), false);
-  await page.tap('#week-back');
+  await closeWeek(page);
   await add(page, 'Write the report');
   await startTimer(page);
   await page.clock.fastForward(3 * MINUTE);
@@ -964,7 +971,9 @@ async function fits(page, where) {
     const buttons = all('button').filter((n) => n.checkVisibility()).map((n) => {
       const r = n.getBoundingClientRect();
       const views = [n.closest('.scroll'), n.closest('main')].filter((v) => v && getComputedStyle(v).overflowY !== 'visible').map((v) => v.getBoundingClientRect());
-      return [n.textContent.trim(), { left: r.left, right: r.right, top: Math.max(r.top, ...views.map((v) => v.top)), bottom: Math.min(r.bottom, ...views.map((v) => v.bottom)) }];
+      const under = [...document.querySelectorAll('#tabs, .undo')].filter((over) => over.checkVisibility() && getComputedStyle(over.closest('.actions') ?? over).position !== 'static');
+      const floor = n.closest('#tabs, .undo') ? Infinity : Math.min(Infinity, ...under.map((over) => over.getBoundingClientRect().top));
+      return [n.textContent.trim(), { left: r.left, right: r.right, top: Math.max(r.top, ...views.map((v) => v.top)), bottom: Math.min(r.bottom, floor, ...views.map((v) => v.bottom)) }];
     }).filter(([, box]) => box.bottom > box.top + 1);
     for (const [a, p] of buttons) for (const [b, q] of buttons) {
       if (a !== b && p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) out.push(`${a} overlaps ${b}`);
@@ -996,12 +1005,12 @@ test('Text at 200%: nothing overflows sideways or overlaps, and the main actions
   return page;
 });
 
-test('Reading order is Atlas’s line, step number, step, task, smaller, Done, Help, timer, then the box; every control has a name', async () => {
+test('Reading order is Atlas’s line, step number, step, task, Done, Help, timer, smaller, then the box; every control has a name', async () => {
   const page = await phone();
   await add(page, 'Write the report');
   const tree = await page.locator('#screen-now').ariaSnapshot();
-  const order = ['Got it. Start here.', 'Step 1 of 5', 'Open the document and type the title.', 'Write the report', 'button "Make it smaller"',
-    'button "Done"', 'button "Help me with this"', 'button "Start 5-minute timer"', 'textbox "Tell Atlas"', 'button "Talk to Atlas"'].map((part) => tree.indexOf(part));
+  const order = ['Got it. Start here.', 'Step 1 of 5', 'Open the document and type the title.', 'Write the report',
+    'button "Done"', 'button "Help me with this"', 'button "Start 5-minute timer"', 'button "Make it smaller"', 'textbox "Tell Atlas"', 'button "Talk to Atlas"'].map((part) => tree.indexOf(part));
   assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), tree);
   const nameless = await page.$$eval('button, input[type=text]', (nodes) => nodes
     .filter((n) => n.checkVisibility() && !(n.tagName === 'BUTTON' && n.textContent.trim()) && !n.ariaLabel && !n.labels?.length).map((n) => n.outerHTML));
@@ -1248,6 +1257,7 @@ const figuresIn = (page, box) => page.locator(`${box} > div:visible`).evaluateAl
 test('Home names the task and which step this is; the week card waits for a first step', async () => {
   const page = await phone();
   await add(page, 'Clean my room'); await add(page, 'Do the dishes');
+  await openToday(page);
   assert.equal(await page.isVisible('#home-week'), false, 'never a zero');
   assert.equal(await text(page, '#card-title'), 'Clean my room');
   assert.equal(await page.textContent('#card-count'), 'Step 1 of 5');
@@ -1272,7 +1282,7 @@ test('Your week counts time and finished tasks, not deleted ones, and still does
   await page.clock.fastForward(3 * MINUTE);
   await page.tap('#done-for-now');
   assert.deepEqual(await week(), ['3 min on the timer', '']);
-  await page.tap('#week-back');
+  await closeWeek(page);
   await openScreen(page, 'tasks');
   await page.getByRole('button', { name: 'Mark done: Do the dishes' }).tap();
   await page.tap('#celebrate [data-close]');
@@ -1445,7 +1455,7 @@ test('Your week keeps a log of finished tasks: newest first, with the day, the t
   const page = await phone({ clock: true });
   await openWeek(page);
   assert.equal(await page.isVisible('#log'), false, 'no empty log');
-  await page.tap('#week-back');
+  await closeWeek(page);
   await add(page, 'Clean my room'); await add(page, 'Do the dishes');
   await startTimer(page);
   await page.tap('#step-done');
@@ -1476,14 +1486,14 @@ test('A deleted task is not logged as finished, and Undo takes a finished one ou
   await onTask(page, 'Delete: Alpha');
   await openWeek(page);
   assert.equal(await page.isVisible('#log'), false, 'deleted is not finished');
-  await page.tap('#week-back');
+  await closeWeek(page);
   await page.clock.runFor(11_000);
   await openScreen(page, 'tasks');
   await page.getByRole('button', { name: 'Mark done: Beta' }).tap();
   await page.tap('#celebrate [data-close]');
   await openWeek(page);
   assert.deepEqual(await logged(page), [['Today', 'Beta']]);
-  await page.tap('#week-back');
+  await closeWeek(page);
   await openScreen(page, 'tasks');
   await page.tap('#tasks-undo button');
   await openWeek(page);
@@ -3559,6 +3569,8 @@ test('Up today on Home: what else is on, with its time and steps left; tick it o
   if (await page.isVisible('#sheet-reminders')) await page.tap('#sheet-reminders [data-close]');
   await add(page, 'Delta'); await add(page, 'Echo');
   const names = () => page.locator('#today .row-title').allInnerTexts();
+  assert.match(await text(page, '#today .more'), /^18:00 Gym \+3$/, 'folded: the next time, and how many more');
+  await openToday(page);
   assert.deepEqual(await names(), ['Gym', 'Beta', 'Delta'], 'not the one above, what has a time first, three at most');
   assert.match(await text(page, '#today .up-open >> nth=0'), /^Gym 18:00/);
   await page.getByRole('button', { name: 'Mark done: Beta' }).tap();
@@ -3582,17 +3594,21 @@ test('Home on an iPhone 17e with its notch and home bar: the step, the buttons a
   await page.evaluate(() => localStorage.setItem('momentum.days', JSON.stringify([1, 2].map((back) => { const d = new Date(Date.now() - back * 86_400_000); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }))));
   for (const title of ['Write the investor update for January', 'Ship the landing page', 'Reply to Sam about the internship', 'Email 5 leads']) await add(page, title);
   await page.reload();
-  // How far something reaches below the part of Home you can see.
-  const below = (selector) => page.$eval(selector, (node) => node.getBoundingClientRect().bottom - document.querySelector('#screen-now .home-body').getBoundingClientRect().bottom);
-  assert.equal(await page.isVisible('#streak'), true);
+  // How far something reaches below the part of Home you can see: down to the bar, or to Undo above it.
+  const below = (selector) => page.$eval(selector, (node) => node.getBoundingClientRect().bottom
+    - Math.min(...[...document.querySelectorAll('#tabs, #card-undo:not([hidden])')].map((over) => over.getBoundingClientRect().top)));
+  assert.equal(await page.isVisible('#streak'), false, 'it waits behind the folded row');
   for (const id of ['#card-step', '#card-for', '#screen-now .rounds', '#today']) assert.ok(await below(id) <= 0, `${id} at rest`);
-  await page.locator('#streak').scrollIntoViewIfNeeded();
+  await openToday(page);
+  assert.equal(await page.isVisible('#streak'), true);
+  await page.$eval('#streak', (node) => node.scrollIntoView({ block: 'nearest' }));
   assert.ok(await below('#streak') <= 1, 'the cards under it scroll into reach');
+  await page.tap('#today .fold');
   await page.$eval('#screen-now .home-body', (body) => { body.scrollTop = 0; });
   await page.tap('#done-home');
   await page.waitForSelector('#card-undo:not([hidden])');
   await page.waitForTimeout(600);
-  for (const id of ['#card-step', '#card-for', '#screen-now .rounds', '#today .up-next li']) assert.ok(await below(id) <= 0, `${id} after Done, with Undo showing`);
+  for (const id of ['#card-step', '#card-for', '#screen-now .rounds', '#today .more']) assert.ok(await below(id) <= 0, `${id} after Done, with Undo showing`);
   return page;
 });
 
@@ -3671,7 +3687,7 @@ test('A finished task keeps what Atlas wrote: read it, copy it, or say it isn’
   await page.tap('#log-list .log-row');
   assert.equal((await page.textContent('#finished-text')).trim(), DRAFT);
   await page.tap('#finished-open');
-  await page.tap('#week-back');
+  await closeWeek(page);
   assert.equal(await text(page, '#card-title'), 'Email Sam');
   return page;
 });
@@ -3797,6 +3813,76 @@ test('An address ending in ?talk opens Atlas already listening, for a Siri short
   assert.equal(await page.evaluate(() => location.search), '', 'reopening it later starts on Home');
   await page.tap('#voice-close');
   assert.equal(await page.isVisible('#screen-now'), true);
+  return page;
+});
+
+test('Home with a list is one folded row, which opens and shuts', async () => {
+  const page = await phone();
+  await add(page, 'Alpha'); await add(page, 'Beta'); await add(page, 'Gamma');
+  assert.equal(await text(page, '#today .more'), '2 more today');
+  assert.equal(await page.locator('#today .row-title').count(), 0);
+  await page.tap('#today .more');
+  assert.deepEqual(await page.locator('#today .row-title').allInnerTexts(), ['Beta', 'Gamma']);
+  await page.waitForTimeout(400);
+  await page.tap('#today .fold');
+  assert.equal(await page.locator('#today .row-title').count(), 0);
+  return page;
+});
+
+test('Said after the fact: “I did the email” ticks it, “remove the dentist” deletes it, a new thing is added', async () => {
+  const page = await phone();
+  await add(page, 'Write the report'); await add(page, 'Email Sam'); await add(page, 'Call the dentist');
+  await say(page, 'I did the email');
+  await page.waitForSelector('#celebrate[open]');
+  assert.equal(await text(page, '#celebrate-goal'), 'Email Sam');
+  await page.tap('#celebrate [data-close]');
+  await say(page, 'Remove the dentist');
+  await until(async () => (await keptTitles(page)).length === 2 || !(await page.isVisible('#card-undo[hidden]')));
+  await page.waitForFunction(() => document.querySelector('#atlas-line').textContent === 'Deleted Call the dentist.');
+  await say(page, 'Remove the old wallpaper');
+  await until(async () => (await keptTitles(page)).some((title) => /wallpaper/i.test(title)));
+  return page;
+});
+
+test('Talking: the X can be undone, and finishing by voice lands on Home', async () => {
+  const page = await signedInPhone(() => LIST);
+  await talkToAtlas(page);
+  await page.waitForTimeout(700);
+  await page.tap('#voice-stop');
+  await page.waitForSelector('#voice-list li');
+  await page.tap('#voice-list button[aria-label="Remove: Clean my room"]');
+  assert.deepEqual(await titles(page), ['Email Sam']);
+  assert.equal(await text(page, '#voice-line'), 'Removed Clean my room.');
+  await page.waitForTimeout(400);
+  await page.tap('#voice-undo button');
+  assert.deepEqual(await titles(page), ['Clean my room', 'Email Sam'], 'back where it was');
+  await page.tap('#voice-typed');
+  await page.waitForTimeout(400);
+  await page.fill('#voice-text', 'I sent the email');
+  await page.tap('#voice-form button[type=submit]');
+  await page.waitForSelector('#celebrate[open]');
+  await page.tap('#celebrate [data-close]');
+  assert.equal(await page.isVisible('#screen-now'), true);
+  assert.equal(await micsOpen(page), 0, 'nothing is left listening');
+  return page;
+});
+
+test('The bar is only its pill: the screen runs behind it, and the end of each list scrolls clear of it', async () => {
+  const page = await phone();
+  for (const title of ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta']) await add(page, title);
+  await page.reload();
+  for (const [screen, scroller] of [['now', '#screen-now .home-body'], ['tasks', '#screen-tasks .scroll'], ['settings', '#screen-settings .scroll']]) {
+    await openScreen(page, screen);
+    await page.waitForTimeout(370);
+    const { runs, clear } = await page.$eval(scroller, (node) => {
+      const pill = document.querySelector('#tabs').getBoundingClientRect();
+      node.scrollTop = node.scrollHeight;
+      const last = [...node.children].reverse().find((child) => child.checkVisibility());
+      return { runs: node.getBoundingClientRect().bottom - pill.bottom, clear: pill.top - last.getBoundingClientRect().bottom };
+    });
+    assert.ok(runs >= 0, `${screen}: the list stops ${-runs}px above the bottom of the bar`);
+    assert.ok(clear >= 0, `${screen}: its end is ${-clear}px under the bar`);
+  }
   return page;
 });
 
@@ -3969,6 +4055,7 @@ test('Today is about three things: then Atlas says so, and what is weeks away wa
   const page = await phone({ clock: true, locale: 'en-GB' });
   for (const title of ['Alpha', 'Beta', 'Gamma', 'Delta', 'Echo']) await add(page, title);
   await add(page, 'File taxes due 20 February');
+  await openToday(page);
   assert.ok(!(await page.locator('#today .row-title').allInnerTexts()).includes('File taxes'));
   for (const title of ['Beta', 'Gamma', 'Delta']) {
     await page.getByRole('button', { name: `Mark done: ${title}` }).tap();

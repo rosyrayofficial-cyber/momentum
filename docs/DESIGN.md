@@ -11,13 +11,15 @@ preview.
 - One look. No dark theme: the finished-task card is the only black block. The talking screen was
   black until 2 January 2027 and is light now.
 - **Dark orange is for the thing to do next.** Everything you can tap has a visible outline. The
-  bottom bar floats as a rounded pill.
-- **Home**, top to bottom: Your week, Tell Atlas and the microphone; a short line from Atlas; the
-  step number and the next step in large words, with one piece of bar per step; the task (opens it)
-  and Make it smaller; four round actions: Done, Help me, 5 min, Not now; Up today (up to three
-  other tasks, each with its time or steps left and a circle to tick it off); steps done this week
-  (from the first step on); days in a row (from two days). On an iPhone 17e everything down to Up
-  today shows without scrolling (a test checks this); the rest scrolls into view.
+  bottom bar floats as a rounded pill and is only the pill: the screen runs on behind it, and so does
+  Undo, which floats just above it (2 January 2027; with very large text the bar takes its own place).
+- **Home**, top to bottom: Tell Atlas and the microphone; a short line from Atlas; the step number and
+  the next step in large words, with one piece of bar per step; the task (opens it); three round
+  actions: Done, Help me, 5 min; Make it smaller and Not now as underlined words; one folded row for
+  the rest of today (the next time first, and how many more). Opening it shows up to three other
+  tasks, steps done this week and days in a row. On an iPhone 17e everything down to the folded row
+  shows without scrolling (a test checks this).
+- A screen's scrolling part fades over a finger's width only, never over what is being read.
 - **Tasks:** a To do / Done switch, one outlined card per task with its round badge. The task pop-up
   has no Save button: changes are kept when it closes.
 - **You:** the week at the top (opens Your week), then the settings.

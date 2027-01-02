@@ -96,7 +96,7 @@ export const asking = (text) => {
 
 // Words that might be about the list itself ("delete the Sam one", "what did I finish?") are tried
 // as a command first. Gives { line, keep } when it was one, and null when the words are a task.
-const COMMAND = /^(?:please |can you )?(?:delete|remove|drop|scrap|move|push|shift|reschedule|mark|tick off|check off|cross off|verwijder|wis|verplaats|verzet|done with|finished with|klaar met|i(?:['’]m| am) (?:all )?(?:done|finished) with|i(?:['’]ve| have)? (?:just )?(?:finished|done)|what (?:did|have) i|wat heb ik)\b/i;
+const COMMAND = /^(?:please |can you )?(?:delete|remove|drop|scrap|move|push|shift|reschedule|mark|tick off|check off|cross off|verwijder|wis|verplaats|verzet|done with|finished with|klaar met|i(?:['’]m| am) (?:all )?(?:done|finished) with|i(?:['’]ve| have)? (?:just |already )?(?:finished|done|did|sent|paid|called|emailed)|what (?:did|have) i|wat heb ik)\b/i;
 const SAID_DONE = /\b(?:is|are) (?:all )?(?:done|finished|sorted)[.\u0021]*$/i;
 const SAID_ALL = /\b(?:everything|all|alles|allemaal|rest)\b/i;
 const SAID_DUE = /\b(?:is|are) (?:now |actually )?(?:due\b|(?:for |on )?(?:today|tonight|tomorrow|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)[.\u0021]*$)|^(?:please |can you )?(?:make|set|change)\b.*\bdue\b/i;

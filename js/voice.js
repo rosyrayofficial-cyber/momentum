@@ -9,6 +9,7 @@ import { aiState, sayAloud, talk } from './ai.js?v=46';
 import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=46';
 import { startFocus } from './focus.js?v=46';
 import { openAccount } from './account.js?v=46';
+import { offerUndo } from './undo.js?v=46';
 import { sayTime } from './when.js?v=46';
 import { pushState } from './push.js?v=46';
 import { dueLine, openReminders, reminderLine } from './reminders.js?v=46';
@@ -21,6 +22,7 @@ let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
 let live = null;                  // the microphone, while it listens
 let made = [];                    // { task, again } added during this visit
+let gone = [];                    // { entry, at }: off the list, and back where it was if that is undone
 let lastReply = null;             // { text, audio }
 let mode = 'type';                // 'type' the form, 'talk' just the circle, 'list' what was made
 let state = 'rest';               // the circle: 'listening', 'thinking', 'speaking' or 'rest'
@@ -109,10 +111,11 @@ function card({ task, again, shown }) {
   remove.append(icon('i-close'));
   remove.setAttribute('aria-label', `Remove: ${task.title}`);
   remove.addEventListener('click', () => {
-    store.deleteTask(task);
-    store.purge(task.id);
-    made = made.filter((entry) => entry.task.id !== task.id);
-    item.remove();
+    const undo = store.deleteTask(task);
+    offerUndo('Deleted.', 10, undo, () => store.purge(task.id));
+    redraw();
+    lastReply = null;                         // what was said may name what is gone
+    $('voice-line').textContent = `Removed ${task.title}.`;
     announce(`Removed: ${task.title}`);
     if (!made.length) {
       hush();
@@ -139,10 +142,11 @@ async function obey(words) {
 function redraw() {
   const list = $('voice-list');
   const before = new Map([...list.children].map((item) => [item.dataset.id, item]));
-  made = made.flatMap((entry) => {
-    const task = store.findTask(entry.task.id);
-    return task?.status === 'open' ? [{ ...entry, task }] : [];
-  });
+  const open = (entry) => store.findTask(entry.task.id)?.status === 'open';
+  for (const { entry, at } of gone.filter((one) => open(one.entry)).reverse()) made.splice(at, 0, entry);
+  gone = gone.filter((one) => !open(one.entry));
+  gone.push(...made.flatMap((entry, at) => (open(entry) ? [] : [{ entry, at }])));
+  made = made.filter(open).map((entry) => ({ ...entry, task: store.findTask(entry.task.id) }));
   list.replaceChildren(...made.map((entry) => {
     const old = before.get(entry.task.id);
     const item = card(entry);
@@ -222,6 +226,7 @@ async function send(blob, mine) {
   if (mine !== turn) return;
   const done = heard && await obey(heard);
   if (mine !== turn) return;
+  if (done?.finished) { show('now', { moveFocus: false }); return; }       // the finish screen leads on to the next one
   if (done) {
     redraw();
     const voice = spoken() ? await sayAloud(done.line) : null;
@@ -324,6 +329,7 @@ async function typed(event) {
   if (!text) { needWords($('voice-text')); return; }
   if (inCrisis(text)) { showCare($('voice-form'), text); return; }      // never sent, never kept
   const done = await obey(text);
+  if (done?.finished) { hush(); show('now', { moveFocus: false }); return; }
   if (done) { hush(); redraw(); await answerOnly(done.line); return; }
   if (questionIn(text)) { hush(); take({ ask: questionIn(text) }, text); return; }
   hush();
@@ -345,6 +351,7 @@ export function openVoice(from) {
   cameFrom = from;
   setParent('voice', from);
   made = [];
+  gone = [];
   lastReply = null;
   mode = canTalk() ? 'talk' : 'type';
   state = 'rest';
@@ -363,6 +370,13 @@ export function setUpVoice() {
   defineScreen('voice', paint);
   whenLeft('voice', () => { hush(); allowSleep('talk'); });
   $('voice-close').addEventListener('click', () => show(cameFrom));
+  // After undo.js has put it back: the list takes it in again.
+  $('voice-undo').querySelector('button').addEventListener('click', () => {
+    const empty = !made.length;
+    redraw();
+    if (empty && made.length) view('list', 'Your list', 'Back on your list.');
+    else { $('voice-line').textContent = 'Back on your list.'; paint(); }
+  });
   $('voice-stop').addEventListener('click', () => { unlockVoice(); live?.finish(); });   // a tap, so the answer can be heard
   $('voice-again').addEventListener('click', () => {
     clearCare($('voice-form'));

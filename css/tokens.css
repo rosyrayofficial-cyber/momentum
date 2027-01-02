@@ -36,6 +36,7 @@
   --sky-warm: radial-gradient(closest-side, #FF7A2E, #FF7A2E00);
   --sky-deep: radial-gradient(closest-side, #8C1408, #8C140800);
   --sky-end: linear-gradient(180deg, var(--black) 88%, transparent);   /* a mask: the sky and its lights end softly */
+  --sky-top: linear-gradient(180deg, #1C0A05, #1C0A0500);              /* and start as dark as the strip under the clock */
   --on-sky: #FFFFFF;
   --on-sky-soft: #FFFFFFCC;
   --glass: #FFFFFF1F;
@@ -48,7 +49,7 @@
   --orb-fill: radial-gradient(closest-side, #FFDCC2 0, #FFB887 34%, #F6945A 62%, #E9783CD9 80%, #E9783C00);
   --violet: #5B36C4;
   --violet-wash: #EEE9FC;
-  --top-fade: linear-gradient(180deg, transparent 0, var(--black) 76px);   /* a mask: no hard edge where a screen's scrolling part starts */
+  --top-fade: linear-gradient(180deg, transparent 0, var(--black) var(--s4));   /* a mask: a short soft edge under Close, never over what you read */
   --halo: radial-gradient(closest-side, #FF9C6059 40%, #FF9C6000);
   --face: linear-gradient(160deg, #FF8A3D, #D94A06);
   --orb: min(58vw, 224px, 30vh);

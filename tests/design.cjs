@@ -60,7 +60,7 @@ test('Contrast: text 4.5 to 1, outlines, rings and icons 3 to 1 (11)', () => {
 test('Every spacing, type, weight, line height, radius and colour comes from the token file', () => {
   const off = [];
   const spacing = (value) => value
-    .replace(/var\(--(s\d+|keyboard)(, 0px)?\)|env\([\w-]+\)/g, '')
+    .replace(/var\(--(s\d+|keyboard|tabs-room)(, 0px)?\)|env\([\w-]+\)/g, '')     // tabs-room: the bar's height, itself made of these
     .replace(/\b(calc|max|min)\b|[()+,\s-]|\b(auto|0|0px)\b/g, '') === '';
   const rules = {
     'margin|padding|gap|row-gap|column-gap|margin-\\w+|padding-[\\w-]+': spacing,

@@ -181,7 +181,7 @@ const fold = (to) => {
   unfolded = to;
   paintToday();
   $('today').querySelector(to ? '.fold' : '.more').focus({ preventScroll: true });
-  if (to) $('today').scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });       // the list comes up to be read
+  if (to) $('today').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });       // the list comes up to be read
 };
 
 function paintToday() {
@@ -203,8 +203,10 @@ function paintToday() {
     faces.append(...others.slice(0, 3).map((task) => badge(task, true)));
     // A time still to come today is never out of sight.
     const at = clockToday(others[0]);
-    const words = at ? `${others[0].title} at ${at}` : `${others.length} more today`;
-    more.append(faces, el('span', 'words', words), icon('i-down'));
+    more.append(faces, el('span', 'words', at ? `${at} ${others[0].title}` : `${others.length} more today`));      // the time first: a long name is cut at its end
+    if (at && others.length > 1) more.append(el('span', 'tile-side', `+${others.length - 1}`));
+    if (at) more.setAttribute('aria-label', `${others.length} more today. ${others[0].title} at ${at}`);
+    more.append(icon('i-down'));
     more.addEventListener('click', () => fold(true));
     card.replaceChildren(more);
     return;
