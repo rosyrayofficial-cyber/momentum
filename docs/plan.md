@@ -262,7 +262,7 @@ small celebration after the day's last task. The small choices are Claude's:
 
 | Choice | Made |
 | --- | --- |
-| Which sound | Vibraphone, real recordings; three other sets to compare in `preview/sounds/` |
+| Which sound | Not settled. Vibraphone is in the app (found too flowery); calmer sets to compare in `preview/sounds/` |
 | Buzz | On unless switched off; on an iPhone only the light tick under the finger |
 | The daily reminder | 18:00, only if nothing was done that day; replaces the 15:00 two-day nudge |
 | Not scaring people off | No streak threats; after three with no answer, quiet until they're back |

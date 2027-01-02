@@ -21,28 +21,36 @@ button { font: inherit; font-size: var(--type-14); font-weight: var(--medium); m
 button:active, button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--white); }
 label { position: absolute; inset: 0; }
 label input { position: absolute; width: 1px; height: 1px; visibility: hidden; }
+.credits { font-size: var(--type-12, .75rem); }
+a { color: inherit; }
 </style>
 </head>
 <body>
 <main>
   <h1>Pick the sound</h1>
-  <p>Tap to listen, with your phone’s sound on. A, B and C are real instruments, recorded. D is a ready-made set. A is in the app now.</p>
+  <p>Tap to listen, with your phone’s sound on. A, B and C are new: shorter and plainer. The app only ever plays one sound for each moment. This page is just for choosing.</p>
   <div id="sets"></div>
   <section>
     <h2>Buzz test</h2>
     <p>Tap it a few times. Do you feel a tick?</p>
     <button id="tick" type="button">Tap me<label aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label></button>
   </section>
+  <p class="credits">A and today’s sounds: <a href="https://github.com/sgossner/VCSL">VCSL</a> recordings (CC0). B: <a href="https://github.com/KDE/ocean-sound-theme">Ocean sound theme</a> by Guilherme Marçal Silva (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>). C: <a href="https://github.com/aosp-mirror/platform_frameworks_base">Android</a>, The Android Open Source Project (<a href="LICENSE-android.txt">Apache 2.0</a>). B and C: silence trimmed, loudness changed, made mono.</p>
 </main>
 <script>
-const SETS = { A: ['vibes', 'Warm: vibraphone'], B: ['glock', 'Bright: glockenspiel'], C: ['marimba', 'Wood: marimba'], D: ['ready', 'Soft chimes'] };
+const SETS = [
+  ['calm-', 'A. The first one, calmed down'],
+  ['ocean-', 'B. Small and soft'],
+  ['android-', 'C. Clean, like a phone'],
+  ['../../public/sounds/', 'In the app today'],
+];
 const MOMENTS = { task_complete: 'A step', goal_complete: 'A task', day_complete: 'Your day' };
 let playing = null;
-for (const [letter, [set, name]] of Object.entries(SETS)) {
+for (const [start, name] of SETS) {
   const card = document.createElement('section');
   card.style.marginBottom = 'var(--s4)';
   const head = document.createElement('h2');
-  head.textContent = `${letter}. ${name}`;
+  head.textContent = name;
   const row = document.createElement('div');
   row.className = 'row';
   for (const [moment, words] of Object.entries(MOMENTS)) {
@@ -51,7 +59,7 @@ for (const [letter, [set, name]] of Object.entries(SETS)) {
     button.textContent = words;
     button.addEventListener('click', () => {
       playing?.pause();
-      playing = new Audio(`${set}-${moment}.mp3`);
+      playing = new Audio(`${start}${moment}.mp3`);
       playing.play();
     });
     row.append(button);

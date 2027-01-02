@@ -2,13 +2,13 @@
 """Builds the app's short sounds from real recordings, so nothing in them is synthesised.
 
 Instrument notes: Versilian Community Sample Library (VCSL), CC0, pinned to one commit.
-Ready-made chimes: SoundKit by Soundza, CC0.
-Each sound is one or a few recorded notes, trimmed, placed in time, faded and level-matched.
+To compare: KDE's Ocean sound theme (Guilherme Marçal Silva, CC BY-SA 4.0) and Android's own
+sounds (The Android Open Source Project, Apache 2.0).
+Each sound is one or a few recordings, trimmed, placed in time, faded and level-matched.
 
 Run: python3 tools/chimes.py   (needs ffmpeg; downloads the recordings the first time)
-The set named in APP goes into public/sounds/; every set goes into preview/sounds/ to compare.
+The set named in APP goes into public/sounds/; the calmer choices go into preview/sounds/.
 """
-import base64
 import os
 import re
 import subprocess
@@ -19,13 +19,10 @@ import urllib.request
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 CACHE = os.path.join(tempfile.gettempdir(), 'atlas-recordings')
 VCSL = 'https://raw.githubusercontent.com/sgossner/VCSL/7f9e4b50cf48d03092cbcb8091c77bc67cd81409/Idiophones/Struck%20Idiophones/'
-SOUNDKIT = 'https://raw.githubusercontent.com/soundza/soundkit/main/registry/soundza/sounds/'
 APP = 'vibes'
 
 NOTES = {
-    'vibes': lambda note: f'Vibraphone/Soft Mallets/Vibes_soft_{note}_v2_rr1_Main.wav',
-    'glock': lambda note: f'Glockenspiel/glock_medium_{note}_01.wav',
-    'marimba': lambda note: f'Marimba/Marimba_hit_Outrigger_{note}_med_01.wav',
+    'vibes': lambda note: f'Vibraphone/Soft Mallets/Vibes_soft_{note if "_" in note else note + "_v2_rr1"}_Main.wav',
 }
 
 # Each sound: (note, seconds after the start, how loud next to the others), then its length and peak.
@@ -38,28 +35,27 @@ TUNES = {
         'focus_start': ([('A4', 0, 1)], 1.1, -10),
         'focus_complete': ([('E5', 0, 1), ('C5', .28, .9), ('E5', .56, 1)], 2.4, -5),
     },
-    'glock': {
-        'task_complete': ([('C6', 0, 1)], .8, -12),
-        'milestone': ([('G5', 0, .8), ('C6', .1, 1)], 1.1, -11),
-        'goal_complete': ([('G5', 0, .85), ('C6', .1, 1)], 1.7, -8),
-        'day_complete': ([('C5', 0, .8), ('G5', .11, .8), ('C6', .22, .9), ('G6', .33, .8)], 2.8, -7),
-        'focus_start': ([('G5', 0, 1)], 1.0, -12),
-        'focus_complete': ([('C6', 0, 1), ('G5', .26, .9), ('C6', .52, 1)], 2.2, -8),
-    },
-    'marimba': {
-        'task_complete': ([('C6', 0, 1)], .6, -8),
-        'milestone': ([('G4', 0, .8), ('C6', .1, 1)], .9, -7),
-        'goal_complete': ([('C4', 0, .9), ('G4', .09, .9), ('C6', .18, 1)], 1.4, -4),
-        'day_complete': ([('C4', 0, .9), ('G4', .11, .9), ('C6', .22, .9), ('C4', .45, .8), ('C6', .45, 1)], 2.2, -3),
-        'focus_start': ([('G4', 0, 1)], .8, -9),
-        'focus_complete': ([('C6', 0, 1), ('G4', .24, .9), ('C6', .48, 1)], 1.8, -4),
-    },
 }
-READY = {                                   # used whole, only level-matched
-    'task_complete': ('confirm-ui-chime', -9), 'milestone': ('bright-notification-chime', -8),
-    'goal_complete': ('glockenspiel-success-chime', -5), 'day_complete': ('warm-piano-bell', -4),
-    'focus_start': ('glockenspiel-chime', -11), 'focus_complete': ('bright-bell-chime', -5),
+# Calmer choices to listen to (preview/sounds/), after "too happy, too flowery": short, one or two
+# soft notes, no little tunes. Only a step, a task and the day's last task; the rest follows a choice.
+# Quiet vibraphone: (file, seconds after the start, how loud), then length, how fast it dies, peak.
+CALM = {
+    'task_complete': ([('B3_v1_rr1', 0, 1)], .4, .11, -11),
+    'goal_complete': ([('E3_v1_rr2', 0, .9), ('B3_v1_rr1', .09, 1)], .75, .22, -8),
+    'day_complete': ([('A2_v1_rr1', 0, .9), ('E3_v1_rr2', .1, .9), ('B3_v1_rr1', .2, 1)], 1.4, .45, -6),
 }
+# System sounds made by sound designers, used as they are apart from loudness.
+OCEAN = 'https://raw.githubusercontent.com/KDE/ocean-sound-theme/7b5b3d1c2298770eb81d0abc13d0eb2fad064a75/ocean/stereo/'
+ANDROID = ('https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/'
+           '1cdfff555f4a21f71ccc978290e2e212e2f8b168/data/sounds/notifications/ogg/')
+WHOLE = {
+    'ocean': {'task_complete': (OCEAN + 'completion-success.oga', -6), 'goal_complete': (OCEAN + 'outcome-success.oga', -4),
+              'day_complete': (OCEAN + 'power-plug.oga', -5)},
+    'android': {'task_complete': (ANDROID + 'Gallium.ogg', -9), 'goal_complete': (ANDROID + 'Zirconium.ogg', -8),
+                'day_complete': (ANDROID + 'Argon.ogg', -6)},
+}
+# The recording starts with a moment of quiet: cut it, so the sound answers the tap at once.
+TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB,asetpts=N/SR/TB'
 
 
 def fetch(url, name):
@@ -83,14 +79,15 @@ def level(source, target, peak):
            '-b:a', '112k', '-map_metadata', '-1', '-fflags', '+bitexact', target)
 
 
-def play(instrument, notes, length, mixed):
+def play(instrument, notes, length, mixed, dies=None):
+    """Puts recorded notes in time. With `dies`, each one is softened and hushed after that long."""
     inputs, chains = [], []
     for i, (note, at, gain) in enumerate(notes):
         path = NOTES[instrument](note)
         inputs += ['-i', fetch(VCSL + urllib.parse.quote(path), os.path.basename(path))]
-        # The recording starts with a moment of quiet: cut it, so the sound answers the tap at once.
-        chains.append(f'[{i}]silenceremove=start_periods=1:start_threshold=-45dB,aformat=channel_layouts=mono,'
-                      f'volume={gain},adelay={int(at * 1000)}[n{i}]')
+        soft = f",lowpass=f=2800,asetnsamples=n=64,volume='exp(-t/{dies})':eval=frame" if dies else ''
+        trim = TRIM if dies else TRIM.split(',')[0]          # the hush counts time from the note's start
+        chains.append(f'[{i}]{trim},aformat=channel_layouts=mono{soft},volume={gain},adelay={int(at * 1000)}[n{i}]')
     join = ''.join(f'[n{i}]' for i in range(len(notes)))
     fade = min(length * .55, 1.2)
     chains.append(f'{join}amix=inputs={len(notes)}:duration=longest:normalize=0,atrim=0:{length},'
@@ -99,22 +96,22 @@ def play(instrument, notes, length, mixed):
 
 
 def main():
+    preview = os.path.join(ROOT, 'preview', 'sounds')
     with tempfile.TemporaryDirectory() as work:
         mixed = os.path.join(work, 'mixed.wav')
-        for instrument, sounds in TUNES.items():
-            for name, (notes, length, peak) in sounds.items():
-                play(instrument, notes, length, mixed)
-                level(mixed, os.path.join(ROOT, 'preview', 'sounds', f'{instrument}-{name}.mp3'), peak)
-                if instrument == APP:
-                    level(mixed, os.path.join(ROOT, 'public', 'sounds', f'{name}.mp3'), peak)
-        for name, (chime, peak) in READY.items():
-            code = open(fetch(f'{SOUNDKIT}{chime}.ts', f'{chime}.ts'), encoding='utf-8').read()
-            raw = os.path.join(work, 'ready.mp3')
-            with open(raw, 'wb') as out:
-                out.write(base64.b64decode(re.search(r'data:audio/[a-z0-9]+;base64,([A-Za-z0-9+/=]+)', code).group(1)))
-            level(raw, os.path.join(ROOT, 'preview', 'sounds', f'ready-{name}.mp3'), peak)
-            if APP == 'ready':
-                level(raw, os.path.join(ROOT, 'public', 'sounds', f'{name}.mp3'), peak)
+        for name, (notes, length, peak) in TUNES[APP].items():
+            play(APP, notes, length, mixed)
+            level(mixed, os.path.join(ROOT, 'public', 'sounds', f'{name}.mp3'), peak)
+        for name, (notes, length, dies, peak) in CALM.items():
+            play('vibes', notes, length, mixed, dies)
+            level(mixed, os.path.join(preview, f'calm-{name}.mp3'), peak)
+        for made_by, sounds in WHOLE.items():
+            for name, (url, peak) in sounds.items():
+                trimmed = os.path.join(work, 'trimmed.wav')
+                # Down to one channel here, by halves: left to itself ffmpeg can add up to 3 decibels.
+                ffmpeg('-i', fetch(url, f'{made_by}-{os.path.basename(url)}'),
+                       '-af', TRIM.replace('-45dB', '-55dB') + ',pan=mono|c0=0.5*c0+0.5*c1', trimmed)
+                level(trimmed, os.path.join(preview, f'{made_by}-{name}.mp3'), peak)
 
 
 if __name__ == '__main__':
