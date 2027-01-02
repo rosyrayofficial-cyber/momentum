@@ -177,14 +177,20 @@ function toast(words) {
 }
 
 // ---- Screens and sheets. ----
-const ORDER = ['home', 'tasks', 'atlas', 'week'];
+const ORDER = ['home', 'tasks', 'you'];
+let came = 'home';                                      // where the chat's back button returns to
 function go(name) {
   for (const screen of document.querySelectorAll('.screen')) screen.classList.toggle('on', screen.id === `s-${name}`);
-  for (const tab of document.querySelectorAll('.tabs button')) tab.toggleAttribute('aria-current', false);
-  document.querySelector(`.tabs button[data-go="${name}"]`).setAttribute('aria-current', 'page');
-  $('thumb').style.transform = `translateX(${ORDER.indexOf(name) * 100}%)`;
+  const at = ORDER.indexOf(name);                       // the chat has no tab: the bar steps aside
+  document.querySelector('.tabs').classList.toggle('away', at < 0);
+  if (at >= 0) {
+    came = name;
+    for (const tab of document.querySelectorAll('.tabs button')) tab.toggleAttribute('aria-current', false);
+    document.querySelector(`.tabs button[data-go="${name}"]`).setAttribute('aria-current', 'page');
+    $('thumb').style.transform = `translateX(${at * 100}%)`;
+  }
   document.querySelector('meta[name="theme-color"]').content = name === 'home' ? '#1c0a05' : '#f2f2f5';
-  if (name === 'week') drawChart();
+  if (name === 'you') drawChart();
   if (name === 'atlas') scrollChat();
 }
 
@@ -341,6 +347,82 @@ $('composer').addEventListener('submit', (event) => {
 });
 $('words').addEventListener('input', grow);
 
+// ---- Talking: a scripted example. The microphone is never opened. ----
+const SAID = 'Email the landlord today, and book the flight for Friday.';
+const ANSWERS = 'We shipped the first version. Next, 100 students using it. I need intros to two universities.';
+const HEARD = [
+  { name: 'Email the landlord', due: 'Due today', icon: 'mail', line: 'Hi, I have a quick question.', steps: [['Open a new email.', 'Open your mail.'], ['Write one line. Fix it later.', 'Write “Hi”.']] },
+  { name: 'Book the flight', due: 'Due Friday', icon: 'web', line: 'I need a flight on Friday.', steps: [['Search the flight.', 'Open a flight site.'], ['Pay and save the ticket.', 'Pick a time.']] },
+];
+let turn = 0;
+let got = false;
+let answering = false;
+
+const closeTalk = () => { turn += 1; $('talk').hidden = true; };
+
+async function talk() {
+  const mine = ++turn;
+  answering = asked && $('s-atlas').classList.contains('on');
+  got = false;
+  closeSheet();
+  $('talk').hidden = false;
+  $('talk').classList.remove('got');
+  $('heard').replaceChildren();
+  $('said').textContent = 'Listening';
+  $('talk-stop').textContent = 'Done talking';
+  await wait(800);
+  const words = (answering ? ANSWERS : SAID).split(' ');
+  for (let i = 0; i < words.length; i += 1) {
+    if (mine !== turn || got) return;
+    $('said').textContent = words.slice(0, i + 1).join(' ');
+    if (!calm) $('glow').style.transform = `scale(${1 + Math.random() * 0.14})`;
+    await wait(180);
+  }
+  await wait(900);
+  if (mine === turn && !got) heard();
+}
+
+function heard() {
+  got = true;
+  $('glow').style.transform = '';
+  if (answering) {                                       // inside the chat: send what was said
+    closeTalk();
+    asked = false;
+    $('words').value = '';
+    grow();
+    chips([]);
+    say('me', ANSWERS);
+    draft();
+    return;
+  }
+  $('talk').classList.add('got');
+  $('said').textContent = 'Got it. Two tasks.';
+  $('heard').replaceChildren(...HEARD.map((task, i) => {
+    const node = row({ ...task, id: `heard-${i}`, done: 0, hue: i + 2 }, false);
+    node.querySelector('button').disabled = true;
+    return node;
+  }));
+  $('talk-stop').textContent = 'Add both';
+  chime();
+}
+
+async function addHeard() {
+  closeTalk();
+  go('home');
+  await wait(260);
+  const added = HEARD.map((task) => {
+    const id = tasks.length;
+    tasks.push({ ...task, id, done: 0, hue: id });
+    return id;
+  });
+  const empty = !open.length;
+  open.splice(1, 0, ...added);
+  if (empty) await swapHero(null, true);
+  lists();
+  chime();
+  toast('Added 2 tasks');
+}
+
 // ---- The week. ----
 const DAYS = [2, 3, 1, 4, 3, 1];
 function curve(points) {
@@ -394,6 +476,10 @@ for (const button of document.querySelectorAll('[data-sheet]')) {
   });
 }
 $('shade').addEventListener('click', closeSheet);
+for (const button of document.querySelectorAll('[data-talk]')) button.addEventListener('click', () => { soft(); talk(); });
+$('talk-close').addEventListener('click', closeTalk);
+$('talk-stop').addEventListener('click', () => { if (got) addHeard(); else heard(); });
+$('back').addEventListener('click', () => { soft(); go(came); });
 $('done').addEventListener('click', done);
 $('later').addEventListener('click', async () => {
   if (busy || open.length < 2) { if (open.length < 2) toast('That’s the last one'); return; }
