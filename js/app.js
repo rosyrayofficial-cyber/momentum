@@ -1,6 +1,6 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=47';
+import { $, calm, closeSheet, dismissSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=47';
 import * as store from './store.js?v=47';
 import { setUpNow } from './now.js?v=47';
 import { setUpFinish } from './finish.js?v=47';
@@ -73,12 +73,21 @@ else if (loaded && introDue()) {
     () => show('now', { moveFocus: false }));
 } else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
-if (loaded) freshStart();
 
-// "Hey Siri, Atlas": a shortcut on the phone opens the address with ?talk, and Atlas is listening.
-if (new URLSearchParams(location.search).has('talk')) {
+// Atlas ready to talk. "Hey Siri, Atlas": a shortcut on the phone opens ?talk. A tap on his morning
+// note or nudge opens ?talk=<task>, and he says something about it. Never over a running timer or a
+// first visit.
+function talkNow(about) {
+  const screen = screenName();
+  if (screen === 'focus' || screen === 'intro') return;
+  dismissSheet();
+  openVoice(screen === 'tasks' || screen === 'settings' ? screen : 'now', about);
+}
+const talk = new URLSearchParams(location.search).get('talk');      // null: not asked for
+if (loaded && !talk) freshStart();                                   // his message is not to be covered
+if (talk !== null) {
   history.replaceState(history.state, '', location.pathname);
-  if (screenName() === 'now') openVoice('now');          // never over a running timer or a first visit
+  talkNow(loaded ? talk : '');          // tasks that haven't arrived yet are nothing to talk about
 }
 
 // A tapped reminder opens its task. It may still be on its way from the account.
@@ -94,7 +103,13 @@ function openWanted() {
   show('now');
 }
 openWanted();
+// With the app already open, sw.js passes the tap on. The microphone only starts once it can be seen.
 navigator.serviceWorker?.addEventListener('message', ({ data }) => {
+  if (data?.talk) {
+    if (document.visibilityState === 'visible') talkNow(data.talk);
+    else document.addEventListener('visibilitychange', () => talkNow(data.talk), { once: true });
+    return;
+  }
   if (!data?.task) return;
   wanted = data.task;
   openWanted();

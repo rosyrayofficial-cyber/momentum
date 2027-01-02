@@ -150,7 +150,7 @@ export function closeSheet() {
 }
 
 // The user closed the sheet (close button, swipe down, or back) without choosing anything.
-function dismissSheet() {
+export function dismissSheet() {
   const onDismiss = sheet?.onDismiss;
   closeSheet();
   onDismiss?.();

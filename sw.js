@@ -113,14 +113,15 @@ self.addEventListener('push', (event) => {
   }));
 });
 
-// A tap opens the app on that task.
+// A tap opens the app: on the task, or with Atlas ready to talk (?talk).
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url ?? './', location);
   event.waitUntil((async () => {
     const [page] = await self.clients.matchAll({ type: 'window' });
     if (!page) return self.clients.openWindow(url.href);
-    page.postMessage({ task: url.searchParams.get('task') });
+    const talk = url.searchParams.get('talk');
+    page.postMessage(talk ? { talk } : { task: url.searchParams.get('task') });
     return page.focus();
   })());
 });

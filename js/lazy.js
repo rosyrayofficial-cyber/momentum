@@ -68,5 +68,5 @@ export const unlockSound = () => sound?.unlockSound();
 export const signalStart = () => sound?.signalStart();
 export const signalEnd = () => sound?.signalEnd();
 
-export const openVoice = (from) => (voice ? voice.openVoice(from) : fetched.then(() => voice.openVoice(from)));
+export const openVoice = (...args) => (voice ? voice.openVoice(...args) : fetched.then(() => voice.openVoice(...args)));
 export const openHelp = (...args) => (help ? help.openHelp(...args) : fetched.then(() => help.openHelp(...args)));

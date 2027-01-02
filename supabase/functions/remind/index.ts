@@ -6,29 +6,55 @@ import { encrypt, vapid } from './webpush.ts';
 
 const APP = 'https://rosyrayofficial-cyber.github.io/momentum/';
 
-type Notice = { user_id: string; kind: 'at' | 'morning' | 'nudge' | 'timer' | 'monday'; ref: string; task_id: string; title: string; step: string | null };
+type Today = { title: string; at: string | null; must: boolean };
+type Notice = { user_id: string; kind: 'at' | 'morning' | 'nudge' | 'timer' | 'monday'; ref: string; task_id: string; title: string; step: string | null; today?: Today[] | null };
 type Phone = { endpoint: string; user_id: string; p256dh: string; auth: string; show_names: boolean };
 
 const short = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
+const lines = (...parts: (string | false)[]) => parts.filter(Boolean).join('\n');
 
-// The straight talker: what to do, and the first move. Without task names, nothing about the task.
+// Atlas writes like a chief of staff: what to do and the first move, very brief, never a word of
+// blame. Only templates: no AI writes these, and nothing is sent to one.
 const GOING_QUIET = 'Last one for now. I’ll be quiet until you’re back.';
+// With task names hidden from the lock screen, nothing about the task.
+const HIDDEN = {
+  at: 'Time. You asked me to remind you.',
+  morning: 'Morning. I’ve got your first step.',
+  nudge: 'Two minutes? I’ve got your first step.',
+  timer: 'Time’s up.',
+  monday: 'New week. I’ve got your first step.',
+};
+
+// A day is about three things: two more by name, after that only what has to happen today is counted.
+function alsoToday(rest: Today[]) {
+  const named = rest.slice(0, 2).map((task) => `${short(task.title, 40)}${task.at ? ` at ${task.at}` : ''}`);
+  const more = rest.slice(2).filter((task) => task.must).length;
+  return named.length ? `Also today: ${named.join(', ')}${more ? `, and ${more} more` : ''}.` : '';
+}
 
 export function words(notice: Notice, names: boolean) {
-  const last = notice.kind === 'nudge' && notice.ref.endsWith('|last');       // the third with no answer
+  const last = notice.ref.endsWith('|last') && GOING_QUIET;          // the third day with no answer
+  if (!names) return { title: 'Atlas', body: lines(HIDDEN[notice.kind], last) };
   const title = short(notice.title, 80);
   const step = notice.step && notice.step !== notice.title ? short(notice.step, 120) : '';
-  if (!names) {
-    const quiet = { at: 'Your reminder.', morning: 'Morning. Your first step is ready.', nudge: 'One thing is still open.',
-      timer: 'Time’s up.', monday: 'New week. Your first step is ready.' };
-    return { title: 'Atlas', body: last ? GOING_QUIET : quiet[notice.kind] };
+  if (notice.kind === 'morning') {
+    const [first, ...rest] = notice.today ?? [];
+    const start = [first?.at && `At ${first.at}.`, step && `Start: ${step}`].filter(Boolean).join(' ');
+    return { title: `Morning. First: ${title}`, body: lines(start, alsoToday(rest), last) || 'Tap to talk to me.' };
   }
-  if (notice.kind === 'morning') return { title: `Morning. First: ${title}`, body: step || 'Open Atlas to start.' };
-  if (notice.kind === 'monday') return { title: `New week. First: ${title}`, body: step || 'Open Atlas to start.' };
+  if (notice.kind === 'monday') return { title: `New week. First: ${title}`, body: step ? `Start: ${step}` : 'Tap to talk to me.' };
   if (notice.kind === 'timer') return { title: 'Time’s up', body: `${step ? `${step} ` : ''}Done, or a few more minutes?` };
-  if (notice.kind === 'nudge') return { title: `Still open: ${title}`, body: last ? GOING_QUIET : step ? `Two minutes is a start: ${step}` : 'Two minutes is a start.' };
-  return { title, body: step ? `Start: ${step}` : 'Now.' };
+  if (notice.kind === 'nudge') return { title: `Still open: ${title}`, body: lines(step ? `Two minutes. Start: ${step}` : 'Two minutes is a start.', last) };
+  return { title, body: step ? `Time. Start: ${step}` : 'Time. You asked me to remind you.' };
 }
+
+// His morning note and nudges open him ready to talk; a reminder and the timer open their task.
+const TALKS = ['morning', 'nudge', 'monday'];
+// The "declarative" shape: newer iPhones show it themselves, older ones leave it to sw.js.
+export const message = (notice: Notice, names: boolean) => ({
+  web_push: 8030,
+  notification: { ...words(notice, names), navigate: `${APP}?${TALKS.includes(notice.kind) ? 'talk' : 'task'}=${notice.task_id}` },
+});
 
 export async function handle(request: Request): Promise<Response> {
   const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -68,9 +94,6 @@ export async function handle(request: Request): Promise<Response> {
     let delivered = false;
     let retry = false;
     for (const phone of phones.filter((entry) => entry.user_id === notice.user_id)) {
-      const { title, body } = words(notice, phone.show_names);
-      // The "declarative" shape: newer iPhones show it themselves, older ones leave it to sw.js.
-      const message = { web_push: 8030, notification: { title, body, navigate: `${APP}?task=${notice.task_id}` } };
       let status = 0;
       let reason: string | undefined;
       try {
@@ -84,7 +107,7 @@ export async function handle(request: Request): Promise<Response> {
             ttl: '3600',
             urgency: 'high',
           },
-          body: await encrypt(new TextEncoder().encode(JSON.stringify(message)), phone.p256dh, phone.auth),
+          body: await encrypt(new TextEncoder().encode(JSON.stringify(message(notice, phone.show_names))), phone.p256dh, phone.auth),
         });
         status = sent.status;
         if (!sent.ok) reason = (await sent.text()).slice(0, 100);          // the push service's own word for it

@@ -12,9 +12,10 @@ import { openAccount } from './account.js?v=47';
 import { offerUndo } from './undo.js?v=47';
 import { sayTime } from './when.js?v=47';
 import { pushState } from './push.js?v=47';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=47';
+import { dueLine, openReminders, reminderTime, saidTime } from './reminders.js?v=47';
 import { clearCare, inCrisis, showCare } from './care.js?v=47';
 import { quiet, say, speak, unlockVoice } from './sound.js?v=47';
+import { translated } from './words.js?v=47';
 import { base64, canRecord, listen } from './listen.js?v=47';
 import { allowSleep, keepAwake } from './wakelock.js?v=47';
 
@@ -26,6 +27,7 @@ let gone = [];                    // { entry, at }: off the list, and back where
 let lastReply = null;             // { text, audio }
 let mode = 'type';                // 'type' the form, 'talk' just the circle, 'list' what was made
 let state = 'rest';               // the circle: 'listening', 'thinking', 'speaking' or 'rest'
+let briefing = null;              // [heading, line] Atlas opens with when a message of his was tapped
 
 // Talking needs the AI, so it needs an account and a connection.
 const canTalk = () => aiState() === 'ready' && canRecord() && navigator.onLine;
@@ -76,7 +78,7 @@ function paint() {
   $('voice-replay').hidden = !(list && state === 'rest' && lastReply);
   $('voice-signin').hidden = !(mode === 'type' && aiState() === 'signed_out');
   // A time was set on a phone that won't get a message for it: one tap puts that right.
-  $('voice-remind').hidden = !(list && state === 'rest' && !['on', 'none'].includes(pushState()) && made.some(({ task }) => reminderLine(task)));
+  $('voice-remind').hidden = !(list && state === 'rest' && !['on', 'none'].includes(pushState()) && made.some(({ task }) => reminderTime(task)));
 }
 
 function view(nextMode, heading, line, nextState = 'rest') {
@@ -100,10 +102,10 @@ function card({ task, again, shown }) {
   const due = dueLine(task);
   if (due) words.append(el('p', 'row-due', due));
   const step = store.stepOf(task);
-  item.dataset.words = [task.title, due, step, reminderLine(task)].join('\n');     // what it says, whatever the language
+  item.dataset.words = [task.title, due, step, reminderTime(task)].join('\n');     // what it says, whatever the language
   if (again) words.append(el('p', 'row-step', 'Already on your list.'));
   else if (step !== task.title) words.append(el('p', 'row-step', `First: ${step}`));
-  const reminder = reminderLine(task);
+  const reminder = reminderTime(task);
   if (reminder) words.append(el('p', 'row-step', reminder));
   item.append(badge(task), words);
   if (again || shown) return item;           // it was there before: nothing here deletes it
@@ -161,7 +163,7 @@ function redraw() {
 }
 
 function toType(line) {
-  view('type', made.length ? 'Anything else?' : 'What needs doing?', line
+  view('type', briefing?.[0] ?? (made.length ? 'Anything else?' : 'What needs doing?'), line ?? briefing?.[1]
     ?? (canTalk() ? 'Say it or type it. I’ll list it.' : 'Type it, or use your keyboard’s microphone. I’ll list it.'));
   announce($('voice-line').textContent);
 }
@@ -179,7 +181,7 @@ function rest(why) {
   if (made.length) {
     if (TROUBLE[why]) $('voice-line').textContent = TROUBLE[why];
     circle('rest');
-  } else if (why === 'quiet') view('talk', 'Ready', 'Didn’t hear you. Try again, or type it.');
+  } else if (why === 'quiet') view('talk', ...(briefing ?? ['Ready', 'Didn’t hear you. Try again, or type it.']));
   else toType(TROUBLE[why]);
 }
 
@@ -188,7 +190,7 @@ function startTurn() {
   const mine = turn;
   unlockVoice();                  // inside the tap, so the answer may be played later
   if (made.length) view('list', 'Your list', lastReply?.text ?? 'What else?', 'listening');
-  else view('talk', 'Go', 'Say what needs doing.', 'listening');
+  else view('talk', ...(briefing ?? ['Go', 'Say what needs doing.']), 'listening');
   $('voice-stop').disabled = true;
   live = listen({
     onReady: () => { $('voice-stop').disabled = false; },
@@ -211,6 +213,7 @@ function waiting() {
 }
 
 async function send(blob, mine) {
+  briefing = null;                // they have answered
   waiting();
   const answer = await talk({ audio: await base64(blob), type: blob.type.split(';')[0], speak: spoken() });
   const heard = answer.text ?? '';
@@ -304,7 +307,7 @@ async function take({ care, ask, tasks = [], reply, audio, limit, failed }, hear
   $('voice-text').value = '';
   const timed = added.find((entry) => entry.at);
   const said = reply || `${summary(made.length, made[0].task.title)}${missed({ limit, failed })}`;
-  lastReply = { text: !reply && timed ? `${said} Reminder ${sayTime(timed.at)}.` : said, audio };
+  lastReply = { text: !reply && timed ? `${said} ${saidTime(timed.at)}` : said, audio };
   view('list', 'Your list', lastReply.text);
   announce(lastReply.text);
   $('screen-voice').querySelector('.scroll').scrollTop = 0;
@@ -326,6 +329,7 @@ async function hear() {
 
 async function typed(event) {
   event.preventDefault();
+  briefing = null;
   const text = $('voice-text').value.trim();
   if (!text) { needWords($('voice-text')); return; }
   if (inCrisis(text)) { showCare($('voice-form'), text); return; }      // never sent, never kept
@@ -348,7 +352,33 @@ async function typed(event) {
 
 // ---------- The screen ----------
 
-export function openVoice(from) {
+const stop = (words) => (/[.?…\u0021]$/.test(words) ? words : `${words}.`);
+const withTime = (task) => (Date.parse(task.remind_at) > Date.now()
+  ? `${task.title} at ${new Date(task.remind_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : task.title);
+
+// What Atlas says when his message is tapped: the task it was about, or else the one that is first
+// now, its next step, and the next time today. Only what is on the list; null keeps the usual words.
+function brief(id) {
+  const named = store.findTask(id);
+  const task = [named, store.currentTask()].find((each) => each?.status === 'open' && store.forToday(each));
+  const over = named?.status === 'done' && named.title;
+  if (!task) return over ? ['That one’s done.', 'Tell me what’s next.'] : null;
+  const step = store.stepOf(task);
+  const [later] = store.openTasks()
+    .filter((other) => other.id !== task.id && store.forToday(other) && Date.parse(other.remind_at) > Date.now())
+    .sort((a, b) => Date.parse(a.remind_at) - Date.parse(b.remind_at));
+  const line = [stop(`${over ? 'Next: ' : ''}${withTime(task)}`), step !== task.title && stop(step), later && `Also today: ${stop(withTime(later))}`];
+  // Sentence by sentence: the task's own name in the middle stays as the person wrote it.
+  return [over ? 'That one’s done.' : 'Today.', line.filter(Boolean).map(translated).join(' ')];
+}
+
+export function openVoice(from, about) {
+  if (screenName() === 'voice') {
+    // Tapped again while already here: a list, a turn or typed words are left as they are.
+    if (made.length || state !== 'rest' || $('voice-text').value.trim()) return;
+    from = cameFrom;
+  }
+  briefing = about ? brief(about) : null;
   cameFrom = from;
   setParent('voice', from);
   made = [];
@@ -365,6 +395,7 @@ export function openVoice(from) {
     toType();
     $('voice-text').focus({ preventScroll: true });       // inside the tap, so the keyboard opens
   }
+  if (briefing) announce(briefing.join(' '));
 }
 
 export function setUpVoice() {
@@ -407,6 +438,6 @@ export function setUpVoice() {
     if (document.visibilityState !== 'hidden' || screenName() !== 'voice' || (state !== 'listening' && state !== 'speaking')) return;
     hush();
     if (made.length) circle('rest');
-    else view('talk', 'Ready', 'Talk again, or type it.');
+    else view('talk', ...(briefing ?? ['Ready', 'Talk again, or type it.']));
   });
 }

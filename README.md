@@ -16,9 +16,11 @@ A phone helper that gets things done with you. Tell it what needs doing, and it 
 - **You:** reminders, timer length, sounds, days in a row, sign-in and your data.
 
 **Reminders:** say "call mum at 5" (or "herinner me morgen om 9"), or tap a task and use **Remind me**.
-On an iPhone they need the Home Screen app, an account, and **Turn on reminders**. A morning message
-is optional. At 18:00, if nothing was started, ticked or finished that day, one message names what is
-still open; after three with no answer it stays quiet until you're back.
+On an iPhone they need the Home Screen app, an account, and **Turn on reminders**. Where they can't
+arrive, the task says **Noted for**, not **Reminder**. A morning note with today's tasks and the first
+small step is optional. At 18:00, if nothing was started, ticked or finished that day, one message gives
+that step. Tapping either opens Atlas ready to talk. After three days with no answer both stop until
+you're back. The messages are fixed sentences filled in from your list; no AI writes them.
 
 Talking, help with a task and the AI's lists need sign-in and a connection. Without them, type.
 

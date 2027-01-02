@@ -1057,6 +1057,183 @@ test('Reminders: at six, one message about what is still open when nothing was d
   }
 });
 
+// One person with a phone, for the messages below. Their bodies never wait, so no other test runs meanwhile.
+function secretary(name) {
+  const id = psql(`insert into auth.users (email) values (${quote(`${name}@test.dev`)}) returning id`);
+  const as = (sql) => psql(`set role authenticated; set request.jwt.claims = '{"sub":"${id}"}'; ${sql}`);
+  const server = (sql) => psql(`set role service_role; ${sql}`);
+  const morning = psql(`select to_char(now() at time zone 'Europe/Amsterdam' - interval '1 minute', 'HH24:MI')`);
+  return {
+    id, server, morning,
+    save: ({ at = `'${morning}'`, nudge = false, monday = true } = {}) =>
+      as(`select public.save_push('https://web.push.apple.com/${name}', 'k', 'a', true, 'Europe/Amsterdam', ${at}, ${nudge}, false, ${monday})`),
+    add: (title, { ago = '5 days', ...more } = {}) => {
+      const row = { queue_at: '1', ...more };
+      psql(`insert into public.tasks (id, user_id, title, status, created_at, updated_at, ${Object.keys(row).join(', ')})
+        values (gen_random_uuid(), '${id}', '${title}', 'open', now() - interval '${ago}', now() - interval '${ago}', ${Object.values(row).join(', ')})`);
+    },
+    claimed: () => server(`select string_agg(kind || ' ' || title || case when ref like '%|last' then ' (last)' else '' end, ', ' order by kind)
+      from public.claim_notices() where user_id = '${id}'`),
+    nextDay: () => psql(`update public.notices set sent_at = sent_at - interval '1 day', ref = ref || '-' || gen_random_uuid() where user_id = '${id}'`),
+    gone: () => psql(`delete from auth.users where id = '${id}'`),
+  };
+}
+const claimFunction = () => fs.readFileSync(path.join(__dirname, '..', 'supabase', 'schema.sql'), 'utf8')
+  .match(/create or replace function public\.claim_notices\(\)[\s\S]*?\n\$\$;/)[0];
+// Later today where the phone is, but not yet due.
+const TONIGHT = `(date_trunc('day', now() at time zone 'Europe/Amsterdam') + interval '23 hours 59 minutes') at time zone 'Europe/Amsterdam'`;
+
+test('Reminders: the morning note carries today’s tasks, and the first one’s next step that isn’t ticked', () => {
+  const gil = secretary('rem-gil');
+  try {
+    gil.save();
+    gil.add('Report', { priority: '1', first_step: `'Open it.'`,
+      substeps: `'[{"text":"Open it.","done":true},{"text":"Write the problem.","done":false}]'` });
+    gil.add('Old note', {});
+    gil.add('Rent', { deadline: 'now()' });
+    gil.add('Gym', { remind_at: TONIGHT, first_step: `'Pack your shoes.'` });
+    gil.add('Someday', { deadline: `now() + interval '30 days'` });
+    gil.add('Next week', { remind_at: `now() + interval '5 days'` });
+    const note = () => gil.server(`select title || ' / ' || coalesce(step, '') || ' / ' || (select string_agg(
+        (x ->> 'title') || coalesce(' ' || (x ->> 'at'), '') || case when (x ->> 'must')::boolean then '!' else '' end, ', ' order by n)
+        from jsonb_array_elements(today) with ordinality as a(x, n))
+      from public.claim_notices() where user_id = '${gil.id}' and kind = 'morning'`);
+    assert.equal(note(), 'Report / Write the problem. / Report!, Gym 23:59!, Rent!, Old note');
+    assert.equal(note(), '', 'once a day');
+    psql(`update public.tasks set status = 'done' where user_id = '${gil.id}' and title <> 'Gym'`);
+    gil.server(`delete from public.notices where user_id = '${gil.id}'`);
+    assert.equal(note(), 'Gym / Pack your shoes. / Gym 23:59!', 'only a timed thing today: still a note');
+    psql(`update public.tasks set status = 'done' where user_id = '${gil.id}'`);
+    gil.server(`delete from public.notices where user_id = '${gil.id}'`);
+    assert.equal(note(), '', 'nothing on, nothing said');
+    // Every message names the step the app would show.
+    gil.add('Deck', { remind_at: `now() - interval '1 minute'`, first_step: `'Open it.'`,
+      substeps: `'[{"text":"Open it.","done":true},{"text":"Title the slide.","done":false}]'` });
+    assert.equal(gil.server(`select kind || ' ' || step from public.claim_notices() where user_id = '${gil.id}' and kind = 'at'`), 'at Title the slide.');
+  } finally {
+    gil.gone();
+  }
+});
+
+test('Reminders: ignored three days, the morning note and the nudge both stop; a reminder they set still comes', () => {
+  const hal = secretary('rem-hal');
+  const real = claimFunction();
+  psql(real.replace('extract(hour from p.local) = 18', 'true'));       // always six
+  try {
+    // The morning note alone: the third says it is the last.
+    hal.save();
+    hal.add('Pitch');
+    assert.equal(hal.claimed(), 'morning Pitch');
+    hal.nextDay();
+    assert.equal(hal.claimed(), 'morning Pitch');
+    hal.nextDay();
+    assert.equal(hal.claimed(), 'morning Pitch (last)');
+    hal.nextDay();
+    assert.equal(hal.claimed(), '', 'then quiet');
+    hal.nextDay();
+    assert.equal(hal.claimed(), '', 'and stays quiet');
+    hal.add('Pills', { remind_at: `now() - interval '1 minute'` });
+    assert.equal(hal.claimed(), 'at Pills', 'what they asked for is never held back');
+    hal.add('Call Sam', { ago: '5 hours', priority: '1' });
+    assert.equal(hal.claimed(), 'morning Call Sam', 'they are back');
+    // Both on: two a day at most, three days counted, not six messages; the nudge says which is last.
+    hal.server(`delete from public.notices where user_id = '${hal.id}'`);
+    psql(`delete from public.tasks where user_id = '${hal.id}'`);
+    hal.save({ nudge: true });
+    hal.add('Pitch');
+    for (const day of [1, 2]) {
+      assert.equal(hal.claimed(), 'morning Pitch, nudge Pitch', `day ${day}`);
+      hal.nextDay();
+    }
+    assert.equal(hal.claimed(), 'morning Pitch, nudge Pitch (last)');
+    hal.nextDay();
+    assert.equal(hal.claimed(), '');
+  } finally {
+    psql(real);
+    hal.gone();
+  }
+});
+
+test('Reminders: after going quiet, one Monday message asks them back, and no more', () => {
+  const jo = secretary('rem-jo');
+  const real = claimFunction();
+  try {
+    jo.save();
+    jo.add('Pitch', { ago: '20 days' });
+    for (const day of [1, 2, 3]) { assert.match(jo.claimed(), /^morning Pitch/, `day ${day}`); jo.nextDay(); }
+    assert.equal(jo.claimed(), '', 'quiet');
+    psql(real.replace('extract(isodow from p.local) = 1', 'true'));     // now it is Monday
+    assert.equal(jo.claimed(), 'monday Pitch');
+    for (let week = 0; week < 7; week++) jo.nextDay();
+    assert.equal(jo.claimed(), '', 'not again the next Monday');
+  } finally {
+    psql(real);
+    jo.gone();
+  }
+});
+
+// The function itself, as the database calls it: only the push service is faked, and what it is
+// handed is opened the way a phone would.
+test('Messages: what leaves the server is Atlas’s note, encrypted for that phone, and a tap on it opens him', async () => {
+  const subtle = crypto.webcrypto.subtle;
+  const bytes = (text) => new Uint8Array(Buffer.from(text, 'base64url'));
+  const text64 = (value) => Buffer.from(value).toString('base64url');
+  const pair = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const phonePublic = new Uint8Array(await subtle.exportKey('raw', pair.publicKey));
+  const auth = crypto.randomBytes(16);
+  const signer = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ role: 'service_role', exp: Math.floor(Date.now() / 1000) + 600 })}`;
+  Object.assign(ai.env, { REMIND_SECRET: 'cron-secret', SUPABASE_SERVICE_ROLE_KEY: `${head}.${crypto.createHmac('sha256', SECRET).update(head).digest('base64url')}`,
+    VAPID_PUBLIC_KEY: text64(await subtle.exportKey('raw', signer.publicKey)), VAPID_PRIVATE_KEY: (await subtle.exportKey('jwk', signer.privateKey)).d });
+  const { handle } = await import(path.join(ROOT, 'supabase/functions/remind/index.ts'));
+
+  const open = async (body) => {
+    const sent = new Uint8Array(body);
+    const salt = sent.slice(0, 16), theirs = sent.slice(21, 86), sealed = sent.slice(86);
+    const hkdf = async (s, ikm, info, length) => new Uint8Array(await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: s, info: Buffer.from(info) },
+      await subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), length * 8));
+    const sender = await subtle.importKey('raw', theirs, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const shared = await subtle.deriveBits({ name: 'ECDH', public: sender }, pair.privateKey, 256);
+    const ikm = await hkdf(auth, shared, Buffer.concat([Buffer.from('WebPush: info\0'), phonePublic, theirs]), 32);
+    const key = await subtle.importKey('raw', await hkdf(salt, ikm, 'Content-Encoding: aes128gcm\0', 16), 'AES-GCM', false, ['decrypt']);
+    const plain = new Uint8Array(await subtle.decrypt({ name: 'AES-GCM', iv: await hkdf(salt, ikm, 'Content-Encoding: nonce\0', 12) }, key, sealed));
+    return JSON.parse(Buffer.from(plain.slice(0, -1)).toString());
+  };
+  const ivy = secretary('rem-ivy');
+  const real = globalThis.fetch;
+  const pushed = [];
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).startsWith('https://web.push.apple.com/')) return real(url, options);
+    pushed.push(options.body);
+    return new Response('', { status: 201 });
+  };
+  try {
+    ivy.save();
+    psql(`update public.push_subscriptions set p256dh = '${text64(phonePublic)}', auth = '${text64(auth)}' where user_id = '${ivy.id}'`);
+    ivy.add('Write the report', { priority: '1', first_step: `'Open the document.'` });
+    ivy.add('Gym', { remind_at: TONIGHT });
+    const run = () => handle(new Request('http://x/remind', { method: 'POST', headers: { 'x-cron-secret': 'cron-secret' } })).then((reply) => reply.json());
+    assert.deepEqual(await run(), { due: 1, results: [{ kind: 'morning', status: 201 }] });
+    const { web_push, notification } = await open(pushed[0]);
+    assert.equal(web_push, 8030);
+    assert.deepEqual({ title: notification.title, body: notification.body },
+      { title: 'Morning. First: Write the report', body: 'Start: Open the document.\nAlso today: Gym at 23:59.' });
+    const task = psql(`select id from public.tasks where user_id = '${ivy.id}' and title = 'Write the report'`);
+    assert.equal(notification.navigate, `https://rosyrayofficial-cyber.github.io/momentum/?talk=${task}`);
+    assert.deepEqual(await run(), { due: 0 });
+    // Task names hidden from the lock screen: nothing of the list leaves.
+    psql(`update public.push_subscriptions set show_names = false where user_id = '${ivy.id}'`);
+    ivy.server(`delete from public.notices where user_id = '${ivy.id}'`);
+    await run();
+    const hidden = (await open(pushed[1])).notification;
+    assert.deepEqual([hidden.title, hidden.body], ['Atlas', 'Morning. I’ve got your first step.']);
+  } finally {
+    globalThis.fetch = real;
+    delete ai.env.SUPABASE_SERVICE_ROLE_KEY;
+    ivy.gone();
+  }
+});
+
 test('Open twice on one phone: neither copy overwrites the other', async () => {
   const a = await phone();
   await add(a, 'Alpha'); await add(a, 'Beta');
@@ -1081,8 +1258,9 @@ test('Open twice on one phone: neither copy overwrites the other', async () => {
     await startFunction();
     browser = await chromium.launch();
     const queue = tests.filter(({ name }) => !process.argv[2] || name.includes(process.argv[2]));
-    // The AI tests share one fake AI, so they run one at a time, after the others.
-    const aiQueue = queue.filter((t) => t.name.startsWith('AI'));
+    // The AI tests share one fake AI, so they run one at a time, after the others. So does the one
+    // that sends messages, which takes whatever is due for anyone.
+    const aiQueue = queue.filter((t) => /^(AI|Messages)/.test(t.name));
     for (const t of aiQueue) queue.splice(queue.indexOf(t), 1);
     ai.answer = () => 500;          // the sync tests don't use the AI
     const runner = async (queue) => {

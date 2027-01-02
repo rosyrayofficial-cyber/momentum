@@ -2,7 +2,7 @@
   "name": "momentum",
   "private": true,
   "description": "Only needed to run the tests. The app itself has no build step and no dependencies.",
-  "scripts": { "test": "node tests/design.cjs && node --experimental-strip-types tests/ai-rules.cjs && node tests/acceptance.cjs",
+  "scripts": { "test": "node tests/design.cjs && node --experimental-strip-types tests/ai-rules.cjs && node --experimental-strip-types tests/messages.cjs && node tests/acceptance.cjs",
     "test:sync": "node tests/sync.cjs",
     "test:live": "node tests/live-privacy.cjs",
     "test:ai": "node tests/live-ai.cjs",

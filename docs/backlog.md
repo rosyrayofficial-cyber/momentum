@@ -83,8 +83,8 @@ a US tax form for "Do my taxes".
 
 A critical first-time user on a simulated phone, not a real one. Parked until the owner asks.
 
-1. **Bug: a reminder can look set and never arrive.** In a browser tab, "Remind me" shows "Reminder
-   today 15:16" though nothing can ring there. Say so on the row, or don't take the time.
+1. Fixed with "secretary Atlas": a time that can't ring says "Noted for …, won't ring" on the row,
+   and the sheet says how to get real reminders.
 2. Help and talking ask for sign-in although the intro says "No account needed". A typed list there
    then offers "Hear it again".
 3. "Call the dentist tomorrow" lands on today when signed out: days in plain words are not read.

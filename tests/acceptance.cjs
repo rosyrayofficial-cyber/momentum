@@ -3012,8 +3012,8 @@ test('Reminders: “Remind me” on a task sets, changes and removes its time, a
   await page.tap('[data-when="hour"]');
   await page.waitForSelector('#sheet-reminders[open]');          // not switched on yet
   await page.tap('#reminders-no');
-  assert.match(await cardText(page, 'Write the report'), /Reminder: today 08:4\d/);
-  assert.equal(await text(page, '#tasks-off p'), 'Reminders are off.', 'said once at the top, not on every task');
+  assert.match(await cardText(page, 'Write the report'), /Noted for today 08:4\d, won’t ring/);
+  assert.equal(await text(page, '#tasks-off p'), 'Reminders are off.');
   await page.tap('#tasks-remind');
   await page.waitForSelector('#sheet-reminders[open]');
   await page.tap('#reminders-no');
@@ -3024,11 +3024,11 @@ test('Reminders: “Remind me” on a task sets, changes and removes its time, a
   await page.fill('#time-pick', '2026-12-29T10:00');
   await page.tap('#time-form .primary');
   await page.tap('#reminders-no');
-  assert.match(await cardText(page, 'Write the report'), /Reminder: tomorrow 10:00/);
+  assert.match(await cardText(page, 'Write the report'), /Noted for tomorrow 10:00, won’t ring/);
   await open('Change time');
   await page.tap('#time-remove');
   assert.equal(await text(page, '#tasks-note'), 'Reminder removed.');
-  assert.doesNotMatch(await cardText(page, 'Write the report'), /Reminder:/);
+  assert.doesNotMatch(await cardText(page, 'Write the report'), /Reminder:|Noted for/);
   return page;
 });
 
@@ -3047,6 +3047,150 @@ test('Reminders: a tapped one opens its task, and signing out takes this phone o
   await page.tap('#remind-off');
   await until(() => page.calls.some((call) => call.method === 'DELETE' && call.url.includes('push_subscriptions?endpoint=eq.')));
   await page.waitForSelector('#remind-open:not([hidden])');
+  return page;
+});
+
+// ---------- Atlas as a secretary: his messages open him ----------
+
+// Signed in, at 07:40 on Monday 28 December, with two tasks, one with a time at 18:00.
+async function withMorning() {
+  const page = await signedInPhone(() => LIST, { clock: true, locale: 'en-GB' });
+  await add(page, 'Write the report');
+  await add(page, 'gym at 18:00');
+  if (await page.isVisible('#sheet-reminders')) await page.tap('#sheet-reminders [data-close]');
+  const ids = Object.fromEntries((await stored(page, 'tasks')).map((task) => [task.title, task.id]));
+  return Object.assign(page, { ids });
+}
+const tapMessage = (page, id) => page.evaluate((talk) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { talk } })), id);
+const saysOnVoice = (page) => Promise.all([text(page, '#voice-heading'), text(page, '#voice-line')]);
+const BRIEF = ['Today.', 'Write the report. Open the document and type the title. Also today: Gym at 18:00.'];
+
+test('A tapped morning note or nudge opens Atlas listening, and he says what is first today', async () => {
+  const page = await withMorning();
+  await page.goto(`${base}?talk=${page.ids['Write the report']}`);
+  await page.waitForSelector('#screen-voice:not([hidden])');
+  await until(async () => (await micsOpen(page)) === 1);
+  assert.deepEqual(await saysOnVoice(page), BRIEF);
+  assert.equal(await page.evaluate(() => location.search), '', 'reopening it later starts on Home');
+  // Put away mid-turn: what he said is still there on the way back.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.deepEqual(await saysOnVoice(page), BRIEF);
+  assert.equal(await micsOpen(page), 0);
+  await page.tap('#voice-close');
+  assert.equal(await page.isVisible('#screen-now'), true);
+  // Talking asked for by hand says the usual.
+  await talkToAtlas(page);
+  await page.waitForFunction(() => document.querySelector('#voice-line').textContent === 'Say what needs doing.');
+  return page;
+});
+
+test('Signed out, a tapped message opens the typed form with the same words about today', async () => {
+  const page = await phone({ clock: true, locale: 'en-GB' });
+  await add(page, 'Write the report');
+  const [task] = await stored(page, 'tasks');
+  await page.goto(`${base}?talk=${task.id}`);
+  await page.waitForSelector('#voice-form:not([hidden])');
+  assert.deepEqual(await saysOnVoice(page), ['Today.', 'Write the report. Open the document and type the title.']);
+  return page;
+});
+
+test('With the app already open, a tapped message opens Atlas too, from wherever you are', async () => {
+  const page = await withMorning();
+  await openScreen(page, 'tasks');
+  await openTask(page, 'Write the report');
+  await page.waitForSelector('#sheet-task[open]');
+  await tapMessage(page, page.ids['Write the report']);
+  await page.waitForSelector('#screen-voice:not([hidden])');
+  assert.equal(await page.isVisible('#sheet-task'), false);
+  assert.deepEqual(await saysOnVoice(page), BRIEF);
+  await until(async () => (await micsOpen(page)) === 1);
+  await tapMessage(page, page.ids['Write the report']);        // again, while he listens: nothing starts over
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => window.mics.length), 1);
+  await page.tap('#voice-close');
+  assert.equal(await page.isVisible('#screen-tasks'), true, 'and back where you were');
+  // The task it was about has been finished since: he says so and names the next one.
+  await page.getByRole('button', { name: 'Mark done: Write the report' }).tap();
+  await page.tap('#celebrate [data-close]');
+  await tapMessage(page, page.ids['Write the report']);
+  await page.waitForSelector('#screen-voice:not([hidden])');
+  const [heading, line] = await saysOnVoice(page);
+  assert.equal(heading, 'That one’s done.');
+  assert.match(line, /^Next: Gym at 18:00\./);
+  return page;
+});
+
+test('A tapped message never covers a running timer', async () => {
+  const page = await withMorning();
+  await openScreen(page, 'now');
+  await startTimer(page);
+  await page.waitForSelector('#screen-focus:not([hidden])');
+  await tapMessage(page, page.ids['Write the report']);
+  await page.waitForTimeout(400);
+  assert.equal(await page.isVisible('#screen-focus'), true);
+  assert.equal(await page.isVisible('#screen-voice'), false);
+  assert.equal(await page.evaluate(() => window.mics.length), 0);
+  return page;
+});
+
+test('The tapped notification itself: Atlas’s messages ask to talk, a timed reminder asks for its task', async () => {
+  const opened = [], posted = [], listeners = {};
+  let windows = [];
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), {
+    URL, location: new URL('https://example.test/momentum/sw.js'),
+    self: {
+      addEventListener: (type, listener) => { listeners[type] = listener; },
+      clients: { matchAll: async () => windows, openWindow: async (url) => { opened.push(url); } },
+    },
+  });
+  const click = async (url) => {
+    let work;
+    listeners.notificationclick({ notification: { close() {}, data: { url } }, waitUntil: (promise) => { work = promise; } });
+    await work;
+  };
+  const at = 'https://example.test/momentum/';
+  await click(`${at}?talk=abc`);
+  await click(`${at}?task=abc`);
+  assert.deepEqual(opened, [`${at}?talk=abc`, `${at}?task=abc`], 'app shut: the address says which');
+  windows = [{ postMessage: (message) => posted.push({ ...message }), focus: async () => {} }];
+  await click(`${at}?talk=abc`);
+  await click(`${at}?task=abc`);
+  assert.deepEqual(posted, [{ talk: 'abc' }, { task: 'abc' }], 'app open: it is told');
+  assert.equal(opened.length, 2);
+});
+
+test('In a browser tab nothing can ring, and the sheet and the row say so, with the way to real reminders', async () => {
+  const page = await phone({ userAgent: IPHONE, clock: true, locale: 'en-GB' });
+  await add(page, 'Write the report');
+  await openScreen(page, 'tasks');
+  await onTask(page, 'Remind me: Write the report');
+  await page.waitForSelector('#sheet-time[open]');
+  assert.equal(await text(page, '#time-silent'),
+    'This won’t ring in the browser. For real reminders, tap Share, then Add to Home Screen. Open Atlas there and sign in.');
+  await page.tap('[data-when="hour"]');
+  await page.waitForTimeout(370);
+  if (await page.isVisible('#sheet-reminders')) await page.tap('#sheet-reminders [data-close]');
+  assert.match(await cardText(page, 'Write the report'), /Noted for today 08:4\d, won’t ring$/);
+  assert.doesNotMatch(await cardText(page, 'Write the report'), /Reminder/);
+  assert.match(await text(page, '#tasks-note'), /^Noted for today 08:4\d\. It won’t ring yet\.$/);
+  return page;
+});
+
+test('With reminders on, a time is a reminder and nothing warns about it', async () => {
+  const page = await signedInPhone(() => 502, { init: [pretendPush, remindersOn], serviceWorkers: 'block', clock: true, locale: 'en-GB' });
+  await add(page, 'Write the report');
+  await openScreen(page, 'tasks');
+  await onTask(page, 'Remind me: Write the report');
+  await page.waitForSelector('#sheet-time[open]');
+  assert.equal(await page.isVisible('#time-silent'), false);
+  await page.tap('[data-when="hour"]');
+  await page.waitForTimeout(370);
+  assert.match(await cardText(page, 'Write the report'), /Reminder: today 08:4\d$/);
+  assert.match(await text(page, '#tasks-note'), /^Reminder today 08:4\d\.$/);
+  assert.equal(await page.isVisible('#tasks-off'), false);
   return page;
 });
 
@@ -3451,14 +3595,14 @@ test('A task that repeats comes back when it is finished, and Undo takes that ba
   await openScreen(page, 'tasks');
   const card = () => cardText(page, 'Write the investor update');
   assert.match(await card(), /Every Mon/);
-  assert.match(await card(), /Reminder: today 09:00/);
+  assert.match(await card(), /Noted for today 09:00, won’t ring/);
   await page.getByRole('button', { name: 'Mark done: Write the investor update' }).tap();
   await page.tap('#celebrate [data-close]');
-  assert.match(await card(), /Reminder: 4 Jan 09:00/);
+  assert.match(await card(), /Noted for 4 Jan 09:00, won’t ring/);
   await page.waitForTimeout(400);
   await page.tap('#tasks-undo button');
   await page.waitForTimeout(150);
-  assert.match(await card(), /Reminder: today 09:00/);
+  assert.match(await card(), /Noted for today 09:00, won’t ring/);
   assert.deepEqual((await stored(page, 'tasks')).filter((task) => task.status === 'open').length, 1);
   return page;
 });

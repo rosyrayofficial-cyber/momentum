@@ -39,14 +39,23 @@ export function offerAfterFirst() {
   openReminders();
 }
 
-// Shown under a task that has a time still to come.
-export const reminderTime = (task) => (Date.parse(task.remind_at) > Date.now() ? `Reminder: ${sayTime(task.remind_at)}` : '');
-export const reminderLine = (task) => {
-  const time = reminderTime(task);
-  return time && pushState() !== 'on' ? `${time} (reminders are off)` : time;
+// Why a time set here won't ring, and the way to real reminders.
+const SILENT = {
+  off: 'This won’t ring yet. Turn on reminders.',
+  signed_out: 'This won’t ring yet. Sign in, then turn on reminders.',
+  install: 'This won’t ring in the browser. For real reminders, tap Share, then Add to Home Screen. Open Atlas there and sign in.',
+  unsupported: 'This won’t ring here: this browser can’t get reminders. Use Atlas on your phone, from its Home Screen.',
+  denied: 'This won’t ring: notifications are off for Atlas. Switch them on in your phone’s Settings, under Notifications.',
 };
+const silent = () => SILENT[pushState()] ?? '';             // '' when it will ring
+
+// Shown under a task that has a time still to come. Never called a reminder when none can arrive.
+export const reminderTime = (task) => (!(Date.parse(task.remind_at) > Date.now()) ? ''
+  : silent() ? `Noted for ${sayTime(task.remind_at)}, won’t ring` : `Reminder: ${sayTime(task.remind_at)}`);
+// What Atlas says when a time is set.
+export const saidTime = (date) => (silent() ? `Noted for ${sayTime(date)}. It won’t ring yet.` : `Reminder ${sayTime(date)}.`);
 // True when a time was set and this phone will get no message for it.
-export const remindersMissing = (tasks) => !['on', 'none'].includes(pushState()) && tasks.some(reminderTime);
+export const remindersMissing = (tasks) => Boolean(silent()) && tasks.some(reminderTime);
 
 export { dueLine };
 
@@ -71,6 +80,8 @@ export function openTimeSheet(task, heading = 'Remind me', then = null) {
   $('time-heading').textContent = heading;
   const set = Date.parse(task.remind_at) > Date.now();
   $('time-task').textContent = task.title;
+  $('time-silent').textContent = silent();
+  $('time-silent').hidden = !silent();
   $('time-remove').hidden = !set;
   // "Tonight" goes once tonight is nearly here.
   document.querySelector('[data-when="tonight"]').hidden = QUICK.tonight() - Date.now() < 30 * 60_000;
@@ -86,7 +97,7 @@ function setTime(date) {
   if (!task) return;
   store.updateTask(task, { remind_at: date?.toISOString() ?? null });
   refresh();
-  const line = date ? `Reminder ${sayTime(date)}.` : 'Reminder removed.';
+  const line = date ? saidTime(date) : 'Reminder removed.';
   note('tasks-note', line);
   announce(line);
   chosen?.(date);

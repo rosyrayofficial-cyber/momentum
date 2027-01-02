@@ -127,7 +127,7 @@ Your message|你的消息
 Home|首页
 Get reminders|开启提醒
 Want a morning message?|想要早间消息吗？
-One line each morning with your first step. You can change this on the You tab.|每天早上一句话，告诉你第一步。以后可在“我的”里修改。
+Each morning: what’s on today and your first step. You can change this on the You tab.|每天早上告诉你今天有什么、第一步是什么。以后可在“我的”里修改。
 At 7:00|7:00
 At 8:00|8:00
 At 9:00|9:00
@@ -389,6 +389,14 @@ Every week|每周
 Every month|每月
 Every year|每年
 Reminder|提醒
+This won’t ring yet. Turn on reminders.|这样还不会响。请开启提醒。
+This won’t ring yet. Sign in, then turn on reminders.|这样还不会响。请先登录，再开启提醒。
+This won’t ring in the browser. For real reminders, tap Share, then Add to Home Screen. Open Atlas there and sign in.|在浏览器里不会响。想要真正的提醒：点“分享”，再点“添加到主屏幕”，从主屏幕打开 Atlas 并登录。
+This won’t ring here: this browser can’t get reminders. Use Atlas on your phone, from its Home Screen.|这里不会响：这个浏览器收不到提醒。请在手机上从主屏幕打开 Atlas。
+This won’t ring: notifications are off for Atlas. Switch them on in your phone’s Settings, under Notifications.|不会响：Atlas 的通知已关闭。请在手机“设置”的“通知”里打开。
+Today.|今天。
+That one’s done.|那件已经做完了。
+Tell me what’s next.|告诉我接下来做什么。
 Good morning.|早上好。
 Good afternoon.|下午好。
 Good evening.|晚上好。
@@ -471,9 +479,12 @@ const PATTERNS = [
   [/^Check for a reply: (.+)$/, '查看回复：{1}'],
   [/^Reminder: (.+)$/, '提醒：{~1}'],
   [/^Reminder (.+)\.$/, '提醒时间：{~1}。'],
-  [/^Noted for (.+)\. Reminders are off\.$/, '记在{~1}。提醒目前关闭。'],
+  [/^Noted for (.+), won’t ring$/, '记在{~1}，不会响'],
+  [/^Noted for (.+)\. It won’t ring yet\.$/, '记在{~1}。现在还不会响。'],
   [/^Noted for (.+)\.$/, '记在{~1}。'],
-  [/^(.+) \(reminders are off\)$/, '{~1}（提醒关闭）'],
+  [/^Also today: (.+) at (\d{1,2}:\d\d(?: ?[AP]M)?)\.$/, '今天还有：{2} {1}。'],
+  [/^Also today: (.+?)\.?$/, '今天还有：{1}。'],
+  [/^(.+) at (\d{1,2}:\d\d(?: ?[AP]M)?)\.$/, '{1}，{2}。'],
   [/^Nothing until (.+)\.$/, '{~1}之前没有事。'],
   [/^It’s back (.+)\.$/, '{~1}恢复。'],
   [/^Signed in as (.+)\. Waiting for a connection\.$/, '已登录：{1}。等待网络。'],
