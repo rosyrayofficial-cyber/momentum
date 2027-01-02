@@ -4046,8 +4046,19 @@ test('Under You the app switches to Chinese and back; a task keeps its own name,
   assert.equal(await text(page, '#today .more'), '今天还有 1 项');
   await page.tap('#done-home');
   await page.waitForSelector('#card-undo:not([hidden])');
+  // A time set where nothing can ring says so, in Chinese too.
   await openScreen(page, 'tasks');
   assert.equal(await text(page, '#screen-tasks h1'), '任务');
+  await page.getByRole('button', { name: '买牛奶', exact: true }).tap().catch(() => page.locator('#screen-tasks li', { hasText: '买牛奶' }).tap());
+  await page.tap('#task-time');
+  assert.match(await text(page, '#time-silent'), /^(这样还|在浏览器里|这里|不会)/);
+  await page.tap('[data-when="tomorrow"]');
+  await page.waitForFunction(() => /记在.+，不会响/.test(document.querySelector('#screen-tasks').innerText));
+  // Opened by a tap on Atlas's message, he speaks Chinese around the task's own name.
+  await page.goto(page.url().split('?')[0] + '?talk=none');
+  await page.waitForSelector('#screen-voice:not([hidden])');
+  assert.equal(await text(page, '#voice-heading'), '今天。');
+  await page.tap('#voice-close');
   await openScreen(page, 'settings');
   await page.locator('label:has(input[name=lang][value=en])').tap();
   await page.waitForFunction(() => document.documentElement.lang === 'en' && document.querySelector('#tabs button')?.textContent.trim() === 'Home');

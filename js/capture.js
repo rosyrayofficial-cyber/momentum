@@ -1,11 +1,11 @@
 // Saving a new task with its steps, from whatever was typed or said, and answering a question
 // about your own list on the phone, so it is never saved as a task.
 
-import { rememberIcon } from './icons.js?v=47';
-import * as store from './store.js?v=47';
-import { shrink } from './steps.js?v=47';
-import { aiState } from './ai.js?v=47';
-import { fromStamp, nextTime, readTasks, sayTime } from './when.js?v=47';
+import { rememberIcon } from './icons.js?v=48';
+import * as store from './store.js?v=48';
+import { shrink } from './steps.js?v=48';
+import { aiState } from './ai.js?v=48';
+import { fromStamp, nextTime, readTasks, sayTime } from './when.js?v=48';
 
 // What to put on the list: the AI's tasks, or else the words split up on the phone. A time or a
 // day the phone read itself fills in where there is one task and the AI gave none.
@@ -103,7 +103,7 @@ const SAID_DUE = /\b(?:is|are) (?:now |actually )?(?:due\b|(?:for |on )?(?:today
 export async function runCommand(text, listed, shown) {
   const said = String(text).trim();
   if (![COMMAND, SAID_DONE, SAID_ALL, SAID_DUE].some((pattern) => pattern.test(said))) return null;
-  return import('./commands.js?v=47').then((module) => module.command(text, listed, shown), () => null);
+  return import('./commands.js?v=48').then((module) => module.command(text, listed, shown), () => null);
 }
 
 // 'next', 'list' or null.

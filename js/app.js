@@ -1,20 +1,20 @@
 // Starts the app: load what's on the phone, then show the next step (or the running timer).
 
-import { $, calm, closeSheet, dismissSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=47';
-import * as store from './store.js?v=47';
-import { setUpNow } from './now.js?v=47';
-import { setUpFinish } from './finish.js?v=47';
-import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=47';
-import { recoverTold, setUpTell } from './tell.js?v=47';
-import { setUpUndo } from './undo.js?v=47';
-import { refreshPush } from './push.js?v=47';
-import { freshStart, openVoice } from './lazy.js?v=47';
-import { lang } from './words.js?v=47';
+import { $, calm, closeSheet, dismissSheet, note, openSheetId, refresh, screenName, setUpUi, show } from './ui.js?v=48';
+import * as store from './store.js?v=48';
+import { setUpNow } from './now.js?v=48';
+import { setUpFinish } from './finish.js?v=48';
+import { closeForgotten, resumeFocus, setUpFocus } from './focus.js?v=48';
+import { recoverTold, setUpTell } from './tell.js?v=48';
+import { setUpUndo } from './undo.js?v=48';
+import { refreshPush } from './push.js?v=48';
+import { freshStart, openVoice } from './lazy.js?v=48';
+import { lang } from './words.js?v=48';
 
 const NOTE_ON_SCREEN = { now: 'card-note', focus: 'focus-note', settings: 'settings-note' };
 
 // Chinese is only fetched by someone who picked it.
-if (lang === 'zh') await import('./zh.js?v=47').then((zh) => zh.start()).catch(() => {});
+if (lang === 'zh') await import('./zh.js?v=48').then((zh) => zh.start()).catch(() => {});
 
 setUpUi();
 document.documentElement.classList.toggle('calm', calm());
@@ -69,7 +69,7 @@ const timing = pickUp();
 if (timing) { /* back on the clock */ }
 else if (loaded && introDue()) {
   // Fetched only for someone new. If it can't be, Home works without it.
-  await import('./intro.js?v=47').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
+  await import('./intro.js?v=48').then((intro) => { intro.setUpIntro(); intro.showIntro(); },
     () => show('now', { moveFocus: false }));
 } else show('now', { moveFocus: false });
 $('boot').remove();                  // the app has started
@@ -125,7 +125,7 @@ document.addEventListener('visibilitychange', () => {
 
 // Syncing starts once the screen is up: whatever was saved before then goes with the first round.
 let warned = false;
-import('./sync.js?v=47').then(({ startSync }) => startSync({
+import('./sync.js?v=48').then(({ startSync }) => startSync({
   changed: () => { refresh(); openWanted(); },
   state(state, waiting) {
     if (screenName() === 'settings') refresh();

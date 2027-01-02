@@ -1,19 +1,19 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, feelOn, note, openSheet, setParent, show } from './ui.js?v=47';
-import * as store from './store.js?v=47';
-import * as cloud from './cloud.js?v=47';
-import { dropUndo } from './undo.js?v=47';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=47';
-import { syncStatus } from './core.js?v=47';
-import { forgetTyped, renderAccount } from './account.js?v=47';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=47';
-import { showInstall } from './install.js?v=47';
-import { renderReminders } from './reminders.js?v=47';
-import { turnOff } from './push.js?v=47';
-import { VERSION } from './version.js?v=47';
-import { paintWeekCard } from './week.js?v=47';
-import { lang } from './words.js?v=47';
+import { $, calm, closeSheet, defineScreen, el, feelOn, note, openSheet, setParent, show } from './ui.js?v=48';
+import * as store from './store.js?v=48';
+import * as cloud from './cloud.js?v=48';
+import { dropUndo } from './undo.js?v=48';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=48';
+import { syncStatus } from './core.js?v=48';
+import { forgetTyped, renderAccount } from './account.js?v=48';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=48';
+import { showInstall } from './install.js?v=48';
+import { renderReminders } from './reminders.js?v=48';
+import { turnOff } from './push.js?v=48';
+import { VERSION } from './version.js?v=48';
+import { paintWeekCard } from './week.js?v=48';
+import { lang } from './words.js?v=48';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
 const ON_AT_FIRST = { spoken: true, calm: false, streak: true };

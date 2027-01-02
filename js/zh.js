@@ -2,8 +2,8 @@
 // doing so as the page changes. A sentence it doesn't know stays as it was, so a person's own words and
 // what the AI writes (already in their language) are left alone.
 
-import { STEPS } from './zh-steps.js?v=47';
-import { useWords } from './words.js?v=47';
+import { STEPS } from './zh-steps.js?v=48';
+import { useWords } from './words.js?v=48';
 
 // English|Chinese, one sentence to a line.
 const WORDS = `
@@ -480,6 +480,7 @@ const PATTERNS = [
   [/^Reminder: (.+)$/, '提醒：{~1}'],
   [/^Reminder (.+)\.$/, '提醒时间：{~1}。'],
   [/^Noted for (.+), won’t ring$/, '记在{~1}，不会响'],
+  [/^Noted for (.+)\. Reminders are off\.$/, '记在{~1}。提醒目前关闭。'],
   [/^Noted for (.+)\. It won’t ring yet\.$/, '记在{~1}。现在还不会响。'],
   [/^Noted for (.+)\.$/, '记在{~1}。'],
   [/^Also today: (.+) at (\d{1,2}:\d\d(?: ?[AP]M)?)\.$/, '今天还有：{2} {1}。'],

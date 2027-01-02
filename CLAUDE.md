@@ -48,6 +48,10 @@ Stop after each part of the add-on so the owner can try it on a phone.
   Claude) one message at 18:00 about a task still open when nothing was started, ticked or finished that
   day, silent after three with no answer. It replaced the 15:00 nudge. Reminders are offered once,
   after the first finished task. Task names show on the lock screen (can be switched off).
+  Since release 48 (the owner asked for Atlas to be "like your secretary"; the how was left to Claude):
+  the morning note says what is on today; tapping the morning, 18:00 or Monday message opens Atlas
+  listening; after three days with no answer the morning note stops too; and a time that can't ring
+  says so instead of calling itself a reminder.
 - **Log, no sharing:** finished tasks are kept with time and steps; nothing to post or share.
 - **Talking:** hands-free, a light screen with a soft orange light (was black until 2 January 2027); a button still ends a turn. Say your
   tasks to it, or talk inside a help chat.
