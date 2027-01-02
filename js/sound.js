@@ -1,7 +1,7 @@
 // Sound and vibration. Everything they signal is also shown on screen, so nothing is lost
 // without them. The short sounds are real instruments (tools/chimes.py); the music is tools/sounds.py.
 
-import { prefs } from './store.js?v=45';
+import { prefs } from './store.js?v=46';
 
 export const soundSettings = () => ({
   // On unless someone had already switched the old start and end sounds off.

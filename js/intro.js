@@ -1,17 +1,17 @@
 // The first visit: two screens on what it does, then one real task and its first step.
 // Every way out is remembered, so it shows once.
 
-import { $, defineScreen, el, needWords, screenName, setTone, show, whenBackOnIntro, whenLeft } from './ui.js?v=45';
-import { badge } from './icons.js?v=45';
-import { isSetUp, tryVoice } from './cloud.js?v=45';
-import { base64, canRecord, listen } from './listen.js?v=45';
-import * as store from './store.js?v=45';
-import { keepTask, listed } from './capture.js?v=45';
-import { sayTime } from './when.js?v=45';
-import { atSmallest, makeSmaller } from './now.js?v=45';
-import { minutesFor, startFocus } from './focus.js?v=45';
-import { openAccount } from './account.js?v=45';
-import { clearCare, inCrisis, showCare } from './care.js?v=45';
+import { $, defineScreen, el, needWords, screenName, setTone, show, whenBackOnIntro, whenLeft } from './ui.js?v=46';
+import { badge } from './icons.js?v=46';
+import { isSetUp, tryVoice } from './cloud.js?v=46';
+import { base64, canRecord, listen } from './listen.js?v=46';
+import * as store from './store.js?v=46';
+import { keepTask, listed } from './capture.js?v=46';
+import { sayTime } from './when.js?v=46';
+import { atSmallest, makeSmaller } from './now.js?v=46';
+import { minutesFor, startFocus } from './focus.js?v=46';
+import { openAccount } from './account.js?v=46';
+import { clearCare, inCrisis, showCare } from './care.js?v=46';
 
 let page = 1;
 let task = null;
@@ -89,6 +89,7 @@ function render() {
   [...$('screen-intro').querySelectorAll('.progress i')].forEach((bar, i) => bar.classList.toggle('on', i < page));
   $('intro-count').textContent = `Screen ${Math.min(page, 3)} of 3`;
   $('intro-signin').hidden = page === 4;
+  document.querySelector('.intro-skip').hidden = page === 4;
   // With very large text the page scrolls, so it stays plain: white words need the sky behind them.
   const night = page === 1 && !document.querySelector('.large-text');
   $('screen-intro').classList.toggle('night', night);

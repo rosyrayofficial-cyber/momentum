@@ -1,7 +1,7 @@
 // One turn of hands-free talking: record until the person stops speaking. Used by the talking
 // screen and the help chat. Nothing is sent from here; whoever asked gets the recording.
 
-import { audioContext, loudness, recordingSound } from './sound.js?v=45';
+import { audioContext, loudness, recordingSound } from './sound.js?v=46';
 
 const LONGEST = 90_000;       // one turn of talking
 const SHORTEST = 600;         // less than this is a mis-tap

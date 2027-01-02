@@ -26,7 +26,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
 - Everything you can tap has a visible outline. Items and sections are clearly separated.
   Don't rely on space alone, even though the brief asked for no borders.
   One exception the owner asked for (2 January 2027): the small X on the talking list is just an X,
-  with no circle round it.
+  with no circle round it. Also (2 January 2027): what shouldn't pull the eye (Skip on the first
+  screens) is underlined words, not a button.
 - Label things in plain words ("Task", "Next step") and say what a button does. No "Park" wording.
 - "Bare bones" was a complaint. New screens need visible structure.
 
@@ -86,7 +87,8 @@ Stop after each part of the add-on so the owner can try it on a phone.
   beautiful", keep it. The talking screen went from black to
   all brown to half and half before the owner picked the light one ("the white one still looks the
   best"). Talking and the timer are light and grow out of the button you tap; Home stays exactly as it
-  is. In the real app since release 39 (2 January 2027); rules in `docs/DESIGN.md`.
+  is. In the real app since release 39 (2 January 2027); rules in `docs/DESIGN.md`. Later that day,
+  with a list on it, Home felt too full: since release 46 it shows less at once (same look).
 - **From Tiimo** (2 January 2027, the owner liked both): each step shows Atlas's guess ("about 2
   min"); the timer fits the step and its ring stays on Home. No full day view. The ring on Home (with
   pause) is in the real app, and since release 43 so are the guesses and the timer that fits them.

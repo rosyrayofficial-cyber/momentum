@@ -2,20 +2,20 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, icon, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=45';
-import { badge } from './icons.js?v=45';
-import * as store from './store.js?v=45';
-import { aiState, sayAloud, talk } from './ai.js?v=45';
-import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=45';
-import { startFocus } from './focus.js?v=45';
-import { openAccount } from './account.js?v=45';
-import { sayTime } from './when.js?v=45';
-import { pushState } from './push.js?v=45';
-import { dueLine, openReminders, reminderLine } from './reminders.js?v=45';
-import { clearCare, inCrisis, showCare } from './care.js?v=45';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=45';
-import { base64, canRecord, listen } from './listen.js?v=45';
-import { allowSleep, keepAwake } from './wakelock.js?v=45';
+import { $, announce, defineScreen, el, icon, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=46';
+import { badge } from './icons.js?v=46';
+import * as store from './store.js?v=46';
+import { aiState, sayAloud, talk } from './ai.js?v=46';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=46';
+import { startFocus } from './focus.js?v=46';
+import { openAccount } from './account.js?v=46';
+import { sayTime } from './when.js?v=46';
+import { pushState } from './push.js?v=46';
+import { dueLine, openReminders, reminderLine } from './reminders.js?v=46';
+import { clearCare, inCrisis, showCare } from './care.js?v=46';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=46';
+import { base64, canRecord, listen } from './listen.js?v=46';
+import { allowSleep, keepAwake } from './wakelock.js?v=46';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped
