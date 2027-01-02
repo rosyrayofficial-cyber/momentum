@@ -1,6 +1,6 @@
 // Shared plumbing: screens, bottom sheets, the back button, the keyboard, announcements.
 
-import * as store from './store.js?v=49';
+import * as store from './store.js?v=50';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -26,14 +26,19 @@ export function icon(name) {
 
 // An iPhone gives a web page no buzz to call. The one way to a tick is a switch flipped by a real
 // finger, so the buttons that finish something carry an unseen one. Settings can switch it off.
-export function feel(button) {
-  if (!/iPhone|iPod/.test(navigator.userAgent)) return button;
-  const label = el('label', 'feel');
-  label.setAttribute('aria-hidden', 'true');
+export const ticks = /iPhone|iPod/.test(navigator.userAgent);
+export function tickSwitch() {
   const box = el('input');
   box.type = 'checkbox';
   box.setAttribute('switch', '');
   box.tabIndex = -1;
+  return box;
+}
+export function feel(button) {
+  if (!ticks) return button;
+  const label = el('label', 'feel');
+  label.setAttribute('aria-hidden', 'true');
+  const box = tickSwitch();
   box.addEventListener('click', (event) => event.stopPropagation());      // the button has had the tap
   label.append(box);
   button.classList.add('can-feel');

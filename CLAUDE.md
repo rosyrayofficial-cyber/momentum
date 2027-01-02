@@ -101,6 +101,9 @@ Stop after each part of the add-on so the owner can try it on a phone.
   open on Home, Tasks or You, the browser's speech recognition waits for the two words, then the
   talking screen opens listening. A closed app can't hear. Untested on a real iPhone, where it may only
   work in Safari.
+- **Less on Home** (2 January 2027, the owner asked): once a step is done that day, Atlas says nothing
+  above the step; "Make it smaller" and "Not now" are two soft pills, not underlined words; the week
+  counts tasks finished, never steps.
 - **From Tiimo** (2 January 2027, the owner liked both): each step shows Atlas's guess ("about 2
   min"); the timer fits the step and its ring stays on Home. No full day view. The ring on Home (with
   pause) is in the real app, and since release 43 so are the guesses and the timer that fits them.

@@ -400,9 +400,10 @@ a.call { display: grid; place-items: center; min-height: var(--tap-large); borde
 /* Four round actions: Done is the one filled circle. */
 .rounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s2); width: 100%; max-width: 18rem; margin: var(--s4) 0 0; }
 /* The two ways out of this step, said softly. */
-.softly { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--s8); }
-.softly .quiet { color: var(--on-sky-soft); }
-.softly .quiet:active:not(:disabled) { color: var(--on-sky); }
+/* Two soft little pills under the three actions: there when wanted, not pulling the eye. */
+.softly { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin-top: var(--s2); }
+.softly .quiet { padding: 0 var(--s4); border-radius: var(--radius-pill); background: var(--glass); color: var(--on-sky-soft); font-weight: var(--medium); text-decoration: none; }
+.softly .quiet:active:not(:disabled) { background: var(--glass-edge); color: var(--on-sky); }
 .round-action { flex-direction: column; justify-content: flex-start; gap: var(--s2); min-width: 0; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--on-sky); font-size: var(--type-14); font-weight: var(--medium); font-variant-numeric: tabular-nums; }
 .round-action .dot { position: relative; display: grid; place-items: center; width: var(--tap-large); height: var(--tap-large); border: var(--edge) solid var(--glass-edge); border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); transition: transform 250ms var(--ease); }
 .round-action.go .dot { border-color: var(--on-sky); background: var(--white); color: var(--flame); box-shadow: var(--lift); }
@@ -771,7 +772,7 @@ dialog.celebrate[open] { display: flex; flex-direction: column; gap: var(--s4); 
 /* The unseen switch that makes an iPhone tick under the finger (feel() in ui.js). */
 :where(.can-feel) { position: relative; }
 .feel { position: absolute; inset: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.feel input { position: absolute; margin: 0; width: 1px; height: 1px; min-height: 0; visibility: hidden; }
+.feel input, .tick-box { position: absolute; margin: 0; width: 1px; height: 1px; min-height: 0; visibility: hidden; }
 .no-feel .feel { display: none; }
 
 /* ---------- Large text, and less movement ---------- */

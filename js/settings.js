@@ -1,20 +1,20 @@
 // The You tab: your week, a few settings, your account and your data.
 
-import { $, calm, closeSheet, defineScreen, el, feelOn, note, openSheet, setParent, show } from './ui.js?v=49';
-import * as store from './store.js?v=49';
-import * as cloud from './cloud.js?v=49';
-import { dropUndo } from './undo.js?v=49';
-import { deleteEverything, startOver, syncInfo } from './sync.js?v=49';
-import { syncStatus } from './core.js?v=49';
-import { forgetTyped, renderAccount } from './account.js?v=49';
-import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=49';
-import { showInstall } from './install.js?v=49';
-import { renderReminders } from './reminders.js?v=49';
-import { turnOff } from './push.js?v=49';
-import { VERSION } from './version.js?v=49';
-import { paintWeekCard } from './week.js?v=49';
-import { lang } from './words.js?v=49';
-import { canWake, setUpWake, wake } from './wake.js?v=49';
+import { $, calm, closeSheet, defineScreen, el, feelOn, note, openSheet, setParent, show, ticks, tickSwitch } from './ui.js?v=50';
+import * as store from './store.js?v=50';
+import * as cloud from './cloud.js?v=50';
+import { dropUndo } from './undo.js?v=50';
+import { deleteEverything, startOver, syncInfo } from './sync.js?v=50';
+import { syncStatus } from './core.js?v=50';
+import { forgetTyped, renderAccount } from './account.js?v=50';
+import { canVibrate, play, pulse, soundSettings, unlockSound, updateMusic } from './sound.js?v=50';
+import { showInstall } from './install.js?v=50';
+import { renderReminders } from './reminders.js?v=50';
+import { turnOff } from './push.js?v=50';
+import { VERSION } from './version.js?v=50';
+import { paintWeekCard } from './week.js?v=50';
+import { lang } from './words.js?v=50';
+import { canWake, setUpWake, wake } from './wake.js?v=50';
 
 const SOUND_SWITCHES = ['effects', 'music', 'vibrate'];
 const ON_AT_FIRST = { spoken: true, calm: false, streak: true };
@@ -41,7 +41,7 @@ function render() {
   const sound = soundSettings();
   for (const id of SOUND_SWITCHES) $(id).checked = sound[id];
   $('volume').value = Math.round(sound.volume * 100);
-  $('vibrate-row').hidden = !canVibrate && !/iPhone|iPod/.test(navigator.userAgent);
+  $('vibrate-row').hidden = !canVibrate && !ticks;
   for (const input of document.querySelectorAll('[data-pref]')) input.checked = store.prefs.get(input.dataset.pref, ON_AT_FIRST[input.dataset.pref]);
   $('wake').checked = store.prefs.get('wake', false);
   applyMotion();
@@ -139,6 +139,21 @@ function setUpOptions() {
   }
 }
 
+// The buzz switch answers with a buzz, so you feel what you're choosing (Android: setUpOptions). An
+// iPhone ticks only when a finger flips a real switch, so the row gets an unseen one of its own: the
+// tap goes to it, and it passes the tap on to the switch you see.
+function tickOnBuzzRow() {
+  if (!ticks) return;
+  const shown = $('vibrate');
+  const box = tickSwitch();
+  box.className = 'tick-box';
+  box.setAttribute('aria-hidden', 'true');
+  box.addEventListener('change', () => shown.click());
+  shown.before(box);                          // first in the row, so the row's tap is its tap
+  shown.setAttribute('aria-labelledby', 'vibrate-words');
+  shown.style.pointerEvents = 'none';
+}
+
 // "Hey Atlas". Switched on inside the tap, so the phone can ask for the microphone there and then.
 function setUpHeyAtlas() {
   $('wake-row').hidden = !canWake;
@@ -153,6 +168,7 @@ function setUpHeyAtlas() {
 
 export function setUpSettings() {
   setUpOptions();
+  tickOnBuzzRow();
   setUpHeyAtlas();
   defineScreen('settings', render);
   // Another language starts the app afresh, so nothing is left half in the old one.

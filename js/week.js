@@ -1,15 +1,15 @@
-// "Your week": the steps done this week, what got finished, and one true thing about how you work.
+// "Your week": the tasks done this week, what got finished, and one true thing about how you work.
 // Only good or neutral facts: nothing about what was missed, and no number that is zero.
 
-import { $, closeSheet, defineScreen, el, note, openSheet, refresh, parentOf, setParent, show } from './ui.js?v=49';
-import * as store from './store.js?v=49';
-import { mailtoFor } from './core.js?v=49';
-import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=49';
-import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=49';
-import { offerReminders } from './reminders.js?v=49';
-import { pushState } from './push.js?v=49';
-import { sayTime } from './when.js?v=49';
-import { locale } from './words.js?v=49';
+import { $, closeSheet, defineScreen, el, note, openSheet, refresh, parentOf, setParent, show } from './ui.js?v=50';
+import * as store from './store.js?v=50';
+import { mailtoFor } from './core.js?v=50';
+import { appDay, dayKey, dayStart, daysAgo, durationText } from './days.js?v=50';
+import { doneByDay, monday, progressDays, streak, today } from './streak.js?v=50';
+import { offerReminders } from './reminders.js?v=50';
+import { pushState } from './push.js?v=50';
+import { sayTime } from './when.js?v=50';
+import { locale } from './words.js?v=50';
 
 const NS = 'http://www.w3.org/2000/svg';
 const LOGGED = 30;                       // finished tasks listed
@@ -28,6 +28,16 @@ const weekOf = (back = 0) => {
   return Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i - back * 7, 12));
 };
 const sum = (counts, days) => days.reduce((all, date) => all + (counts.get(dayKey(date)) ?? 0), 0);
+
+// The week counts tasks finished, not steps (the owner asked).
+function tasksByDay() {
+  const count = new Map();
+  for (const task of store.finishedSince(0)) {
+    const day = appDay(Date.parse(task.field_times.status));
+    count.set(day, (count.get(day) ?? 0) + 1);
+  }
+  return count;
+}
 
 // A smooth line through the days so far, with a soft fill under it and a dot on the last one.
 // Days still to come are left open, so the line never dives to nothing.
@@ -61,18 +71,18 @@ function chart(svg, days, values) {
   nodes.push(...shown.flatMap((value, i) => (value ? [make('text', { x: x(i), y: y(value) - 9 }, String(value))] : [])));
   nodes.push(make('circle', { cx: x(shown.length - 1), cy: y(shown.at(-1)), r: 4.5, class: 'dot' }));
   svg.replaceChildren(...nodes);
-  svg.setAttribute('aria-label', `Steps done each day this week: ${days.map((date, i) => `${weekday(date, 'long')} ${values[i]}`).join(', ')}.`);
+  svg.setAttribute('aria-label', `Tasks done each day this week: ${days.map((date, i) => `${weekday(date, 'long')} ${values[i]}`).join(', ')}.`);
 }
 
-// The week at a glance: at the top of You, and on Home once there is a step to show.
+// The week at a glance: at the top of You, and on Home once there is a task to show.
 export function paintWeekCard(where = 'you') {
   const days = weekOf();
-  const counts = doneByDay();
+  const counts = tasksByDay();
   const values = days.map((date) => counts.get(dayKey(date)) ?? 0);
-  const steps = sum(counts, days);
-  if (where === 'home') $('home-week').hidden = !steps;
-  $(`${where}-week-number`).textContent = steps || 'Your week';
-  $(`${where}-week-words`).textContent = !steps ? 'The steps you do show up here.' : `${steps === 1 ? 'step' : 'steps'} done this week`;
+  const done = sum(counts, days);
+  if (where === 'home') $('home-week').hidden = !done;
+  $(`${where}-week-number`).textContent = done || 'Your week';
+  $(`${where}-week-words`).textContent = !done ? 'What you finish shows up here.' : `${done === 1 ? 'task' : 'tasks'} done this week`;
   const top = Math.max(4, ...values);
   const shown = values.slice(0, soFar(days));
   // From nothing at the week's start to today, across the whole width: a line even on Monday.
@@ -80,7 +90,7 @@ export function paintWeekCard(where = 'you') {
   const x = (i) => 4 + Math.round(i * 104 / (points.length - 1));
   const y = (value) => 43 - Math.round(36 * value / top);
   const dot = make('circle', { cx: x(points.length - 1), cy: y(points.at(-1)), r: 3.5, class: 'dot' });
-  $(`${where}-spark`).replaceChildren(...(steps ? [...line(points, x, y, 48, `${where}-fade`), dot] : []));
+  $(`${where}-spark`).replaceChildren(...(done ? [...line(points, x, y, 48, `${where}-fade`), dot] : []));
 }
 
 function rangeText(days) {
@@ -110,12 +120,11 @@ const canRepair = (days) => store.prefs.get('streak', true) && days.has(dayKey(d
 
 export function renderWeek() {
   const days = weekOf();
-  const counts = doneByDay();
+  const counts = tasksByDay();
   const values = days.map((date) => counts.get(dayKey(date)) ?? 0);
-  const steps = sum(counts, days);
+  const done = sum(counts, days);
   const all = progressDays();
   const starts = days[0].setHours(3, 0, 0, 0);
-  const finished = store.finishedSince(starts).length;
   const minutes = store.countedSessions()
     .filter((session) => Date.parse(session.started_at) >= starts)
     .reduce((total, session) => total + (session.actual_minutes ?? 0), 0);
@@ -123,15 +132,14 @@ export function renderWeek() {
 
   $('week-range').textContent = rangeText(days);
   const timed = minutes >= 1 && `${durationText(minutes)} on the timer`;
-  $('week-big').textContent = steps ? `${plural(steps, 'step')} done` : timed || 'A fresh week';
+  $('week-big').textContent = done ? `${plural(done, 'task')} done` : timed || 'A fresh week';
   $('week-sub').textContent = [
-    finished && plural(finished, 'task finished', 'tasks finished'),
-    steps > 0 && timed,
-    before && steps > before && `${plural(steps - before, 'more step', 'more steps')} than last week`,
+    done > 0 && timed,
+    before && done > before && `${plural(done - before, 'more task', 'more tasks')} than last week`,
   ].filter(Boolean).join(', ');
-  $('chart').toggleAttribute('hidden', !steps);
-  if (steps) chart($('chart'), days, values);
-  $('week-empty').hidden = steps > 0;
+  $('chart').toggleAttribute('hidden', !done);
+  if (done) chart($('chart'), days, values);
+  $('week-empty').hidden = done > 0;
 
   const { count } = streak(all);
   const best = Math.max(count, store.prefs.get('best', 0));

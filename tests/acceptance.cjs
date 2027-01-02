@@ -790,7 +790,7 @@ test('Spoken words about self-harm are answered with help, and never saved', asy
 
 // ---------- You ----------
 
-test('Your week: steps done, tasks finished and time on the timer, never a zero', async () => {
+test('Your week: tasks done and time on the timer, never a zero', async () => {
   const page = await phone({ clock: true });          // Monday 28 December
   await openWeek(page);
   assert.equal(await text(page, '#week-big'), 'A fresh week');
@@ -805,8 +805,8 @@ test('Your week: steps done, tasks finished and time on the timer, never a zero'
   await finishTimed(page);
   await openWeek(page);
   assert.equal(await text(page, '#week-range'), '28 December – 3 January');
-  assert.equal(await text(page, '#week-big'), '1 step done');
-  assert.equal(await text(page, '#week-sub'), '1 task finished, 3 min on the timer');
+  assert.equal(await text(page, '#week-big'), '1 task done');
+  assert.equal(await text(page, '#week-sub'), '3 min on the timer');
   assert.match(await page.getAttribute('#chart', 'aria-label'), /Monday 1, Tuesday 0/);
   return page;
 });
@@ -1254,7 +1254,7 @@ test('The bar: three equal tabs; the circle in the box opens talking, and Close 
 
 const figuresIn = (page, box) => page.locator(`${box} > div:visible`).evaluateAll((all) => all.map((one) => `${one.querySelector('dt').textContent} ${one.querySelector('dd').textContent}`));
 
-test('Home names the task and which step this is; the week card waits for a first step', async () => {
+test('Home names the task and which step this is; the week card waits for a finished task, and counts tasks', async () => {
   const page = await phone();
   await add(page, 'Clean my room'); await add(page, 'Do the dishes');
   await openToday(page);
@@ -1264,8 +1264,9 @@ test('Home names the task and which step this is; the week card waits for a firs
   assert.equal(await page.isVisible('#card-count'), true);
   await startTimer(page); await page.tap('#step-done'); await page.tap('#done-for-now');
   assert.equal(await page.textContent('#card-count'), 'Step 2 of 5');
-  assert.equal(await text(page, '#home-week'), '1 step done this week');
+  assert.equal(await page.isVisible('#home-week'), false, 'a step is not a task');
   await startTimer(page); await finishTimed(page);
+  assert.equal(await text(page, '#home-week'), '1 task done this week');
   assert.equal(await text(page, '#card-title'), 'Do the dishes');
   assert.match(await page.textContent('#card-count'), /^Step 1 of \d$/);
   return page;
@@ -1288,12 +1289,12 @@ test('Your week counts time and finished tasks, not deleted ones, and still does
   await page.tap('#celebrate [data-close]');
   await page.waitForTimeout(400);
   await onTask(page, 'Delete: Call the dentist');     // deleting is not finishing
-  assert.deepEqual(await week(), ['1 step done', '1 task finished, 3 min on the timer']);
+  assert.deepEqual(await week(), ['1 task done', '3 min on the timer']);
   await page.clock.runFor(11_000);
   await page.waitForTimeout(150);
   await page.clock.fastForward(24 * 60 * MINUTE);     // the next day
   await page.reload();
-  assert.deepEqual(await week(), ['1 step done', '1 task finished, 3 min on the timer'], 'the week still counts, without the deleted one');
+  assert.deepEqual(await week(), ['1 task done', '3 min on the timer'], 'the week still counts, without the deleted one');
   return page;
 });
 
@@ -2431,7 +2432,7 @@ test('Atlas’s line goes when you do something else or leave; then it says the 
   await startTimer(page); await page.tap('#done-for-now');
   assert.equal(await atlas(page), 'Today’s one');
   await startTimer(page); await finishTimed(page);
-  assert.equal(await atlas(page), 'Next. 1 step done.');
+  assert.equal(await atlas(page), '', 'once you are going, nothing is said above the step');
   await openScreen(page, 'tasks');
   await say(page, 'Plan the trip', 'tasks');
   assert.equal(await text(page, '#tasks-note'), 'Added to your list.');
@@ -2775,8 +2776,16 @@ test('iPhone: finishing buttons carry the unseen switch that ticks, one tap stil
   await openScreen(page, 'settings');
   await page.tap('#more summary');
   assert.equal(await page.isVisible('#vibrate-row'), true);
-  await page.tap('#vibrate');
+  // The buzz switch ticks under the finger itself: a tap anywhere on the row, the knob too, flips the
+  // unseen switch first, and that flips the one you see, once.
+  const both = () => page.evaluate(() => [document.querySelector('#vibrate-row .tick-box[switch]').checked, document.querySelector('#vibrate').checked]);
+  await page.evaluate(() => document.querySelector('#vibrate').scrollIntoView({ block: 'center' }));
+  const knob = await page.locator('#vibrate').boundingBox();
+  await page.touchscreen.tap(knob.x + knob.width / 2, knob.y + knob.height / 2);
+  assert.deepEqual(await both(), [true, false], 'the tap reached the real switch, and buzzing is off');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#done-home .feel')).display), 'none');
+  await page.tap('#vibrate-words');
+  assert.deepEqual(await both(), [false, true], 'ticked again on the way back on');
   return page;
 });
 
@@ -3640,7 +3649,7 @@ test('Done on Home ticks the step and brings the next one, with Undo; the last o
   await page.tap('#done-home');
   await page.waitForFunction(() => document.querySelector('#card-count').textContent === 'Step 2 of 5');
   assert.notEqual(await text(page, '#card-step'), first);
-  assert.equal(await text(page, '#atlas-line'), 'Next. 1 step done.');
+  assert.equal(await page.isVisible('#atlas-line'), false, 'nothing above the step');
   assert.equal(await page.locator('#card-undo .undo-text').textContent(), `Done: ${first}`);
   await page.tap('#card-undo button:not([data-extra])');
   assert.equal(await text(page, '#card-step'), first);

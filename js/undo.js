@@ -1,7 +1,7 @@
 // "Swapped. Undo" and friends. One undo is on offer at a time. It shows in whichever bar
 // is in view: on the card, on Tasks, or in the sheet that follows a session.
 
-import { $, refresh } from './ui.js?v=49';
+import { $, refresh } from './ui.js?v=50';
 
 let offer = null;       // { restore, expire, timer, deleted }
 

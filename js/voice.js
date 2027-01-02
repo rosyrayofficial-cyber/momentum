@@ -2,22 +2,22 @@
 // it is hands-free: it notices when you stop, answers aloud, and listens again until you close.
 // Otherwise, or when the AI can't be reached, you type (or use the keyboard's own microphone).
 
-import { $, announce, defineScreen, el, icon, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=49';
-import { badge } from './icons.js?v=49';
-import * as store from './store.js?v=49';
-import { aiState, sayAloud, talk } from './ai.js?v=49';
-import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=49';
-import { startFocus } from './focus.js?v=49';
-import { openAccount } from './account.js?v=49';
-import { offerUndo } from './undo.js?v=49';
-import { sayTime } from './when.js?v=49';
-import { pushState } from './push.js?v=49';
-import { dueLine, openReminders, reminderTime, saidTime } from './reminders.js?v=49';
-import { clearCare, inCrisis, showCare } from './care.js?v=49';
-import { quiet, say, speak, unlockVoice } from './sound.js?v=49';
-import { translated } from './words.js?v=49';
-import { base64, canRecord, listen } from './listen.js?v=49';
-import { allowSleep, keepAwake } from './wakelock.js?v=49';
+import { $, announce, defineScreen, el, icon, needWords, screenName, setParent, setTone, show, whenLeft } from './ui.js?v=50';
+import { badge } from './icons.js?v=50';
+import * as store from './store.js?v=50';
+import { aiState, sayAloud, talk } from './ai.js?v=50';
+import { answerFromList, keepTask, listed, missed, questionIn, runCommand } from './capture.js?v=50';
+import { startFocus } from './focus.js?v=50';
+import { openAccount } from './account.js?v=50';
+import { offerUndo } from './undo.js?v=50';
+import { sayTime } from './when.js?v=50';
+import { pushState } from './push.js?v=50';
+import { dueLine, openReminders, reminderTime, saidTime } from './reminders.js?v=50';
+import { clearCare, inCrisis, showCare } from './care.js?v=50';
+import { quiet, say, speak, unlockVoice } from './sound.js?v=50';
+import { translated } from './words.js?v=50';
+import { base64, canRecord, listen } from './listen.js?v=50';
+import { allowSleep, keepAwake } from './wakelock.js?v=50';
 
 let cameFrom = 'now';
 let turn = 0;                     // goes up when the talk is cut short, so late answers are dropped

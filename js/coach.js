@@ -1,20 +1,20 @@
 // Help that goes with being stuck or behind: a time to come back, a way out at the smallest step,
 // a clean restart after days away, and a plan for a task that never got one.
 
-import { $, closeSheet, el, note, openSheet, openSheetId, refresh, screenName, show } from './ui.js?v=49';
-import * as store from './store.js?v=49';
-import { badge, rememberIcon } from './icons.js?v=49';
-import { aiState, talk } from './ai.js?v=49';
-import { firstOf } from './capture.js?v=49';
-import { makeSmaller } from './now.js?v=49';
-import { startFocus, timerView } from './focus.js?v=49';
-import { openHelp } from './lazy.js?v=49';
-import { openTimeSheet } from './reminders.js?v=49';
-import { say } from './tell.js?v=49';
-import { pushState } from './push.js?v=49';
-import { sayDay } from './when.js?v=49';
-import { dayStart } from './days.js?v=49';
-import { offerUndo } from './undo.js?v=49';
+import { $, closeSheet, el, note, openSheet, openSheetId, refresh, screenName, show } from './ui.js?v=50';
+import * as store from './store.js?v=50';
+import { badge, rememberIcon } from './icons.js?v=50';
+import { aiState, talk } from './ai.js?v=50';
+import { firstOf } from './capture.js?v=50';
+import { makeSmaller } from './now.js?v=50';
+import { startFocus, timerView } from './focus.js?v=50';
+import { openHelp } from './lazy.js?v=50';
+import { openTimeSheet } from './reminders.js?v=50';
+import { say } from './tell.js?v=50';
+import { pushState } from './push.js?v=50';
+import { sayDay } from './when.js?v=50';
+import { dayStart } from './days.js?v=50';
+import { offerUndo } from './undo.js?v=50';
 
 const DAY = 86_400_000;
 

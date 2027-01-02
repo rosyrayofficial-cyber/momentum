@@ -2,8 +2,8 @@
 // doing so as the page changes. A sentence it doesn't know stays as it was, so a person's own words and
 // what the AI writes (already in their language) are left alone.
 
-import { STEPS } from './zh-steps.js?v=49';
-import { useWords } from './words.js?v=49';
+import { STEPS } from './zh-steps.js?v=50';
+import { useWords } from './words.js?v=50';
 
 // English|Chinese, one sentence to a line.
 const WORDS = `
@@ -72,7 +72,6 @@ Switch on|打开
 Nothing finished yet.|还没有完成的事。
 Your list is clear.|清单已经清空。
 Your week|本周
-The steps you do this week show up here.|这周做过的步骤会显示在这里。
 I did something yesterday|我昨天做了点事
 Finished|已完成
 One thing I noticed|我注意到一件事
@@ -186,7 +185,6 @@ Keep the timer running and go Home|继续计时并回到首页
 Done, next step|完成，下一步
 Which tasks|查看哪些任务
 Back to Home|回到首页
-Steps done each day|每天完成的步数
 Install Atlas|安装 Atlas
 Clean my room, then email Sam|打扫房间，然后给 Sam 发邮件
 Chat|聊天
@@ -371,7 +369,6 @@ Nothing new. Start when ready.|没有新内容。准备好就开始。
 Back on your list.|已放回清单。
 Talk again, or type it.|再说一次，或者打字。
 No more talking today. You can still type.|今天的语音次数用完了，仍然可以打字。
-The steps you do show up here.|做过的步骤会显示在这里。
 before 11:00|11:00 之前
 between 11:00 and 17:00|11:00 到 17:00 之间
 after 17:00|17:00 之后
@@ -401,13 +398,15 @@ Tell me what’s next.|告诉我接下来做什么。
 Say it while Atlas is open and he starts listening. Your phone’s speech service hears what’s said nearby.|打开 Atlas 时说一声，他就开始听。附近说的话会经过手机的语音服务。
 This browser can’t listen for “Hey Atlas”. It may work in Safari.|这个浏览器没法监听“Hey Atlas”。在 Safari 里也许可以。
 Atlas couldn’t listen here. Allow the microphone, or try it in Safari.|这里没法监听。请允许使用麦克风，或在 Safari 里试试。
+task done this week|项任务（本周完成）
+tasks done this week|项任务（本周完成）
+What you finish shows up here.|你完成的任务会显示在这里。
+What you finish this week shows up here.|这周完成的任务会显示在这里。
+Tasks done each day|每天完成的任务
 Good morning.|早上好。
 Good afternoon.|下午好。
 Good evening.|晚上好。
 Hello.|你好。
-step done this week|步（本周完成）
-steps done this week|步（本周完成）
-step done this week.|步（本周完成）。
 `;
 
 const words = new Map();
@@ -445,11 +444,9 @@ const PATTERNS = [
   [/^(\d+) steps? done$/, '完成 {1} 步'],
   [/^(\d+) steps?$/, '{1} 步'],
   [/^(\d+) steps? left$/, '还剩 {1} 步'],
-  [/^(\d+) steps? done this week$/, '本周完成 {1} 步'],
-  [/^Next\. (\d+) steps? done\.$/, '继续。已完成 {1} 步。'],
-  [/^Steps done each day this week: (.+)\.$/, '本周每天完成的步数：{1}。'],
-  [/^(\d+) tasks? finished$/, '完成 {1} 个任务'],
-  [/^(\d+) more steps? than last week$/, '比上周多 {1} 步'],
+  [/^Tasks done each day this week: (.+)\.$/, '本周每天完成的任务：{1}。'],
+  [/^(\d+) tasks? done$/, '完成 {1} 个任务'],
+  [/^(\d+) more tasks? than last week$/, '比上周多 {1} 个任务'],
   [/^Most of your steps happen (.+)\.$/, '你大多在{~1}行动。'],
   [/^(\d+) deleted\.$/, '已删除 {1} 项。'],
   [/^Got (\d+)\.$/, '记下了 {1} 项。'],

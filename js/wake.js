@@ -3,9 +3,9 @@
 // switched on. The app keeps and sends nothing it hears here; the phone's speech service does the
 // hearing. A closed app hears nothing: no web page can.
 
-import { screenName } from './ui.js?v=49';
-import * as store from './store.js?v=49';
-import { openVoice } from './lazy.js?v=49';
+import { screenName } from './ui.js?v=50';
+import * as store from './store.js?v=50';
+import { openVoice } from './lazy.js?v=50';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 export const canWake = Boolean(Recognition);
